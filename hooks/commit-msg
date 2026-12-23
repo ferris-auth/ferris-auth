@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+export LC_ALL=C
+subject=$(head -n 1 "$1")
+if ! printf '%s\n' "$subject" | grep -Eq '^[a-z]+\([a-z][a-z0-9._/-]*\): [a-z].*$'; then
+    echo 'Expected type(scope): lowercase imperative summary' >&2
+    exit 1
+fi
