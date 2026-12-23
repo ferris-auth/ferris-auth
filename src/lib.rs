@@ -8,3 +8,4 @@ pub struct Config {
     pub factor_keyring: Option<zeroize::Zeroizing<String>>,
     pub turnstile: Option<(String, String)>,
 }
+pub mod plugins;

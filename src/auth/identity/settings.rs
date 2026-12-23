@@ -11,14 +11,7 @@ pub(super) struct Enabled {
 }
 impl Enabled {
     pub(super) fn new(origin: &str, keys: Keyring) -> io::Result<Self> {
-        let bad = || io::Error::other("Invalid WebAuthn origin");
-        let url = Url::parse(origin).map_err(|_| bad())?;
-        if url.scheme() != "https" || url.origin().ascii_serialization() != origin {
-            return Err(bad());
-        }
-        let web = WebauthnBuilder::new(url.domain().ok_or_else(bad)?, &url)
-            .and_then(|b| b.rp_name("Workspace").build())
-            .map_err(|_| bad())?;
+        let web = auth_passkey::relying_party(origin)?;
         Ok(Self { keys, web })
     }
 }

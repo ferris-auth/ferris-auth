@@ -90,3 +90,7 @@ async fn dispatch(db: &Connection, session: &str, path: &str, b: &Value) -> Resu
     let a = Actor { user, org, role };
     keys::route(db, &a, path, b).await
 }
+pub use auth_core::KeyConfig;
+pub fn api_key(configs: Vec<KeyConfig>) -> auth_core::Plugin {
+    auth_core::Plugin::ApiKey(configs)
+}

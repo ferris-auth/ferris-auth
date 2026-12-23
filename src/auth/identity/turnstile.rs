@@ -1,3 +1,4 @@
+use webauthn_rs::prelude::Url;
 use super::*;
 
 pub(super) struct Gate {

@@ -1,0 +1,82 @@
+//! Ordered declarations. Only a validated registry can be mounted.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum KeyConfig {
+    User,
+    Organization,
+}
+impl KeyConfig {
+    pub fn id(&self) -> &'static str {
+        match self {
+            Self::User => "user",
+            Self::Organization => "organization",
+        }
+    }
+}
+#[derive(Clone, Debug)]
+pub enum Plugin {
+    Username,
+    Admin,
+    Organization { teams: bool },
+    TwoFactor,
+    Passkey,
+    ApiKey(Vec<KeyConfig>),
+    LastLoginMethod,
+    PhoneNumber,
+    Jwt,
+    OAuthProvider { mcp: bool },
+}
+impl Plugin {
+    pub fn id(&self) -> &'static str {
+        match self {
+            Self::Username => "username",
+            Self::Admin => "admin",
+            Self::Organization { .. } => "organization",
+            Self::TwoFactor => "two-factor",
+            Self::Passkey => "passkey",
+            Self::ApiKey(_) => "api-key",
+            Self::LastLoginMethod => "last-login-method",
+            Self::PhoneNumber => "phone-number",
+            Self::Jwt => "jwt",
+            Self::OAuthProvider { .. } => "oauth-provider",
+        }
+    }
+}
+#[derive(Clone, Default)]
+pub struct Registry(Vec<Plugin>);
+impl Registry {
+    pub fn register(&mut self, p: Plugin) -> std::io::Result<()> {
+        if self.has(p.id()) {
+            return Err(std::io::Error::other(format!("duplicate {}", p.id())));
+        }
+        match &p {
+            Plugin::ApiKey(keys)
+                if keys.is_empty()
+                    || keys.iter().enumerate().any(|(i, k)| keys[..i].contains(k)) =>
+            {
+                return Err(std::io::Error::other("missing or duplicate key config"));
+            }
+            Plugin::PhoneNumber | Plugin::Jwt | Plugin::OAuthProvider { .. } => {
+                return Err(std::io::Error::new(std::io::ErrorKind::Unsupported, p.id()));
+            }
+            _ => {}
+        }
+        self.0.push(p);
+        Ok(())
+    }
+    pub fn ids(&self) -> impl Iterator<Item = &'static str> + '_ {
+        self.0.iter().map(Plugin::id)
+    }
+    pub fn has(&self, id: &str) -> bool {
+        self.ids().any(|v| v == id)
+    }
+    pub fn teams(&self) -> bool {
+        self.0
+            .iter()
+            .any(|p| matches!(p, Plugin::Organization { teams: true }))
+    }
+    pub fn key(&self, id: &str) -> bool {
+        self.0
+            .iter()
+            .any(|p| matches!(p,Plugin::ApiKey(keys) if keys.iter().any(|k|k.id()==id)))
+    }
+}

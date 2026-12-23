@@ -46,7 +46,6 @@ fn input<'a>(body: &'a Value, key: &str) -> Result<&'a str> {
         .ok_or(err(400, "INVALID_INPUT"))
 }
 struct Actor {
-    user: String,
     org: String,
     role: String,
 }
@@ -115,7 +114,7 @@ impl Organization {
             .await?
             .ok_or(denied)?
             .get(0)?;
-        let a = Actor { user, org, role };
+        let a = Actor { org, role };
         match path {
             "/organization/remove-member" => org::remove(db, &a, b, self.teams).await,
             _ if self.teams => teams::route(db, &a, path, b).await,

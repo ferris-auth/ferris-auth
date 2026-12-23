@@ -1,0 +1,9 @@
+[package]
+name="auth-passkey"
+version="0.1.0"
+edition="2024"
+publish=false
+
+[dependencies]
+auth-core={path="../core"}
+webauthn-rs = {version="0.6.3",features=["danger-allow-state-serialisation"]}

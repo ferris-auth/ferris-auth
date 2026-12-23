@@ -5,6 +5,11 @@ license = "MIT"
 publish = false
 
 [dependencies]
+auth-core={path="core"}
+auth-passkey={path="passkey"}
+auth-api-key={path="api-key"}
+auth-oauth-provider={path="oauth-provider"}
+auth-mcp={path="mcp"}
 chrono = {version="0.4",default-features=false,features=["std"]}
 auth-extensions = {path="extensions"}
 webauthn-rs = { version = "0.6.3", features = ["danger-allow-state-serialisation"] }
@@ -34,4 +39,4 @@ tempfile = "3"
 tower = { version = "0.5", features = ["util"] }
 
 [workspace]
-members=["extensions","api-key"]
+members=["core","passkey","oauth-provider","mcp","api-key","extensions"]

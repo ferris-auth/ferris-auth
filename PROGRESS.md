@@ -5,3 +5,6 @@ Implemented username/password, session and sign-out, password changes, encrypted
 Strict policy requires an active membership, denies virtual login, invalidates bans and removed memberships, stores only token digests, returns no raw session token in JSON and uses a secure host-only cookie. This differs from upstream defaults. No impersonation or public signup. Passkey serialization, factor workflow and key metadata differ.
 
 Next steps include plugin registration and optional schema, differential coverage, administrative routes and explicit handling of unsupported plugins. No production readiness claim.
+
+The second run against 1.7.31 completed 42 steps. 14 exact, 23 different payloads or cookie flags, three fixture operations, two stricter policy outcomes. Both organization and user key deletion and subsequent empty lists now pass. Upstream still returns a session after direct ban or member deletion, the strict Rust profile denies both. Additional plugin crates represent declarations until mounted and tested.
+Eight Rust tests passed after the crate split. Unsupported phone, JWT and OAuth/MCP registrations return explicit errors.

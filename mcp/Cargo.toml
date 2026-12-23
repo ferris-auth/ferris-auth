@@ -1,0 +1,9 @@
+[package]
+name="auth-mcp"
+version="0.1.0"
+edition="2024"
+publish=false
+
+[dependencies]
+auth-core={path="../core"}
+auth-oauth-provider={path="../oauth-provider"}
