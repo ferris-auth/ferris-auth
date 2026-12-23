@@ -25,8 +25,18 @@ pub(super) async fn route(db: &Connection, a: &Actor, path: &str, b: &Value) -> 
                 .execute(
                     "DELETE FROM apikey WHERE id=? AND configId=? AND referenceId=?
                 AND EXISTS(SELECT 1 FROM key_scope WHERE keyId=apikey.id
-                AND organizationId=? AND (apikey.configId='organization' OR issuerId=?))",
-                    params![key, config, reference, a.org.as_str(), a.user.as_str()],
+                AND organizationId=? AND (apikey.configId='organization' OR issuerId=?))
+                AND (configId='user' OR EXISTS(
+                    SELECT 1 FROM member WHERE organizationId=apikey.referenceId
+                    AND userId=? AND role='owner'))",
+                    params![
+                        key,
+                        config,
+                        reference,
+                        a.org.as_str(),
+                        a.user.as_str(),
+                        a.user.as_str()
+                    ],
                 )
                 .await?;
             if count != 1 {
@@ -37,7 +47,7 @@ pub(super) async fn route(db: &Connection, a: &Actor, path: &str, b: &Value) -> 
         "/api-key/list" => {
             let mut rows = db
                 .query(
-                    "SELECT id,name,start,enabled,expiresAt,requestCount FROM apikey
+                    "SELECT id FROM apikey
                 JOIN key_scope ON keyId=apikey.id WHERE configId=? AND referenceId=?
                 AND organizationId=? AND (configId='organization' OR issuerId=?) ORDER BY id",
                     params![config, reference, a.org.as_str(), a.user.as_str()],
@@ -45,10 +55,7 @@ pub(super) async fn route(db: &Connection, a: &Actor, path: &str, b: &Value) -> 
                 .await?;
             let mut keys = Vec::new();
             while let Some(row) = rows.next().await? {
-                keys.push(json!({"id":row.get::<String>(0)?,"configId":config,
-                    "name":row.get::<Option<String>>(1)?,"referenceId":reference,
-                    "start":row.get::<Option<String>>(2)?,"enabled":row.get::<i64>(3)?==1,
-                    "expiresAt":row.get::<Option<i64>>(4)?,"requestCount":row.get::<i64>(5)?}));
+                keys.push(output::load(db, &row.get::<String>(0)?).await?);
             }
             Ok(json!({"apiKeys":keys,"total":keys.len()}))
         }

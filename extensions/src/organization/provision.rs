@@ -70,6 +70,6 @@ async fn create(
         let team = teams::create(db, &o, name).await?;
         teams::add(db, team["id"].as_str().unwrap(), user).await?;
     }
-    Ok(json!({"id":o,"name":name,"slug":slug,"createdAt":t,
-        "members":[{"id":m,"userId":user,"organizationId":o,"role":"owner","createdAt":t}]}))
+    Ok(json!({"id":o,"name":name,"slug":slug,"createdAt":date(t)?,
+        "members":[{"id":m,"userId":user,"organizationId":o,"role":"owner","createdAt":date(t)?}]}))
 }

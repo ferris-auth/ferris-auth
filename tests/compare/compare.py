@@ -5,6 +5,18 @@ from uuid import UUID
 
 def normalized(data):
     ids = {}
+    for reply in data:
+        b = reply.get("body")
+        if isinstance(b, list) and b and b[0].get("slug"):
+            ids[b[0]["id"]] = "org"
+        if isinstance(b, dict):
+            for kind in ("user","session"):
+                if isinstance(b.get(kind),dict) and "id" in b[kind]:
+                    ids.setdefault(b[kind]["id"],kind)
+                    if ids[b[kind]["id"]] != kind:
+                        raise ValueError("ambiguous identity")
+    if len(set(ids.values())) != len(ids):
+        raise ValueError("identity changed")
 
     def transform(value, key=""):
         if isinstance(value, list):
@@ -19,7 +31,7 @@ def normalized(data):
             if key in ("id", "userId", "activeOrganizationId", "activeTeamId", "referenceId", "organizationId"):
                 if UUID(value).version != 7:
                     raise ValueError("invalid id")
-                return ids.setdefault(value, len(ids)+1)
+                return ids.setdefault(value, 1+sum(type(v) is int for v in ids.values()))
             if key in ("createdAt", "updatedAt", "expiresAt"):
                 if not datetime.fromisoformat(value).tzinfo:
                     raise ValueError("invalid timestamp")

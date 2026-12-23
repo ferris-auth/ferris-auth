@@ -4,6 +4,8 @@ use libsql::{params, Connection, TransactionBehavior};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use uuid::Uuid;
+mod dispatch;
+mod members;
 mod org;
 mod provision;
 mod team_change;
@@ -46,6 +48,7 @@ fn input<'a>(body: &'a Value, key: &str) -> Result<&'a str> {
         .ok_or(err(400, "INVALID_INPUT"))
 }
 struct Actor {
+    user: String,
     org: String,
     role: String,
 }
@@ -76,51 +79,6 @@ impl Organization {
         }
         result
     }
-    async fn dispatch(
-        self,
-        db: &Connection,
-        session: &str,
-        path: &str,
-        b: &Value,
-    ) -> Result<Value> {
-        let row = db
-            .query(
-                "SELECT s.userId, s.activeOrganizationId FROM eligible_session s
-        JOIN user u ON u.id=s.userId WHERE s.id=? AND s.expiresAt>?2 AND s.allowedFrom<=?2
-        AND u.role IN ('user','admin','superadmin')",
-                params![session, now()],
-            )
-            .await?
-            .next()
-            .await?
-            .ok_or(err(401, "UNAUTHORIZED"))?;
-        let user = row.get::<String>(0)?;
-        let active = row.get::<Option<String>>(1)?;
-        if path == "/organization/create" || path == "/organization/list" {
-            return org::start(db, session, &user, path, b).await;
-        }
-        let org = active.ok_or(err(400, "NO_ACTIVE_ORGANIZATION"))?;
-        let denied = err(403, "YOU_ARE_NOT_ALLOWED_TO_ACCESS_THIS_ORGANIZATION");
-        if b.get("organizationId").is_some_and(|v| v != &org) {
-            return Err(denied);
-        }
-        let role = db
-            .query(
-                "SELECT role FROM member WHERE userId=? AND organizationId=?",
-                params![user.clone(), org.clone()],
-            )
-            .await?
-            .next()
-            .await?
-            .ok_or(denied)?
-            .get(0)?;
-        let a = Actor { org, role };
-        match path {
-            "/organization/remove-member" => org::remove(db, &a, b, self.teams).await,
-            _ if self.teams => teams::route(db, &a, path, b).await,
-            _ => Err(err(404, "NOT_FOUND")),
-        }
-    }
     pub async fn provision(
         self,
         db: &Connection,
@@ -130,4 +88,10 @@ impl Organization {
     ) -> Result<Value> {
         provision::provision(db, owner, name, slug, self.teams).await
     }
+}
+
+pub(super) fn date(t: i64) -> Result<String> {
+    chrono::DateTime::from_timestamp_millis(t)
+        .map(|d| d.to_rfc3339_opts(chrono::SecondsFormat::Millis, true))
+        .ok_or(err(500, "INVALID_DATE"))
 }

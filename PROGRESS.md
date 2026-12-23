@@ -8,3 +8,5 @@ Next steps include plugin registration and optional schema, differential coverag
 
 The second run against 1.7.31 completed 42 steps. 14 exact, 23 different payloads or cookie flags, three fixture operations, two stricter policy outcomes. Both organization and user key deletion and subsequent empty lists now pass. Upstream still returns a session after direct ban or member deletion, the strict Rust profile denies both. Additional plugin crates represent declarations until mounted and tested.
 Eight Rust tests passed after the crate split. Unsupported phone, JWT and OAuth/MCP registrations return explicit errors.
+
+Checkpoint 3. Fourteen Rust tests passed. Pinned 42-step comparison returned 20 exact, 15 explicit profile differences, 3 fixture operations and 4 differences in redacted key metadata (start and prefix). No functional scenario failed. The strict differential command still exits nonzero until exact parity. Team and organization timestamps, deletion and clearing revoked cookies now match.

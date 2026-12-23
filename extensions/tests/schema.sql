@@ -1,8 +1,8 @@
-CREATE TABLE user(id TEXT PRIMARY KEY, name, email, createdAt, updatedAt,
+CREATE TABLE user(id TEXT PRIMARY KEY, name, email, image, createdAt, updatedAt,
  role TEXT DEFAULT 'user', banned INTEGER DEFAULT 0, twoFactorEnabled INTEGER DEFAULT 0);
 CREATE TABLE session(id TEXT PRIMARY KEY,userId,activeOrganizationId,activeTeamId,
  token,createdAt,updatedAt,expiresAt INTEGER);
-CREATE TABLE organization(id TEXT PRIMARY KEY, name,slug UNIQUE,createdAt);
+CREATE TABLE organization(id TEXT PRIMARY KEY, name,slug UNIQUE,createdAt,logo,metadata);
 CREATE TABLE member(id TEXT PRIMARY KEY,userId,organizationId,role,createdAt,
  UNIQUE(organizationId,userId));
 CREATE VIEW eligible_session AS SELECT s.*,0 AS allowedFrom FROM session s

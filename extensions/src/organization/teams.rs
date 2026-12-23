@@ -7,7 +7,7 @@ pub(super) async fn create(db: &Connection, o: &str, name: &str) -> Result<Value
         params![team.as_str(), o, name, t, t],
     )
     .await?;
-    Ok(json!({"id":team,"organizationId":o,"name":name,"createdAt":t,"updatedAt":t}))
+    Ok(json!({"id":team,"organizationId":o,"name":name,"createdAt":date(t)?,"updatedAt":date(t)?}))
 }
 pub(super) async fn add(db: &Connection, team: &str, user: &str) -> Result<Value> {
     let key = hash(&json!([team, user]).to_string());
@@ -27,13 +27,16 @@ pub(super) async fn add(db: &Connection, team: &str, user: &str) -> Result<Value
         .await?
         .ok_or(err(500, "DATABASE_ERROR"))?;
     Ok(
-        json!({"id":row.get::<String>(0)?,"createdAt":row.get::<i64>(1)?,
+        json!({"id":row.get::<String>(0)?,"createdAt":date(row.get::<i64>(1)?)?,
         "teamId":team,"userId":user}),
     )
 }
 pub(super) async fn route(db: &Connection, a: &Actor, path: &str, b: &Value) -> Result<Value> {
     let o = a.org.as_str();
     match path {
+        "/organization/list-team-members" => {
+            return members::team(db, a, input(b, "teamId")?).await
+        }
         "/organization/list-teams" => {
             let mut rows = db
                 .query(
@@ -46,8 +49,8 @@ pub(super) async fn route(db: &Connection, a: &Actor, path: &str, b: &Value) -> 
             while let Some(row) = rows.next().await? {
                 teams.push(
                     json!({"id":row.get::<String>(0)?,"name":row.get::<String>(1)?,
-                    "organizationId":o,"createdAt":row.get::<i64>(2)?,
-                    "updatedAt":row.get::<Option<i64>>(3)?}),
+                    "organizationId":o,"createdAt":date(row.get::<i64>(2)?)?,
+                    "updatedAt":row.get::<Option<i64>>(3)?.map(date).transpose()?}),
                 );
             }
             return Ok(json!(teams));

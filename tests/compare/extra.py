@@ -20,3 +20,27 @@ def extension(step, body, status):
     else:
         valid = False
     return "ok" if valid else "unexpected"
+
+
+def strict_profile(step, left, right):
+    if step not in ("login","active"):
+        return False
+    from copy import deepcopy
+    expected = deepcopy(left)
+    b = expected["body"]
+    user = b["user"]
+    if user.pop("phoneNumber", None) is not None or user.pop("phoneNumberVerified", False):
+        return False
+    if step == "login":
+        if b.pop("token", None) != "<redacted>":
+            return False
+    else:
+        s = b["session"]
+        if s.pop("token", None) != "<redacted>" or s.get("expiresAt") != 43200:
+            return False
+        org = right["body"]["session"].get("activeOrganizationId")
+        if s.get("activeOrganizationId") is not None or type(org) is not int or org <= 0:
+            return False
+        s.update(home=True, activeOrganizationId=org, expiresAt=28800)
+    from compare import diff
+    return not diff(expected,right)

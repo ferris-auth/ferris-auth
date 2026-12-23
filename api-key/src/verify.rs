@@ -73,8 +73,5 @@ async fn consume(
         params![count + 1, t, t, id.as_str()],
     )
     .await?;
-    Ok(
-        json!({"valid":true,"key":{"id":id,"configId":config,"referenceId":row.get::<String>(1)?,
-        "permissions":permissions,"requestCount":count+1}}),
-    )
+    Ok(json!({"valid":true,"error":null,"key":output::load(db,&id).await?}))
 }

@@ -14,7 +14,16 @@ pub(super) async fn change(
             params![name, t, team, o],
         )
         .await?;
-        return Ok(json!({"id":team,"name":name,"organizationId":o,"updatedAt":t}));
+        let created = db
+            .query("SELECT createdAt FROM team WHERE id=?", [team])
+            .await?
+            .next()
+            .await?
+            .ok_or(err(400, "TEAM_NOT_FOUND"))?
+            .get(0)?;
+        return Ok(
+            json!({"id":team,"name":name,"organizationId":o,"createdAt":date(created)?,"updatedAt":date(t)?}),
+        );
     }
     let user = input(b, "userId")?;
     db.query(

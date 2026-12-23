@@ -39,9 +39,7 @@ pub(super) async fn create(
         params![k.as_str(), a.org.as_str(), a.user.as_str()],
     )
     .await?;
-    Ok(
-        json!({"id":k,"key":raw,"name":name,"configId":c,"referenceId":r,"start":start,
-        "enabled":true,"permissions":permissions,"expiresAt":expiry,"createdAt":t,"updatedAt":t,
-        "rateLimitEnabled":true,"rateLimitMax":10,"rateLimitTimeWindow":86400000,"requestCount":0}),
-    )
+    let mut out = output::load(db, &k).await?;
+    out["key"] = Value::String(raw);
+    Ok(out)
 }

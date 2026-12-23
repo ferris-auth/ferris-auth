@@ -4,14 +4,18 @@ use super::{
     cookie::{session_digest, with_session_cookie},
     now_millis, read_user, unavailable,
 };
-use axum::{Json, extract::State, http::HeaderMap, response::Response};
+use axum::{Json, extract::State, http::HeaderMap, response::{Response,IntoResponse}};
 use libsql::params;
 use std::sync::Arc;
 pub(super) async fn get_session(
     State(auth): State<Arc<Auth>>,
     headers: HeaderMap,
-) -> AuthResult<Json<Option<SessionResponse>>> {
-    Ok(Json(session_for_headers(&auth, &headers).await?))
+) -> AuthResult<Response> {
+    let found=session_for_headers(&auth,&headers).await?;
+    if found.is_none() && session_digest(&headers).is_some(){
+        return Ok(with_session_cookie(Json(found),"",0));
+    }
+    Ok(Json(found).into_response())
 }
 
 pub(super) async fn session_for_headers(

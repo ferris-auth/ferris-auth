@@ -12,7 +12,7 @@ pub(super) async fn start(
     }
     let mut rows = db
         .query(
-            "SELECT o.id,o.name,o.slug,o.createdAt FROM organization o
+            "SELECT o.id,o.name,o.slug,o.createdAt,o.logo,o.metadata FROM organization o
         JOIN member m ON m.organizationId=o.id WHERE m.userId=? ORDER BY o.id",
             [user],
         )
@@ -20,7 +20,7 @@ pub(super) async fn start(
     let mut out = vec![];
     while let Some(r) = rows.next().await? {
         out.push(json!({"id":r.get::<String>(0)?,"name":r.get::<String>(1)?,
-            "slug":r.get::<String>(2)?,"createdAt":r.get::<i64>(3)?}));
+            "logo":r.get::<Option<String>>(4)?,"metadata":r.get::<Option<String>>(5)?,"slug":r.get::<String>(2)?,"createdAt":date(r.get::<i64>(3)?)?}));
     }
     Ok(json!(out))
 }

@@ -1,3 +1,4 @@
+from extra import strict_profile
 from collections import Counter
 import sys
 from tempfile import TemporaryDirectory
@@ -26,11 +27,7 @@ def classify(name, step, left, right):
         return "fail", f"reference={l} rust={r}"
     if not fields:
         return "exact", "-"
-    if step in ("login", "active") and all(
-        k in ("body.redirect", "body.token", "body.session.activeOrganizationId",
-              "body.session.expiresAt", "body.session.token", "body.session.home")
-        or k.startswith("body.user.phoneNumber") for k in fields
-    ):
+    if strict_profile(step, left, right):
         return "profile", changed
     return "difference", changed
 
@@ -43,8 +40,11 @@ def run():
         for name, flow in flows.items():
             a = normalized(invoke(*js, flow, tmp))
             b = [None]*len(flow) if absent else normalized(invoke(*rs, flow, tmp))
+            blocked = False
             for (step, _), x, y in zip(flow, a, b, strict=True):
                 tag, note = classify(name, step, x, y)
+                if blocked: tag, note = "missing", "prerequisite unavailable"
+                blocked |= tag == "missing" or (step in ("login","control") and tag=="fail")
                 totals[tag] += 1
                 def brief(z):
                     if not z:
@@ -54,7 +54,7 @@ def run():
                     return str(z.get("status", check(step, z))) + "/" + str(body.get("code",check(step,z)))
                 print(name, step, brief(x), brief(y), tag, note, flush=True)
     print(dict(totals))
-    return int(bool(totals.keys() - {"exact", "fixture", "profile"}))
+    return int(bool(totals.keys() - {"exact", "fixture"}))
 
 
 if __name__ == "__main__":
