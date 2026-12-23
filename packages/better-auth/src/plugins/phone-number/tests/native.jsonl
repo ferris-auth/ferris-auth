@@ -1,0 +1,16 @@
+{"id":"invalid","path":"/api/auth/phone-number/send-otp","cookieSet":false,"status":400,"response":{"message":"Invalid phone number","code":"INVALID_PHONE_NUMBER"}}
+{"id":"missing","path":"/api/auth/phone-number/verify","cookieSet":false,"status":400,"response":{"message":"OTP not found","code":"OTP_NOT_FOUND"}}
+{"id":"send","path":"/api/auth/phone-number/send-otp","cookieSet":false,"status":200,"response":{"message":"code sent"}}
+{"id":"wrong","path":"/api/auth/phone-number/verify","cookieSet":false,"status":400,"response":{"message":"Invalid OTP","code":"INVALID_OTP"}}
+{"id":"verify","path":"/api/auth/phone-number/verify","cookieSet":true,"status":200}
+{"id":"replay","path":"/api/auth/phone-number/verify","cookieSet":false,"status":400,"response":{"message":"OTP not found","code":"OTP_NOT_FOUND"}}
+{"id":"logout","path":"/api/auth/sign-out","cookieSet":false,"status":200}
+{"id":"resend","path":"/api/auth/phone-number/send-otp","cookieSet":false,"status":200}
+{"id":"expired","path":"/api/auth/phone-number/verify","cookieSet":false,"status":400,"response":{"message":"OTP expired","code":"OTP_EXPIRED"}}
+{"id":"again","path":"/api/auth/phone-number/send-otp","cookieSet":false,"status":200}
+{"id":"guess1","path":"/api/auth/phone-number/verify","cookieSet":false,"status":400}
+{"id":"guess2","path":"/api/auth/phone-number/verify","cookieSet":false,"status":400}
+{"id":"guess3","path":"/api/auth/phone-number/verify","cookieSet":false,"status":400}
+{"id":"guess4","path":"/api/auth/phone-number/verify","cookieSet":false,"status":400}
+{"id":"guess5","path":"/api/auth/phone-number/verify","cookieSet":false,"status":400}
+{"id":"guess6","path":"/api/auth/phone-number/verify","cookieSet":false,"status":403}

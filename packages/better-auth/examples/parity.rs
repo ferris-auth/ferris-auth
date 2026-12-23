@@ -1,11 +1,11 @@
 //! Disposable, process-local synthetic contract runner.
 #[path = "parity/metadata.rs"]
 mod metadata;
-use better_auth::{Config, bootstrap, migrate, router};
 use axum::{
     body::{Body, to_bytes},
     http::Request,
 };
+use better_auth::{Config, bootstrap, migrate, router};
 use serde_json::{Value, json};
 use std::{
     io::{self, BufRead},

@@ -15,13 +15,13 @@ pub fn organization(teams: bool) -> Plugin {
 pub fn two_factor() -> Plugin {
     Plugin::TwoFactor
 }
-pub fn last_login_method() -> Plugin {
-    Plugin::LastLoginMethod
-}
-pub fn phone_number() -> Plugin {
-    Plugin::PhoneNumber
-}
-pub fn jwt() -> Plugin {
-    Plugin::Jwt
-}
 pub mod organization;
+#[path = "plugins/phone-number/mod.rs"]
+pub mod phone_number;
+pub use phone_number::phone_number;
+#[path = "plugins/last-login-method/mod.rs"]
+pub(crate) mod last_login_method;
+pub use last_login_method::last_login_method;
+#[path = "plugins/jwt/mod.rs"]
+mod jwt;
+pub use jwt::jwt;

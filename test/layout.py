@@ -12,7 +12,7 @@ for name in expected:
         assert m["package"][key] == {"workspace": True}
     assert (root/name/"src/lib.rs").stat().st_size
 for path in ["api/routes", "auth", "db", "cookies", "crypto", "plugins/username",
-             "plugins/organization/routes", "plugins/admin", "plugins/two-factor"]:
+             "plugins/organization/routes", "plugins/admin", "plugins/two-factor","plugins/phone-number","plugins/last-login-method","plugins/jwt"]:
     assert any((root/"better-auth/src"/path).glob("*.rs")), path
 assert any((root/"api-key/src/routes").glob("*.rs"))
 for folder in [root, Path("test")]:
