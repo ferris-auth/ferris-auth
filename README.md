@@ -1,5 +1,7 @@
 # Better Auth Rust
 
+**[Read the Rust documentation](docs/README.md)** · [Quickstart](docs/content/docs/installation.md)
+
 [v1.7.31 pre-release scope and limitations](docs/v1.7.31.md)
 See the [package map](docs/layout.md), [test progress](PROGRESS.md) and [main library](packages/better-auth/src/lib.rs).
 Private work in progress targeting Better Auth 1.7.31. Independent Rust authentication on Axum and libSQL. No service, deployment or public registry publishing. See PROGRESS.md before use.
