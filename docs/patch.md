@@ -34,7 +34,7 @@ the temporary job token for tags and releases. Restricted passwordless bots
 have package access across privatedevelopment, with no repositories assigned
 and no repository creation or admin rights.
 
-- better-auth-publisher-bot in cargo-publishers uses write:package via
+- better-auth-rust-bot (Better Auth Rust Bot) in cargo-publishers uses write:package via
   CARGO_REGISTRY_PUBLISHER in privatedevelopment/better-auth-rust.
 - odb-crate-reader-bot in cargo-readers uses read:package via
   CARGO_REGISTRY_READER in privatehosting/odb.
