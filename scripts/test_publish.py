@@ -6,7 +6,7 @@ import publish_patch as pub
 from patch import BASE, PREFIX
 
 A, B, C = ['a'*40, 'b'*40, 'c'*40]
-ONE, TWO = PREFIX+'1', PREFIX+'2'
+ONE, TWO = PREFIX+'2', PREFIX+'3'
 
 
 class Publish(TestCase):

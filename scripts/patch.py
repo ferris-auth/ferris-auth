@@ -1,4 +1,5 @@
 """Plan locally or publish a tested private main revision."""
+import os
 import re
 import subprocess
 import sys
@@ -6,11 +7,13 @@ import tomllib
 from pathlib import Path
 
 BASE = "1.7.31"
-PREFIX = f"v{BASE}+rust."
+PREFIX = f"v{BASE}-rust."
 
 
 def git(*args):
-    return subprocess.check_output(["git", *args], text=True).strip()
+    return subprocess.check_output(["git", *args], text=True, env={
+        k: v for k, v in os.environ.items() if k not in ('CARGO_REGISTRY_PUBLISHER', 'JOB_TOKEN')
+    }).strip()
 
 
 def plan(tags, sha):
@@ -25,7 +28,7 @@ def plan(tags, sha):
     if len(set(builds.values())) != len(builds):
         raise ValueError("duplicate patch targets")
     matches = [n for n, target in builds.items() if target == sha]
-    return PREFIX + str(matches[0] if matches else max(builds, default=0) + 1)
+    return PREFIX + str(matches[0] if matches else max(builds, default=1) + 1)
 
 
 def check():
@@ -50,6 +53,8 @@ if __name__ == "__main__":
     revision = check()
     if sys.argv[1:] == ["--publish"]:
         from publish_patch import publish
+        from crate_registry import private
+        private(os.environ['CARGO_REGISTRY_PUBLISHER'])
         publish(revision)
     elif sys.argv[1:] == ["--gate"]:
         from patch_gate import outputs

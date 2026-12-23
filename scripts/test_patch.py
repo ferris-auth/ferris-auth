@@ -9,7 +9,7 @@ class PatchTests(unittest.TestCase):
         tags = {PREFIX+"10": "a", PREFIX+"9": "b", "v1.7.31": "c"}
         self.assertEqual(plan(tags, "d"), PREFIX+"11")
         self.assertEqual(plan(tags, "a"), PREFIX+"10")
-        self.assertEqual(plan({}, "a"), PREFIX+"1")
+        self.assertEqual(plan({}, "a"), PREFIX+"2")
 
     def test_conflicts(self):
         for tags in [{PREFIX+"0": "a"}, {PREFIX+"1": "a", PREFIX+"2": "a"}]:

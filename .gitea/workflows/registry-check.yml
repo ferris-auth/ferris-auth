@@ -9,7 +9,7 @@ jobs:
     steps:
       - name: Check registry visibility with no uploads
         env:
-          JOB_TOKEN: ${{ secrets.GITEA_TOKEN }}
+          PACKAGE_TOKEN: ${{ secrets.CARGO_REGISTRY_PUBLISHER }}
         run: |
           python3 -I -B - <<'PY'
           import http.client, json, os
@@ -20,7 +20,7 @@ jobs:
               try:
                   conn.request('GET', url, headers=headers)
                   r = conn.getresponse()
-                  print('job' if headers else 'anonymous', 'status', r.status)
+                  print("publisher" if headers else 'anonymous', 'status', r.status)
                   if not headers:
                       return r.status in (401, 403)
                   return r.status == 200 and json.load(r).get('auth-required') is True
@@ -28,7 +28,7 @@ jobs:
                   conn.close()
           if not check({}):
               raise SystemExit('Unexpected anonymous registry access')
-          token = os.environ['JOB_TOKEN']
+          token = os.environ['PACKAGE_TOKEN']
           if not token or not check({'Authorization': 'Bearer ' + token}):
-              raise SystemExit('Temporary job token lacks private registry access')
+              raise SystemExit('Publisher bot lacks private registry access')
           PY

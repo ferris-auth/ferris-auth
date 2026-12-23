@@ -64,6 +64,7 @@ jobs:
           token: ${{ secrets.GITEA_TOKEN }}
       - run: python3 -B scripts/patch.py --publish
         env:
+          CARGO_REGISTRY_PUBLISHER: ${{ secrets.CARGO_REGISTRY_PUBLISHER }}
           JOB_TOKEN: ${{ secrets.GITEA_TOKEN }}
           CONFIRM: ${{ gitea.event.inputs.confirm }}
           RETRY: ${{ gitea.event.inputs.retry }}

@@ -2,6 +2,8 @@
 import http.client
 import json
 import os
+import re
+from crate_stage import NAMES
 from urllib.parse import quote
 from patch_gate import REPO, SERVER
 
@@ -25,15 +27,23 @@ def request(path, body=None):
         conn.close()
 
 
-def release(tag, sha, base, *, create=True):
+def release(tag, sha, base, *, create=True, checksums=None):
     data = {"tag_name": tag, "name": tag, "prerelease": True, "draft": False,
             "target_commitish": sha,
             "body": f"Upstream base {base}\n\nRust revision {sha}\n\n"
                     "Partial port. See docs/v1.7.31.md at this revision for limitations."}
+    if checksums:
+        data["body"] += "\n\nSHA256\n\n```\n" + checksums + "\n```"
     path = "/releases/tags/" + quote(tag, safe="")
     if create and request(path) is None:
         request("/releases", data)
     actual = request(path)
+    if not create and actual:
+        lines = [r"[0-9a-f]{64}  " + re.escape(f"{n}-{tag[1:]}.crate") for n in NAMES]
+        pattern = re.escape(data['body']) + "\n\nSHA256\n\n```\n" + "\n".join(lines) + "\n```"
+        if not re.fullmatch(pattern, actual['body']):
+            raise ValueError("invalid prior checksum manifest")
+        data['body'] = actual['body']
     if not actual or any(actual.get(k) != v for k, v in data.items()):
         raise ValueError("release differs from expected metadata")
     print("Verified pre-release", tag, sha)

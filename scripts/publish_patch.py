@@ -3,20 +3,32 @@ import os
 
 from patch import BASE, PREFIX, git, plan
 from patch_gate import MAIN, REPO, gate, changes
-from release_api import request, release
+from release_api import request
+from crate_release import release
+
+ORIGINAL = {
+    'v1.7.31': '9e4945724aa36513d55262fe61982c152e0a1082',
+    'v1.7.31^{}': 'a64e8e474aa44f23139b256cff9283288b80f58b',
+    'v1.7.31+rust.1': 'e4bc196012eb7a70e5c637ac611584e41f7bb174',
+}
 
 
 def remote():
     refs = {}
-    for line in git('ls-remote', 'origin', MAIN, 'refs/tags/' + PREFIX + '*').splitlines():
+    for line in git('ls-remote', 'origin', MAIN, 'refs/tags/v' + BASE + '*').splitlines():
         value, ref = line.split()
         if ref in refs:
             raise ValueError('ambiguous refs')
         refs[ref] = value
     tip = refs.pop(MAIN)
     tags = {ref.removeprefix('refs/tags/'): sha for ref, sha in refs.items()}
+    for tag, target in ORIGINAL.items():
+        if tags.pop(tag, None) != target:
+            raise ValueError('legacy tag changed')
+    if any(not tag.startswith(PREFIX) for tag in tags):
+        raise ValueError('unexpected patch tag')
     plan(tags, tip)  # reject malformed numbers, peeled annotated tags and duplicates
-    if any(PREFIX + str(i) not in tags for i in range(1, len(tags) + 1)):
+    if any(PREFIX + str(i) not in tags for i in range(2, len(tags) + 2)):
         raise ValueError('patch sequence gap')
     return tip, tags
 
@@ -48,7 +60,7 @@ def publish(sha):
     if tag not in tags:
         current(sha, tip)
         if tags:
-            last = PREFIX + str(len(tags))
+            last = PREFIX + str(len(tags) + 1)
             previous = tags[last]
             git('merge-base', '--is-ancestor', previous, sha)
             release(last, previous, BASE, create=False)
