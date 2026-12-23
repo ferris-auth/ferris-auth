@@ -18,6 +18,8 @@ class Anonymous(TestCase):
             return path.split('/')[-3].encode()
         def row(path, key, version):
             self.assertIsNone(key)
+            if version == c.WITHDRAWN[1:]:
+                return None
             name = path.split('/')[-1]
             return dict(name=name, yanked=False, cksum=sha256(name.encode()).hexdigest())
         get.side_effect = dl
@@ -25,7 +27,7 @@ class Anonymous(TestCase):
         sums.return_value = [f'{sha256(n.encode()).hexdigest()}  {n}-{c.VERSION}.crate'
                              for n in c.NAMES]
         c.check()
-        self.assertEqual(index.call_count, 7)
+        self.assertEqual(index.call_count, 14)
         sums.return_value.pop()
         with self.assertRaises(ValueError):
             c.check()

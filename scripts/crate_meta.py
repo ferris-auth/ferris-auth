@@ -19,7 +19,10 @@ def frame(data):
 def prepare(name, version, archive):
     with tarfile.open(fileobj=io.BytesIO(archive), mode='r:gz') as crate:
         for notice in ('LICENSE', 'LICENSE-BETTER-AUTH.md'):
-            if crate.extractfile(f'{name}-{version}/{notice}').read() != Path(notice).read_bytes():
+            path = f'{name}-{version}/{notice}'
+            entries = [item for item in crate if item.name == path]
+            if (len(entries) != 1 or not entries[0].isfile()
+                    or crate.extractfile(entries[0]).read() != Path(notice).read_bytes()):
                 raise ValueError('license notice mismatch')
         manifest = tomllib.load(crate.extractfile(f'{name}-{version}/Cargo.toml'))
     package = manifest['package']

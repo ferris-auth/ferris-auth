@@ -11,6 +11,6 @@ The [quickstart source](../../../packages/better-auth/examples/quickstart.rs) cr
 
 For a cached, offline build add `--offline` to each Cargo command. A missing dependency in that mode means the cache needs filling. No production credentials or running database are required.
 
-Next try [sign-in and logout](basic-usage.md). These crates are private workspace members with registry publishing disabled.
+Next try [sign-in and logout](basic-usage.md). To use the library in another project, follow the [public Cargo registry instructions](../../patch.md#install).
 
 [Contents](../../README.md) · [Upstream installation](https://github.com/better-auth/better-auth/blob/v1.7.31/docs/content/docs/installation.mdx)

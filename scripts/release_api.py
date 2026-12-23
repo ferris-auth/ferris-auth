@@ -1,4 +1,4 @@
-"""Use the same repository's job token only for its private release."""
+"""Use the same repository's job token only for its release."""
 import http.client
 import json
 import os

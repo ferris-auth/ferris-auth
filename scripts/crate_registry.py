@@ -5,9 +5,10 @@ import json
 
 from crate_stage import API, NAMES
 from patch_gate import SERVER
+from release_policy import allowed
 
 # Change only in a reviewed visibility cutover.
-PUBLIC_READS = False
+PUBLIC_READS = True
 ROOT = API.removeprefix(SERVER)
 DL = '/api/v1/crates'
 
@@ -52,6 +53,7 @@ def entry(path, key, version):
 
 
 def upload(key, version, bundle):
+    allowed(version)
     preflight(key)
     missing = []
     for name in NAMES:

@@ -1,4 +1,4 @@
-name: Anonymous Cargo access
+name: Cargo access checks
 "on": workflow_dispatch
 jobs:
   check:
@@ -10,5 +10,9 @@ jobs:
       - uses: https://github.com/actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+      - name: Verify the publisher identity and package scope with a read-only request
+        env:
+          CARGO_REGISTRY_PUBLISHER: ${{ secrets.CARGO_REGISTRY_PUBLISHER }}
+        run: python3 -B scripts/release_policy.py
       - name: Check anonymous registry reads without credentials or uploads
         run: python3 -B scripts/registry_check.py

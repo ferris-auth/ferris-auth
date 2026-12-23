@@ -7,11 +7,12 @@ import crate_registry as reg
 from crate_stage import NAMES
 import release_api
 
-V = '1.7.31-rust.2'
+V = '1.7.31-rust.3'
 
 
 class Registry(TestCase):
     def setUp(self):
+        self.enterContext(patch.object(reg, 'PUBLIC_READS', False))
         self.files = {n: (dict(vers=V, cksum=sha256(n.encode()).hexdigest()), n.encode())
                       for n in NAMES}
         self.rows = {}

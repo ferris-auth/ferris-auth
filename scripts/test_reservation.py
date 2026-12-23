@@ -7,45 +7,60 @@ from pathlib import Path
 
 import publish_patch as pub
 from patch import PREFIX, git
+from release_policy import ANCHORS, WITHDRAWN, BASELINE
 
 
 class Reservation(TestCase):
     @patch('publish_patch.git')
     def test_live_refs(self, run):
-        a, b = 'a'*40, 'b'*40
-        head = a + '\trefs/heads/main\n' + ''.join(
-            v+'\trefs/tags/'+k+'\n' for k,v in pub.ORIGINAL.items())
-        prefix = b + '\trefs/tags/' + PREFIX
-        for suffix in ['1\n'+a+'\trefs/tags/'+PREFIX+'3\n'+'c'*40+'\trefs/tags/'+PREFIX+'4', '3', '1^{}', '01', '0', '1\n'+prefix+'2']:
-            run.return_value = head + prefix + suffix
+        a = 'a'*40
+        head = a + '\trefs/heads/main\n'
+        refs = pub.ORIGINAL | ANCHORS
+        def snapshot(tags):
+            run.return_value = head + ''.join(
+                v+'\trefs/tags/'+k+'\n' for k,v in tags.items())
+            return pub.remote()
+        self.assertEqual(snapshot(refs), (a, ANCHORS))
+        for suffix in ['0', '04', '1', '5', '4^{}', '2', '3']:
             with self.assertRaises(ValueError):
-                pub.remote()
-        run.return_value = head + prefix + '2'
-        self.assertEqual(pub.remote(), (a, {PREFIX+'2': b}))
+                snapshot(refs | {PREFIX+suffix: a})
+        for tag in refs:
+            with self.assertRaises(ValueError):
+                snapshot({k:v for k,v in refs.items() if k != tag})
+        with self.assertRaises(ValueError):
+            snapshot(refs | {PREFIX+'4': ANCHORS[BASELINE]})
 
     @patch.dict(os.environ, RETRY='')
     @patch('publish_patch.gate', return_value=(True, True))
-    @patch('publish_patch.request', return_value={'full_name': pub.REPO, 'private': True,
+    @patch('publish_patch.request', return_value={'full_name': pub.REPO, 'private': False,
             'id': 11, 'owner': {'id': 7, 'login': 'privatedevelopment'}})
     @patch('publish_patch.release')
     def test_lightweight_and_retry(self, release, request, gate):
         root = self.enterContext(tempfile.TemporaryDirectory())
         dest = Path(root)/'dest'
         src = Path(root)/'src'
-        # Only local disposable repositories, using the already signed HEAD.
         commit = git('rev-parse', 'HEAD')
         subprocess.run(['git', 'init', '-q', '--bare', str(dest)], check=True)
         subprocess.run(['git', 'clone', '-q', '--no-local', '--bare', '.', str(src)], check=True)
-        original = os.getcwd()
-        self.addCleanup(os.chdir, original)
+        self.addCleanup(os.chdir, os.getcwd())
         os.chdir(src)
         git('remote', 'set-url', 'origin', str(dest))
-        git('push', '--quiet', 'origin', commit + ':refs/heads/main')
-        git('push', '--quiet', 'origin', 'refs/tags/v1.7.31', 'refs/tags/v1.7.31+rust.1')
-        release.side_effect = [TimeoutError, None, None]
-        with self.assertRaises(TimeoutError):
+        git('push', '--quiet', 'origin', commit + ':refs/heads/main',
+            'refs/tags/v1.7.31', 'refs/tags/v1.7.31+rust.1',
+            'refs/tags/'+WITHDRAWN, 'refs/tags/'+BASELINE)
+        os.environ['RETRY'] = ANCHORS[WITHDRAWN]
+        with self.assertRaisesRegex(ValueError, 'withdrawn'):
+            pub.publish(commit)
+        release.assert_not_called()
+        os.environ['RETRY'] = ANCHORS[BASELINE]
+        pub.publish(commit)
+        release.assert_called_once_with(BASELINE, ANCHORS[BASELINE], pub.BASE)
+        os.environ['RETRY'] = ''
+        release.side_effect = [None, TimeoutError, None, None]
+        with patch('publish_patch.changes', return_value=True), self.assertRaises(TimeoutError):
             pub.publish(commit)
         pub.publish(commit)
         pub.publish(commit)
-        self.assertEqual(pub.remote(), (commit, {PREFIX+'2': commit}))
-        self.assertEqual(git('--git-dir='+str(dest), 'cat-file', '-t', PREFIX+'2'), 'commit')
+        tag = PREFIX + '4'
+        self.assertEqual(pub.remote(), (commit, ANCHORS | {tag: commit}))
+        self.assertEqual(git('--git-dir='+str(dest), 'cat-file', '-t', tag), 'commit')

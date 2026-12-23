@@ -1,4 +1,4 @@
-"""Plan locally or publish a tested private main revision."""
+"""Plan locally or publish a tested main revision."""
 import os
 import re
 import subprocess
@@ -54,6 +54,8 @@ if __name__ == "__main__":
     if sys.argv[1:] == ["--publish"]:
         from publish_patch import publish
         from crate_registry import preflight
+        from release_policy import publisher
+        publisher(os.environ["CARGO_REGISTRY_PUBLISHER"])
         preflight(os.environ['CARGO_REGISTRY_PUBLISHER'])
         publish(revision)
     elif sys.argv[1:] == ["--gate"]:

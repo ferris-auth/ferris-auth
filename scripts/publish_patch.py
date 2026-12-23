@@ -6,6 +6,7 @@ from patch_gate import MAIN, REPO, gate, changes
 from release_api import request
 from crate_release import release
 import crate_registry as registry
+from release_policy import ANCHORS, allowed
 
 ORIGINAL = {
     'v1.7.31': '9e4945724aa36513d55262fe61982c152e0a1082',
@@ -28,6 +29,8 @@ def remote():
             raise ValueError('legacy tag changed')
     if any(not tag.startswith(PREFIX) for tag in tags):
         raise ValueError('unexpected patch tag')
+    if any(tags.get(tag) != sha for tag, sha in ANCHORS.items()):
+        raise ValueError('registry release anchor changed')
     plan(tags, tip)  # reject malformed numbers, peeled annotated tags and duplicates
     if any(PREFIX + str(i) not in tags for i in range(2, len(tags) + 2)):
         raise ValueError('patch sequence gap')
@@ -57,6 +60,7 @@ def publish(sha):
     tip, tags = remote()
     retry = os.environ.get('RETRY') or sha
     tag = plan(tags, retry)
+    allowed(tag[1:])
     if retry != sha:
         git('merge-base', '--is-ancestor', retry, sha)
         if tags.get(tag) != retry:

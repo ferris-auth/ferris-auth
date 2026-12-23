@@ -7,8 +7,10 @@ from crate_registry import API, DL, PUBLIC_READS, SERVER, entry, request
 from crate_stage import NAMES
 from patch_gate import REPO
 
-VERSION = '1.7.31-rust.3'
-SOURCE = '90e1820099904396a5c6b08934841b0a71de496e'
+from release_policy import ANCHORS, BASELINE, WITHDRAWN
+
+VERSION = BASELINE[1:]
+SOURCE = ANCHORS[BASELINE]
 
 
 def checksums():
@@ -36,6 +38,8 @@ def check():
         idx = '/be/tt/' + name
         dl = f'{DL}/{name}/{VERSION}/download'
         if PUBLIC_READS:
+            if entry(idx, None, WITHDRAWN[1:]) is not None:
+                raise ValueError('withdrawn version found ' + name)
             record = entry(idx, None, VERSION)
             digest = sha256(request(dl)).hexdigest()
             if (record['name'] != name or record['yanked'] or record['cksum'] != digest

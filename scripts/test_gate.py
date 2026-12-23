@@ -22,7 +22,9 @@ class Gate(TestCase):
         os.environ['CONFIRM'] = SHA
         self.assertEqual(gate(SHA, self.git), (True, True))
         for key, value in [('GITHUB_REF', 'refs/tags/v1.7.31+rust.1'),
-                           ('GITHUB_REF', 'refs/heads/topic'), ('GITHUB_SHA', 'a'*40),
+                           ('GITHUB_REF', 'refs/heads/topic'),
+                           ('GITHUB_EVENT_NAME', 'pull_request'),
+                           ('GITHUB_EVENT_NAME', 'pull_request_target'), ('GITHUB_SHA', 'a'*40),
                            ('GITHUB_REPOSITORY', 'fork/project'), ('GITHUB_EVENT_NAME', 'release'),
                            ('CONFIRM', 'abcd'), ('RETRY', 'main')]:
             with patch.dict(os.environ, {key: value}), self.assertRaises(ValueError):
