@@ -15,13 +15,17 @@ pub fn organization(teams: bool) -> Plugin {
 pub fn two_factor() -> Plugin {
     Plugin::TwoFactor
 }
+/// Include a labeled otpauth URI in the password-checked enrollment response.
+pub fn two_factor_with_issuer(issuer: impl Into<String>) -> Plugin {
+    Plugin::TwoFactorWithIssuer(issuer.into())
+}
 pub mod organization;
 #[path = "plugins/phone-number/mod.rs"]
 pub mod phone_number;
 pub use phone_number::phone_number;
 #[path = "plugins/last-login-method/mod.rs"]
 pub(crate) mod last_login_method;
-pub use last_login_method::last_login_method;
+pub use last_login_method::{last_login_method, resolve_method};
 #[path = "plugins/jwt/mod.rs"]
 mod jwt;
 pub use jwt::jwt;

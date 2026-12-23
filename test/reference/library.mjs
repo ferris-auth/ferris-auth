@@ -11,7 +11,7 @@ export const versions={}
 for(const name of ['better-auth','@better-auth/core','@better-auth/api-key',
   '@better-auth/mcp','@better-auth/oauth-provider','@better-auth/passkey']){
   versions[name]=JSON.parse(readFileSync('node_modules/'+name+'/package.json')).version
-  assert.equal(versions[name],'1.7.31')
+  assert.equal(versions[name],'1.7.32')
 }
 globalThis.fetch=async()=>{throw Error('No network in reference')}
 export const db=new DatabaseSync(':memory:')

@@ -17,7 +17,7 @@ auth-oauth-provider={package="better-auth-oauth-provider",path="../oauth-provide
 auth-mcp={package="better-auth-mcp",path="../mcp"}
 chrono = {version="0.4",default-features=false,features=["std"]}
 webauthn-rs = { version = "0.6.3", features = ["danger-allow-state-serialisation"] }
-totp-rs = { version = "6", features = ["zeroize"] }
+totp-rs = { version = "6", features = ["zeroize", "otpauth"] }
 argon2 = { version = "0.5.3", features = ["zeroize"] }
 axum = { version = "0.8", default-features = false, features = ["http1", "query", "json", "tokio"] }
 base64 = "0.22"

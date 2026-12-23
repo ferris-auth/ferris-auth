@@ -1,4 +1,4 @@
-//! Private Rust implementation targeting Better Auth 1.7.31.
+//! Independent Rust implementation targeting Better Auth 1.7.32.
 mod auth;
 mod builder;
 mod secrets;

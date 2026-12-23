@@ -15,4 +15,4 @@ Look for cookieSet after sign-in, a user and session on the first read, cookieCl
 
 To check membership loss, insert `{"action":"leave"}` immediately after sign-in. The next read must no longer return a session. This action edits only the fixture. It is unavailable over HTTP.
 
-[Contents](../../README.md) · [API guide](concepts/api.md) · [Upstream usage](https://github.com/better-auth/better-auth/blob/v1.7.31/docs/content/docs/basic-usage.mdx)
+[Contents](../../README.md) · [API guide](concepts/api.md) · [Upstream usage](https://github.com/better-auth/better-auth/blob/v1.7.32/docs/content/docs/basic-usage.mdx)

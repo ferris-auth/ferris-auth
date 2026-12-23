@@ -27,6 +27,16 @@ async fn setup(
     let mut raw = Zeroizing::new([0u8; 20]);
     OsRng.try_fill_bytes(&mut *raw).map_err(unavailable)?;
     let seed = totp_rs::Secret::from(*raw).to_base32();
+    let mut enrollment = json!({"secret":seed});
+    if let Some(issuer) = auth.plugins.totp_issuer() {
+        let otp = totp_rs::Builder::new()
+            .with_secret(totp_rs::Secret::from(*raw))
+            .with_issuer(Some(issuer))
+            .with_account_name(s.user.email.as_str())
+            .build()
+            .map_err(|_| bad())?;
+        enrollment["totpURI"] = Value::String(otp.to_url().map_err(|_| bad())?);
+    }
     let encrypted = auth
         .identity
         .advanced()?
@@ -68,7 +78,8 @@ async fn setup(
     .await
     .map_err(unavailable)?;
     tx.commit().await.map_err(unavailable)?;
-    Ok(Json(json!({"secret":seed,"backupCodes":codes})))
+    enrollment["backupCodes"] = json!(codes);
+    Ok(Json(enrollment))
 }
 
 async fn confirm(

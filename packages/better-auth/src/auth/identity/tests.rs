@@ -30,7 +30,8 @@ async fn setup() -> (tempfile::TempDir, Router, Connection, String) {
         username(),
         admin(),
         organization(false),
-        two_factor(),
+        two_factor_with_issuer("Fixture Lab"),
+        last_login_method(),
         passkey(),
     ] {
         p.register(item).unwrap()

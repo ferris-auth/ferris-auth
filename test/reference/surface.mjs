@@ -6,7 +6,7 @@ const names=['username','phoneNumber','admin','organization','twoFactor','passke
   'apiKey','jwt','mcp','lastLoginMethod']
 const packages=Object.keys(versions).map(name=>{
   const {repository,version}=JSON.parse(readFileSync('node_modules/'+name+'/package.json'))
-  assert.equal(version,'1.7.31')
+  assert.equal(version,'1.7.32')
   assert.equal(repository.url,'git+https://github.com/better-auth/better-auth.git')
   assert.equal(repository.directory,'packages/'+name.split('/').at(-1))
   return {name,version,repository}

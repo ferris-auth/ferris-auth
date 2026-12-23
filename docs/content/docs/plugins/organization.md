@@ -12,4 +12,4 @@ let builder = Builder::default().plugin(organization(true)).unwrap();
 assert!(builder.plugins().has("organization"));
 ```
 
-[Native Better Auth 1.7.31 reference](https://github.com/better-auth/better-auth/blob/v1.7.31/docs/content/docs/plugins/organization.mdx)
+[Native Better Auth 1.7.32 reference](https://github.com/better-auth/better-auth/blob/v1.7.32/docs/content/docs/plugins/organization.mdx)

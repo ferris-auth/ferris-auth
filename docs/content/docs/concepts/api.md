@@ -12,4 +12,4 @@ Treat the host-only Secure HttpOnly cookie as private. Browser code should reque
 
 A missing password and an incorrect password exercise distinct validation and authentication errors. A ban or loss of membership invalidates access even when a browser still holds a cookie. The [parity example](../basic-usage.md) turns missing routes or methods into an unsupported marker. Real clients receive HTTP responses directly.
 
-[Contents](../../../README.md) · [Upstream API](https://github.com/better-auth/better-auth/blob/v1.7.31/docs/content/docs/concepts/api.mdx)
+[Contents](../../../README.md) · [Upstream API](https://github.com/better-auth/better-auth/blob/v1.7.32/docs/content/docs/concepts/api.mdx)

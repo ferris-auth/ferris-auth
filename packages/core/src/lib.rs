@@ -18,6 +18,7 @@ pub enum Plugin {
     Admin,
     Organization { teams: bool },
     TwoFactor,
+    TwoFactorWithIssuer(String),
     Passkey,
     ApiKey(Vec<KeyConfig>),
     LastLoginMethod,
@@ -31,7 +32,7 @@ impl Plugin {
             Self::Username => "username",
             Self::Admin => "admin",
             Self::Organization { .. } => "organization",
-            Self::TwoFactor => "two-factor",
+            Self::TwoFactor | Self::TwoFactorWithIssuer(_) => "two-factor",
             Self::Passkey => "passkey",
             Self::ApiKey(_) => "api-key",
             Self::LastLoginMethod => "last-login-method",
@@ -49,6 +50,14 @@ impl Registry {
             return Err(std::io::Error::other(format!("duplicate {}", p.id())));
         }
         match &p {
+            Plugin::TwoFactorWithIssuer(issuer)
+                if issuer.trim().is_empty()
+                    || issuer.len() > 128
+                    || issuer.contains(':')
+                    || issuer.chars().any(char::is_control) =>
+            {
+                return Err(std::io::Error::other("invalid TOTP issuer"));
+            }
             Plugin::ApiKey(keys)
                 if keys.is_empty()
                     || keys.iter().enumerate().any(|(i, k)| keys[..i].contains(k)) =>
@@ -68,6 +77,12 @@ impl Registry {
     }
     pub fn has(&self, id: &str) -> bool {
         self.ids().any(|v| v == id)
+    }
+    pub fn totp_issuer(&self) -> Option<&str> {
+        self.0.iter().find_map(|p| match p {
+            Plugin::TwoFactorWithIssuer(s) => Some(s.as_str()),
+            _ => None,
+        })
     }
     pub fn teams(&self) -> bool {
         self.0

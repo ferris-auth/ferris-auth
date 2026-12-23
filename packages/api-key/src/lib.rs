@@ -98,7 +98,7 @@ async fn dispatch(db: &Connection, session: &str, path: &str, b: &Value) -> Resu
 
 #[test]
 fn upstream_1731_hash_vector() {
-    // @better-auth/api-key 1.7.31 defaultKeyHasher("offline-fixture-only")
+    // @better-auth/api-key 1.7.32 defaultKeyHasher("offline-fixture-only")
     assert_eq!(
         hash("offline-fixture-only"),
         "xb9DBHs-jRlku9w4V1e9r7MjxE6tFJymHjbXchmyW8Q"

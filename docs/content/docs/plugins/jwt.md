@@ -9,4 +9,4 @@ use better_auth::{Builder, plugins::{jwt}};
 assert!(Builder::default().plugin(jwt()).is_err());
 ```
 
-[Native Better Auth 1.7.31 reference](https://github.com/better-auth/better-auth/blob/v1.7.31/docs/content/docs/plugins/jwt.mdx)
+[Native Better Auth 1.7.32 reference](https://github.com/better-auth/better-auth/blob/v1.7.32/docs/content/docs/plugins/jwt.mdx)

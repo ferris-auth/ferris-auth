@@ -1,4 +1,4 @@
-# Upstream 1.7.31 package boundaries
+# Upstream 1.7.32 package boundaries
 
 Use one Git repository with a Cargo workspace. All six installed package
 manifests point at github.com/better-auth/better-auth. See surface.json
@@ -23,6 +23,4 @@ key configurations belong to one apiKey instance. mcp returns a decorated
 oauth-provider plugin. Register it once. lastLoginMethod uses cookies here.
 Do not turn verifyApiKey or other pathless APIs into public routes.
 
-The existing extensions crate spans several boundaries. It can remain a
-temporary facade while porting. Scope app-specific gates outside these
-packages. This reference describes the target and does not edit the Rust repo.
+The optional Rust SeaORM adapter has its own package. The JavaScript fixtures describe the upstream surface only.

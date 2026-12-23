@@ -21,7 +21,7 @@ CREATE TRIGGER count_remove AFTER DELETE ON teamMember BEGIN
 END;
 CREATE TABLE apikey(id TEXT PRIMARY KEY,configId,name,start,referenceId,key UNIQUE,
  enabled,expiresAt,createdAt,updatedAt,permissions,rateLimitEnabled,rateLimitMax,
- rateLimitTimeWindow,requestCount,remaining,lastRequest);
+ rateLimitTimeWindow,requestCount,remaining,lastRequest,refillInterval,refillAmount,lastRefillAt);
 CREATE TABLE key_scope(keyId TEXT PRIMARY KEY,organizationId,issuerId,windowStart);
 CREATE TRIGGER advance_window AFTER UPDATE OF lastRequest ON apikey
  WHEN NEW.requestCount=1 BEGIN

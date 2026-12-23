@@ -12,4 +12,4 @@ let builder = Builder::default().plugin(username()).unwrap();
 assert!(builder.plugins().has("username"));
 ```
 
-[Native Better Auth 1.7.31 reference](https://github.com/better-auth/better-auth/blob/v1.7.31/docs/content/docs/plugins/username.mdx)
+[Native Better Auth 1.7.32 reference](https://github.com/better-auth/better-auth/blob/v1.7.32/docs/content/docs/plugins/username.mdx)

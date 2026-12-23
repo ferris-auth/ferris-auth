@@ -49,6 +49,8 @@ async fn both_adapters_fail_closed_and_respect_the_callers_transaction() {
             .await
             .unwrap();
         assert!(adapter.credential(&tx, "u").await.is_err());
+        // Even an empty selector stays a bound equality in both compilers.
+        assert_eq!(adapter.execute(&tx, Logout("")).await.unwrap(), 0);
         assert_eq!(adapter.execute(&tx, Logout("digest")).await.unwrap(), 1);
         tx.rollback().await.unwrap();
     }

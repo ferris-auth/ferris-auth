@@ -10,6 +10,14 @@ async fn encrypted_enrollment_replay_recovery_and_ban() {
     assert_eq!(r.status(), 200);
     let enrollment = body(r).await;
     let seed = enrollment["secret"].as_str().unwrap();
+    let uri = Url::parse(enrollment["totpURI"].as_str().unwrap()).unwrap();
+    assert_eq!(uri.scheme(), "otpauth");
+    assert_eq!(uri.host_str(), Some("totp"));
+    assert!(
+        uri.query_pairs()
+            .any(|(k, v)| k == "issuer" && v == "Fixture Lab")
+    );
+    assert!(uri.query_pairs().any(|(k, v)| k == "secret" && v == seed));
     let recovery = enrollment["backupCodes"][0].as_str().unwrap();
     let otp = totp_rs::Builder::new()
         .with_secret(totp_rs::Secret::try_from_base32(seed).unwrap())
@@ -46,7 +54,15 @@ async fn encrypted_enrollment_replay_recovery_and_ban() {
         (recovery, 401),
     ] {
         let data = json!({"username":"fixture","password":PASSWORD,"code":token});
-        assert_eq!(post(&app, "", LOGIN, data).await.status(), status);
+        let result = post(&app, "", LOGIN, data).await;
+        assert_eq!(result.status(), status);
+        let hint = result.headers().get_all("set-cookie").iter().any(|value| {
+            value
+                .to_str()
+                .unwrap()
+                .contains("last_used_login_method=username;")
+        });
+        assert_eq!(hint, status == 200);
     }
     assert!(db.execute("INSERT INTO session (id,userId,token,expiresAt,createdAt,updatedAt,activeOrganizationId) SELECT ?,userId,?,9999999999999,1,1,organizationId FROM member",params![id(),id()]).await.is_err());
     db.execute("UPDATE user SET banned=1", ()).await.unwrap();

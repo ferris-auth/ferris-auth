@@ -11,11 +11,11 @@ use better_auth::{Builder, plugins::oauth_provider};
 assert!(Builder::default().plugin(oauth_provider()).is_err());
 ```
 
-See the [native OAuth provider](https://github.com/better-auth/better-auth/blob/v1.7.31/docs/content/docs/plugins/oauth-provider/index.mdx).
+See the [native OAuth provider](https://github.com/better-auth/better-auth/blob/v1.7.32/docs/content/docs/plugins/oauth-provider/index.mdx).
 
 ```rust
 use better_auth::{Builder, plugins::{mcp}};
 assert!(Builder::default().plugin(mcp()).is_err());
 ```
 
-[Native Better Auth 1.7.31 reference](https://github.com/better-auth/better-auth/blob/v1.7.31/docs/content/docs/plugins/mcp.mdx)
+[Native Better Auth 1.7.32 reference](https://github.com/better-auth/better-auth/blob/v1.7.32/docs/content/docs/plugins/mcp.mdx)

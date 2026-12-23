@@ -2,9 +2,9 @@
 
 **[Read the Rust documentation](docs/README.md)** · [Quickstart](docs/content/docs/installation.md) · [SeaORM adapter](docs/content/docs/adapters/sea-orm.md)
 
-[v1.7.31 pre-release scope and limitations](docs/v1.7.31.md)
+[v1.7.32 pre-release scope and limitations](docs/v1.7.32.md)
 See the [package map](docs/layout.md), [test progress](PROGRESS.md) and [main library](packages/better-auth/src/lib.rs).
-Work in progress targeting Better Auth 1.7.31. Independent Rust authentication on Axum and libSQL. See [Cargo installation and prereleases](docs/patch.md) for the public Gitea registry. See PROGRESS.md before use.
+Work in progress targeting Better Auth 1.7.32. Independent Rust authentication on Axum and libSQL. See [Cargo installation and prereleases](docs/patch.md) for the public Gitea registry. See PROGRESS.md before use.
 
 Run cargo test --workspace --locked and cargo run --locked --example parity. The example reads one JSON request per stdin line against a temporary synthetic database. For example
 

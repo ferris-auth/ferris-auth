@@ -6,10 +6,12 @@ POST `/api/auth/api-key/create` with a name and configId of `user` or `organizat
 
 Keep `verify_key` server-side. Tests check the organization, configuration and workspace read permission, and deny write or cross-tenant use. The local key_scope table carries additional authorization state. Key management does not grant an interactive session.
 
+A server-set finite `remaining` budget is debited together with the rate counter on acceptance. A denied request spends neither. Browser-supplied budgets and automatic refills are unsupported.
+
 ```rust
 use better_auth::{Builder, plugins::{api_key, KeyConfig}};
 let builder = Builder::default().plugin(api_key(vec![KeyConfig::User, KeyConfig::Organization])).unwrap();
 assert!(builder.plugins().has("api-key"));
 ```
 
-[Native Better Auth 1.7.31 reference](https://github.com/better-auth/better-auth/blob/v1.7.31/docs/content/docs/plugins/api-key/index.mdx)
+[Native Better Auth 1.7.32 reference](https://github.com/better-auth/better-auth/blob/v1.7.32/docs/content/docs/plugins/api-key/index.mdx)

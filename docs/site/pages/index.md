@@ -1,6 +1,6 @@
 # Better Auth Rust
 
-**1.7.31 · Pre-release**
+**1.7.32 · Pre-release**
 
 An independent Rust port of selected Better Auth flows for Axum and libSQL. The version identifies the upstream target. API coverage and response formats differ.
 

@@ -13,4 +13,4 @@ For a cached, offline build add `--offline` to each Cargo command. A missing dep
 
 Next try [sign-in and logout](basic-usage.md). To use the library in another project, follow the [public Cargo registry instructions](../../patch.md#install).
 
-[Contents](../../README.md) · [Upstream installation](https://github.com/better-auth/better-auth/blob/v1.7.31/docs/content/docs/installation.mdx)
+[Contents](../../README.md) · [Upstream installation](https://github.com/better-auth/better-auth/blob/v1.7.32/docs/content/docs/installation.mdx)

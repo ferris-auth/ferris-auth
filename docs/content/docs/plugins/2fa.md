@@ -6,10 +6,12 @@ An eligible user posts their password to `/api/auth/two-factor/setup` and then a
 
 The upstream `/api/auth/two-factor/enable` returned 404 in the Rust probe. Upstream clients need a separate integration. Offline tests cover enrollment, replay, recovery and ban handling.
 
+To label new enrollments, use `two_factor_with_issuer("Example")` instead of `two_factor()`. Setup then returns a sensitive `totpURI` alongside the seed. There is no endpoint to retrieve an enrolled secret.
+
 ```rust
 use better_auth::{Builder, plugins::{two_factor}};
 let builder = Builder::default().plugin(two_factor()).unwrap();
 assert!(builder.plugins().has("two-factor"));
 ```
 
-[Native Better Auth 1.7.31 reference](https://github.com/better-auth/better-auth/blob/v1.7.31/docs/content/docs/plugins/2fa.mdx)
+[Native Better Auth 1.7.32 reference](https://github.com/better-auth/better-auth/blob/v1.7.32/docs/content/docs/plugins/2fa.mdx)

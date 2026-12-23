@@ -49,7 +49,6 @@ export function plugins(sendOTP,teams=true) {
       cookieName: '__Host-fixture.last_used_login_method',
       maxAge: 2592000, storeInDatabase: false,
       customResolveMethod(ctx) {
-        if (ctx.path === '/sign-in/username') return 'username'
         if (ctx.path === '/phone-number/verify') return 'sms'
         // Only username sign-in initiates this plugin's TOTP / recovery challenge.
         if (['/two-factor/verify-totp', '/two-factor/verify-backup-code'].includes(ctx.path)
@@ -57,7 +56,7 @@ export function plugins(sendOTP,teams=true) {
         return null
       },
       beforeStoreCookie(ctx, method) {
-        return ['username','passkey','sms'].includes(method)
+        return ['username','passkey','sms','phone-number'].includes(method)
           && !!ctx.context.newSession?.session && !ctx.context.returned?.twoFactorRedirect
       }
     })

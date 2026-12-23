@@ -1,6 +1,6 @@
 # Source map
 
-The [1.7.31 tree](https://github.com/better-auth/better-auth/tree/4428f08025f4183537a6c29fc924d994a9f974a1/packages) defines the package and plugin directory names. Rust entry points use lib.rs and mod.rs.
+The [1.7.32 tree](https://github.com/better-auth/better-auth/tree/5ee18a9c2e01f481a444436ad7d6eee6181df87a/packages) defines the package and plugin directory names. Rust entry points use lib.rs and mod.rs.
 
 * [Main library](../packages/better-auth/src) has [auth](../packages/better-auth/src/auth), [API routes](../packages/better-auth/src/api/routes), [cookies](../packages/better-auth/src/cookies), [crypto](../packages/better-auth/src/crypto), [database](../packages/better-auth/src/db) and [built-ins](../packages/better-auth/src/plugins).
 * [Core](../packages/core/src) owns registry types.

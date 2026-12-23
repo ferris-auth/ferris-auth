@@ -7,7 +7,7 @@
 
 The tested seven-plugin setup includes 115 upstream fields. Five local tables hold the schema fingerprint, home organization, factor session and replay state, and API key scope. Matching field names do not guarantee compatible cookie formats, password hashes or session semantics.
 
-[Contents](../../../README.md) · [Upstream database](https://github.com/better-auth/better-auth/blob/v1.7.31/docs/content/docs/concepts/database.mdx)
+[Contents](../../../README.md) · [Upstream database](https://github.com/better-auth/better-auth/blob/v1.7.32/docs/content/docs/concepts/database.mdx)
 
 ## Portability
 

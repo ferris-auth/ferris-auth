@@ -6,4 +6,4 @@ The separate [official Agent Auth package](https://github.com/better-auth/agent-
 
 A sponsor is distinct from the local virtual actor. A relying application must resolve that actor, tenant, current membership, resource, purpose and expiring grant before it shares a resource. A grant cannot authorize a different audience. MCP user delegation and worker enrollment are separate flows.
 
-[Native Better Auth 1.7.31 reference](https://github.com/better-auth/better-auth/blob/v1.7.31/docs/content/docs/plugins/agent-auth.mdx)
+[Native Better Auth 1.7.32 reference](https://github.com/better-auth/better-auth/blob/v1.7.32/docs/content/docs/plugins/agent-auth.mdx)

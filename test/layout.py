@@ -24,6 +24,6 @@ for folder in [root, Path("test")]:
         }:
             continue
         assert path.stat().st_size < 4000, path
-print("Private packages, source layout and sizes verified")
+print("Workspace packages, source layout and sizes verified")
 workspace = tomllib.loads(Path("Cargo.toml").read_text())["workspace"]["package"]
-assert workspace["version"] == "1.7.31" and workspace["publish"] is False
+assert workspace["version"] == "1.7.32" and workspace["publish"] is False

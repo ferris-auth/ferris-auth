@@ -12,7 +12,7 @@ const {username,admin,organization,twoFactor,lastLoginMethod}=await load('better
 const {passkey}=await load('@better-auth/passkey')
 for(const name of ['better-auth','@better-auth/api-key','@better-auth/passkey']){
   const path=new URL('../reference/node_modules/'+name+'/package.json',import.meta.url)
-  assert.equal(JSON.parse(readFileSync(path)).version,'1.7.31')
+  assert.equal(JSON.parse(readFileSync(path)).version,'1.7.32')
 }
 globalThis.fetch=async()=>{throw Error('offline')}
 export async function setup(omit=''){
