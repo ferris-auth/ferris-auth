@@ -24,8 +24,13 @@ jobs:
           python3 -B scripts/patch.py
           python3 -B scripts/test_patch.py
           sh test/commit-msg.sh
-          cargo test --workspace --all-targets --locked
-          cargo run --locked --example quickstart
+          git archive HEAD | docker run --rm -i -w /build \
+            -e CARGO_PROFILE_TEST_DEBUG=0 -e CARGO_PROFILE_DEV_DEBUG=0 \
+            -e CARGO_BUILD_JOBS=2 rust:1.100.1-trixie sh -ec '
+              tar xf -
+              cargo test --quiet --workspace --all-targets --locked
+              cargo run --quiet --locked --example quickstart
+            '
           python3 -B scripts/patch.py
   publish:
     needs: test

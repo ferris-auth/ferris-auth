@@ -10,7 +10,7 @@ To publish, dispatch again with the reviewed full main commit SHA.
 The first patch is v1.7.31+rust.1. Each build remains a pre-release.
 No normal push runs this workflow.
 
-The runner needs Git, Python 3.11+, stable Rust, a C toolchain, dependencies
+The runner needs Git, Python 3.11+, Docker, access to rust:1.100.1-trixie, dependencies
 and checkout action access. Only the publish job requests same-repository
 contents write via the temporary Gitea job token. Repository policy can
 prevent tag creation or releases. Do not substitute a personal token.

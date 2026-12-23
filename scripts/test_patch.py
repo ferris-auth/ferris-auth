@@ -16,8 +16,9 @@ class PatchTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 plan(tags, "a")
 
+    @patch("builtins.print")
     @patch("release_api.request")
-    def test_retry(self, request):
+    def test_retry(self, request, output):
         store = {}
         def mock(path, body=None):
             if body:
