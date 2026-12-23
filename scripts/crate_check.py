@@ -48,7 +48,7 @@ if __name__ == '__main__':
     from crate_stage import stage, CARGO
     from crate_meta import bundle
     from patch import git, PREFIX
-    version = PREFIX[1:] + '2'
+    version = PREFIX[1:] + '3'
     with TemporaryDirectory() as folder:
         workspace = Path(folder)/'src'
         workspace.mkdir()

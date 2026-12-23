@@ -1,5 +1,6 @@
 """Generate Cargo web API metadata and the expected sparse index entry."""
 from hashlib import sha256
+from pathlib import Path
 import io
 import json
 import struct
@@ -17,6 +18,9 @@ def frame(data):
 
 def prepare(name, version, archive):
     with tarfile.open(fileobj=io.BytesIO(archive), mode='r:gz') as crate:
+        for notice in ('LICENSE', 'LICENSE-BETTER-AUTH.md'):
+            if crate.extractfile(f'{name}-{version}/{notice}').read() != Path(notice).read_bytes():
+                raise ValueError('license notice mismatch')
         manifest = tomllib.load(crate.extractfile(f'{name}-{version}/Cargo.toml'))
     package = manifest['package']
     if (package['name'] != name or package['version'] != version

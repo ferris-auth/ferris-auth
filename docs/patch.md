@@ -7,7 +7,7 @@ v1.7.31 and v1.7.31+rust.1 unchanged. Registry versions start at
 Configure Cargo with registry privatedevelopment at
 `sparse+https://privatedevelopment.xyz/api/packages/privatedevelopment/cargo/`
 and credential-provider `cargo:token`. Pin each direct dependency to
-`=1.7.31-rust.2` or the exact desired published version. Provide the
+`=1.7.31-rust.3` or the exact desired published version. Provide the
 reader secret prefixed by `Bearer ` only during authenticated fetch.
 Build offline with the locked graph after removing credentials.
 
@@ -41,7 +41,8 @@ and no repository creation or admin rights.
 
 Keep keys in the respective Gitea Actions secrets and out of tests. An offline
 container packages the reserved revision with staged manifests, exact private
-dependencies and no library lockfiles. Anonymous reads must fail. The job
+dependencies and no library lockfiles. Both MIT notices must match the root copies.
+A reviewed PUBLIC_READS change is required for public access. The job
 checks index records and downloads before releasing SHA256 hashes.
 Run `python3 -B scripts/crate_check.py` with cached Linux dependencies
 to check resolution locally.

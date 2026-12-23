@@ -8,6 +8,8 @@ assert {p.name for p in root.iterdir() if p.is_dir()} == expected
 assert "package" not in tomllib.loads(Path("Cargo.toml").read_text())
 for name in expected:
     m = tomllib.loads((root/name/"Cargo.toml").read_text())
+    for license in ('LICENSE', 'LICENSE-BETTER-AUTH.md'):
+        assert (root/name/license).read_bytes() == Path(license).read_bytes()
     for key in ["version", "license", "publish"]:
         assert m["package"][key] == {"workspace": True}
     assert (root/name/"src/lib.rs").stat().st_size

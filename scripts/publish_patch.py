@@ -1,10 +1,11 @@
-"""Reserve an immutable lightweight tag and verify the private Gitea prerelease."""
+"""Reserve an immutable lightweight tag and verify the Gitea prerelease."""
 import os
 
 from patch import BASE, PREFIX, git, plan
 from patch_gate import MAIN, REPO, gate, changes
 from release_api import request
 from crate_release import release
+import crate_registry as registry
 
 ORIGINAL = {
     'v1.7.31': '9e4945724aa36513d55262fe61982c152e0a1082',
@@ -48,8 +49,11 @@ def publish(sha):
     if not gate(sha, git)[1]:
         raise ValueError('not a publication event')
     repo = request('')
-    if not repo or repo.get('private') is not True or repo.get('full_name') != REPO:
-        raise ValueError('not the expected private repository')
+    owner = (repo or {}).get('owner', {})
+    if (not repo or repo.get('id') != 11 or repo.get('full_name') != REPO
+            or owner.get('id') != 7 or owner.get('login') != 'privatedevelopment'
+            or repo.get('private') is not (not registry.PUBLIC_READS)):
+        raise ValueError('unexpected repository or visibility')
     tip, tags = remote()
     retry = os.environ.get('RETRY') or sha
     tag = plan(tags, retry)

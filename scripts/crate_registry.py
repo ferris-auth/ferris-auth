@@ -1,4 +1,4 @@
-"""Only the private sparse registry. Never follow redirects or change versions."""
+"""Only the pinned sparse registry. Never follow redirects or change versions."""
 from hashlib import sha256
 import http.client
 import json
@@ -6,11 +6,15 @@ import json
 from crate_stage import API, NAMES
 from patch_gate import SERVER
 
+# Change only in a reviewed visibility cutover.
+PUBLIC_READS = False
 ROOT = API.removeprefix(SERVER)
 DL = '/api/v1/crates'
 
 
 def request(path, key=None, payload=None):
+    if payload is not None and not key:
+        raise ValueError('missing publisher')
     conn = http.client.HTTPSConnection(SERVER[8:], timeout=30)
     try:
         headers = {'Content-Type': 'application/octet-stream'}
@@ -19,9 +23,9 @@ def request(path, key=None, payload=None):
         conn.request('PUT' if payload else 'GET', ROOT + path, payload, headers)
         r = conn.getresponse()
         data = r.read()
-        if not key and r.status in (401, 403):
+        if not key and not PUBLIC_READS and r.status in (401, 403):
             return
-        if key and r.status == 200:
+        if (key or PUBLIC_READS) and r.status == 200:
             return data
         if key and ((payload and r.status == 409)
                     or (path.startswith('/be/tt/') and r.status == 404)):
@@ -31,10 +35,11 @@ def request(path, key=None, payload=None):
         conn.close()
 
 
-def private(key):
-    request('/config.json')
-    if not key or json.loads(request('/config.json', key)) != {
-            'auth-required': True, 'api': API, 'dl': API + DL}:
+def preflight(key):
+    public = request('/config.json')
+    expected = {'auth-required': not PUBLIC_READS, 'api': API, 'dl': API + DL}
+    if (not key or json.loads(request('/config.json', key)) != expected
+            or (PUBLIC_READS and json.loads(public) != expected)):
         raise ValueError('unexpected registry configuration')
 
 
@@ -47,13 +52,14 @@ def entry(path, key, version):
 
 
 def upload(key, version, bundle):
-    private(key)
+    preflight(key)
     missing = []
     for name in NAMES:
         idx = '/be/tt/' + name
         dl = f'{DL}/{name}/{version}/download'
-        request(idx)
-        request(dl)
+        if not PUBLIC_READS:
+            request(idx)
+            request(dl)
         actual = entry(idx, key, version)
         if actual is None:
             missing.append(name)
@@ -72,8 +78,13 @@ def upload(key, version, bundle):
             raise ValueError('incorrect sparse metadata ' + name)
         if sha256(request(dl, key)).hexdigest() != expected['cksum']:
             raise ValueError('download checksum mismatch ' + name)
-        request(idx)
-        request(dl)
+        if PUBLIC_READS:
+            if (entry(idx, None, version) != expected
+                    or sha256(request(dl)).hexdigest() != expected['cksum']):
+                raise ValueError('anonymous read mismatch ' + name)
+        else:
+            request(idx)
+            request(dl)
         lines.append(f"{expected['cksum']}  {name}-{version}.crate")
         print(lines[-1], flush=True)
     return '\n'.join(lines)

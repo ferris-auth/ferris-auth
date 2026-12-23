@@ -53,8 +53,8 @@ if __name__ == "__main__":
     revision = check()
     if sys.argv[1:] == ["--publish"]:
         from publish_patch import publish
-        from crate_registry import private
-        private(os.environ['CARGO_REGISTRY_PUBLISHER'])
+        from crate_registry import preflight
+        preflight(os.environ['CARGO_REGISTRY_PUBLISHER'])
         publish(revision)
     elif sys.argv[1:] == ["--gate"]:
         from patch_gate import outputs

@@ -14,7 +14,8 @@ class Publish(TestCase):
         self.enterContext(patch.dict(os.environ, RETRY=''))
         for key in ('request', 'gate', 'remote', 'release', 'git'):
             setattr(self, key, self.enterContext(patch.object(pub, key)))
-        self.request.return_value = {'full_name': pub.REPO, 'private': True}
+        self.request.return_value = {'full_name': pub.REPO, 'private': True,
+            'id': 11, 'owner': {'id': 7, 'login': 'privatedevelopment'}}
         self.gate.return_value = (True, True)
         self.git.return_value = 'Cargo.lock'
 
