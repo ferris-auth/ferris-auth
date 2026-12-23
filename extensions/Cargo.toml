@@ -1,0 +1,18 @@
+[package]
+name = "auth-extensions"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+libsql = {version="0.9.30",default-features=false,features=["remote","tls"]}
+serde_json = "1"
+uuid = {version="1",features=["v7"]}
+auth-api-key = {path="../api-key"}
+sha2 = "0.10"
+base64 = "0.22"
+
+[dev-dependencies]
+libsql = {version="0.9.30",default-features=false,features=["core"]}
+tokio = {version="1",features=["macros","rt"]}
+

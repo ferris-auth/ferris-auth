@@ -1,0 +1,60 @@
+use super::*;
+use axum::{
+    Json,
+    extract::{Request, State},
+    response::{IntoResponse, Response},
+};
+use serde_json::{Value, json};
+
+pub(super) fn routes() -> Router<Arc<Auth>> {
+    let mut api = Router::new();
+    for path in [
+        "/organization/list",
+        "/organization/list-teams",
+        "/api-key/list",
+    ] {
+        api = api.route(path, get(dispatch));
+    }
+    for path in [
+        "/organization/create",
+        "/organization/create-team",
+        "/organization/update-team",
+        "/organization/add-team-member",
+        "/organization/remove-team-member",
+        "/organization/remove-member",
+        "/api-key/create",
+        "/api-key/delete",
+    ] {
+        api = api.route(path, post(dispatch));
+    }
+    api
+}
+async fn dispatch(State(auth): State<Arc<Auth>>, req: Request) -> AuthResult<Response> {
+    let session = session::session_for_headers(&auth, req.headers())
+        .await?
+        .ok_or_else(identity::denied)?
+        .session;
+    let path = req.uri().path().to_owned();
+    let invalid = || (StatusCode::BAD_REQUEST, "Invalid request");
+    let input: Value = if req.method() == axum::http::Method::GET {
+        axum::extract::Query::<std::collections::HashMap<String, String>>::try_from_uri(req.uri())
+            .map(|q| json!(q.0))
+            .map_err(|_| invalid())?
+    } else {
+        let bytes = axum::body::to_bytes(req.into_body(), 4096)
+            .await
+            .map_err(|_| invalid())?;
+        serde_json::from_slice(&bytes).map_err(|_| invalid())?
+    };
+    let db = auth.database.connect().map_err(unavailable)?;
+    Ok(
+        match auth_extensions::call(&db, &session.id, &path, input).await {
+            Ok(value) => Json(value).into_response(),
+            Err(e) => (
+                StatusCode::from_u16(e.status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR),
+                Json(json!({"code":e.code,"message":e.code})),
+            )
+                .into_response(),
+        },
+    )
+}

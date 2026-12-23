@@ -1,0 +1,90 @@
+use super::*;
+use crate::auth::{
+    admin::insert_admin,
+    build,
+    credentials::hash_password,
+    migrate,
+    tests::{body, request},
+};
+use axum::{
+    http::{HeaderValue, Method},
+    response::Response,
+};
+use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
+mod factors;
+mod passkeys;
+
+const ORIGIN: &str = "https://console.example.test";
+const PASSWORD: &str = "synthetic password for identity";
+const LOGIN: &str = "/sign-in/username";
+
+async fn setup() -> (tempfile::TempDir, Router, Connection, String) {
+    let dir = tempfile::tempdir().unwrap();
+    let db = libsql::Builder::new_local(dir.path().join("test.db"))
+        .build()
+        .await
+        .unwrap();
+    migrate(&db).await.unwrap();
+    insert_admin(
+        &db,
+        "fixture".into(),
+        "test@example.test".into(),
+        hash_password(PASSWORD).unwrap(),
+    )
+    .await
+    .unwrap();
+    let conn = db.connect().unwrap();
+    let config =
+        json!({"active":"test","keys":[{"id":"test","key":URL_SAFE_NO_PAD.encode([1;32])}]});
+    let keys = Keyring::from_json(&config.to_string()).unwrap();
+    let settings = Settings {
+        enabled: Some(settings::Enabled::new(ORIGIN, keys).unwrap()),
+        captcha: None,
+    };
+    let app = build(db.into(), HeaderValue::from_static(ORIGIN), settings);
+    let response = post(
+        &app,
+        "",
+        LOGIN,
+        json!({"username":"FIXTURE","password":PASSWORD}),
+    )
+    .await;
+    assert_eq!(response.status(), 200);
+    let cookie = response.headers()["set-cookie"]
+        .to_str()
+        .unwrap()
+        .split(';')
+        .next()
+        .unwrap()
+        .to_owned();
+    (dir, app, conn, cookie)
+}
+async fn post(app: &Router, cookie: &str, path: &str, data: Value) -> Response {
+    request(app, Method::POST, path, cookie, Some(data)).await
+}
+async fn get(app: &Router, cookie: &str, path: &str) -> Value {
+    let r = request(app, Method::GET, path, cookie, None).await;
+    assert_eq!(r.status(), 200);
+    body(r).await
+}
+#[tokio::test]
+async fn captcha_rejects_partial_settings_foreign_responses_and_network_failure() {
+    let site = Some("synthetic-site".to_string());
+    assert!(turnstile::configure(ORIGIN, site.clone(), None).is_err());
+    let gate = turnstile::configure(ORIGIN, site, Some("synthetic-secret".into()))
+        .unwrap()
+        .unwrap();
+    let good = json!({"success":true,"hostname":"console.example.test","action":"login"});
+    assert!(gate.accepts(&good));
+    for field in ["success", "hostname", "action"] {
+        let mut bad = good.clone();
+        bad[field] = json!("unexpected");
+        assert!(!gate.accepts(&bad));
+    }
+    let settings = Settings {
+        enabled: None,
+        captcha: Some(gate),
+    };
+    assert!(settings.challenge(None).await.is_err());
+    assert!(settings.challenge(Some("simulated".into())).await.is_err());
+}
