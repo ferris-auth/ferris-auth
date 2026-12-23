@@ -1,4 +1,4 @@
-"""Read every official release page anonymously. Pass only validated versions."""
+"""Read official releases through the tracked baseline anonymously. Pass only validated versions."""
 import http.client
 import json
 import os
@@ -62,7 +62,7 @@ def candidates(base):
             if numeric(version) > numeric(base):
                 found.add(version)
         # GitHub advertises a next page even beyond its 1,000-result cap.
-        if not more or (n == 10 and covered):
+        if not more or covered:
             print(f'Checked {n} GitHub pages against v{base}, {len(found)} newer stable releases')
             return sorted(found, key=numeric)
     raise RuntimeError('upstream base outside the first 1,000 releases')

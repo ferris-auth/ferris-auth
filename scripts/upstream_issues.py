@@ -40,7 +40,7 @@ def tracked():
                 raise ValueError('unstable issue pagination')
             seen.add(item['id'])
             if item.get('pull_request') is None:
-                rows.append((item['title'], item['body']))
+                rows.append((item['title'], item.get('body') or ''))
     raise RuntimeError('issue pagination limit reached')
 
 

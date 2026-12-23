@@ -9,7 +9,7 @@ Use **Actions → Better Auth upstream releases → Run Workflow** on main.
 Leave `dry-run` to preview or enter `create` to open missing reviews.
 There is no version input. The job cannot release packages or upgrade code.
 
-GitHub receives anonymous requests. The feed is paged up to GitHub's
+GitHub receives anonymous requests. The scan stops after the page containing the baseline or at GitHub's
 1,000-result limit. If pagination reaches that limit without the baseline,
 the run fails for review. Only validated numeric versions pass to the
 Gitea issue step. Its temporary job token is restricted to contents read
