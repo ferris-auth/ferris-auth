@@ -1,42 +1,4 @@
-[package]
-name = "auth-rust"
-edition = "2024"
-license = "MIT"
-publish = false
-
-[dependencies]
-auth-core={path="core"}
-auth-passkey={path="passkey"}
-auth-api-key={path="api-key"}
-auth-oauth-provider={path="oauth-provider"}
-auth-mcp={path="mcp"}
-chrono = {version="0.4",default-features=false,features=["std"]}
-auth-extensions = {path="extensions"}
-webauthn-rs = { version = "0.6.3", features = ["danger-allow-state-serialisation"] }
-totp-rs = { version = "6", features = ["zeroize"] }
-argon2 = { version = "0.5.3", features = ["zeroize"] }
-axum = { version = "0.8", default-features = false, features = ["http1", "query", "json", "tokio"] }
-base64 = "0.22"
-chacha20poly1305 = "0.10.1"
-http-body-util = "0.1"
-hyper = { version = "1", features = ["client", "http1"] }
-hyper-util = { version = "0.1", features = ["tokio"] }
-libsql = { version = "0.9.30", default-features = false, features = ["remote", "tls"] }
-ring = "0.17.14"
-serde = { version = "1", features = ["derive"] }
-serde_json = "1"
-sha2 = "0.10"
-tokio = { version = "1", features = ["io-util", "macros", "net", "process", "rt", "signal", "sync", "time"] }
-tokio-rustls = "0.25"
-uuid = { version = "1", features = ["serde", "v7"] }
-webpki-roots = "1"
-zeroize = "1"
-
-[dev-dependencies]
-webauthn-authenticator-rs = { version = "0.6.3", default-features = false, features = ["softpasskey"] }
-libsql = { version = "0.9.30", default-features = false, features = ["core"] }
-tempfile = "3"
-tower = { version = "0.5", features = ["util"] }
-
 [workspace]
-members=["core","passkey","oauth-provider","mcp","api-key","extensions"]
+members = ["packages/*"]
+default-members = ["packages/better-auth"]
+resolver = "3"

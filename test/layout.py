@@ -1,0 +1,24 @@
+"""Run from the repository root with Python 3.11+."""
+from pathlib import Path
+import tomllib
+
+root = Path("packages")
+expected = {"better-auth", "core", "api-key", "mcp", "oauth-provider", "passkey"}
+assert {p.name for p in root.iterdir() if p.is_dir()} == expected
+assert "package" not in tomllib.loads(Path("Cargo.toml").read_text())
+for name in expected:
+    m = tomllib.loads((root/name/"Cargo.toml").read_text())
+    assert m["package"]["publish"] is False
+    assert (root/name/"src/lib.rs").stat().st_size
+for path in ["api/routes", "auth", "db", "cookies", "crypto", "plugins/username",
+             "plugins/organization/routes", "plugins/admin", "plugins/two-factor"]:
+    assert any((root/"better-auth/src"/path).glob("*.rs")), path
+assert any((root/"api-key/src/routes").glob("*.rs"))
+for folder in [root, Path("test")]:
+    for path in folder.rglob("*"):
+        if "node_modules" in path.parts or path.suffix not in {
+            ".rs", ".toml", ".sql", ".py", ".mjs", ".sh"
+        }:
+            continue
+        assert path.stat().st_size < 4000, path
+print("Private packages, source layout and sizes verified")

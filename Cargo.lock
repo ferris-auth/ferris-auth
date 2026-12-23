@@ -203,20 +203,6 @@ name = "auth-core"
 version = "0.1.0"
 
 [[package]]
-name = "auth-extensions"
-version = "0.1.0"
-dependencies = [
- "auth-api-key",
- "base64 0.22.1",
- "chrono",
- "libsql",
- "serde_json",
- "sha2 0.10.9",
- "tokio",
- "uuid",
-]
-
-[[package]]
 name = "auth-mcp"
 version = "0.1.0"
 dependencies = [
@@ -246,7 +232,6 @@ dependencies = [
  "argon2 0.5.3",
  "auth-api-key",
  "auth-core",
- "auth-extensions",
  "auth-mcp",
  "auth-oauth-provider",
  "auth-passkey",
