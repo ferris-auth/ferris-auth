@@ -6,11 +6,11 @@ pub(crate) struct Settings {
     pub(super) captcha: Option<turnstile::Gate>,
 }
 pub(super) struct Enabled {
-    pub keys: Keyring,
+    pub keys: Option<Keyring>,
     pub web: Webauthn,
 }
 impl Enabled {
-    pub(super) fn new(origin: &str, keys: Keyring) -> io::Result<Self> {
+    pub(super) fn new(origin: &str, keys: Option<Keyring>) -> io::Result<Self> {
         let web = auth_passkey::relying_party(origin)?;
         Ok(Self { keys, web })
     }

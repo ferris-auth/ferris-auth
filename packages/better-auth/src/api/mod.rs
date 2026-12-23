@@ -6,14 +6,16 @@ use axum::{
 };
 use serde_json::{Value, json};
 
-pub(super) fn routes() -> Router<Arc<Auth>> {
+pub(super) fn routes(p: &auth_core::Registry) -> Router<Arc<Auth>> {
     let mut api = Router::new();
     for path in [
         "/organization/list",
         "/organization/list-teams",
         "/api-key/list",
     ] {
-        api = api.route(path, get(dispatch));
+        if enabled(p, path) {
+            api = api.route(path, get(dispatch));
+        }
     }
     for path in [
         "/organization/create",
@@ -25,7 +27,9 @@ pub(super) fn routes() -> Router<Arc<Auth>> {
         "/api-key/create",
         "/api-key/delete",
     ] {
-        api = api.route(path, post(dispatch));
+        if enabled(p, path) {
+            api = api.route(path, post(dispatch));
+        }
     }
     api
 }
@@ -46,21 +50,31 @@ async fn dispatch(State(auth): State<Arc<Auth>>, req: Request) -> AuthResult<Res
             .map_err(|_| invalid())?;
         serde_json::from_slice(&bytes).map_err(|_| invalid())?
     };
+    if !input.is_object() {
+        return Err(invalid());
+    }
+    if path.starts_with("/api-key/") && !auth.plugins.key(input["configId"].as_str().unwrap_or(""))
+    {
+        return Err(invalid());
+    }
     let db = auth.database.connect().map_err(unavailable)?;
-    Ok(match execute(&db, &session.id, &path, input).await {
-        Ok(value) => Json(value).into_response(),
-        Err(e) => (
-            StatusCode::from_u16(e.status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR),
-            Json(json!({"code":e.code,"message":e.code})),
-        )
-            .into_response(),
-    })
+    Ok(
+        match execute(&db, &session.id, &path, input, auth.plugins.teams()).await {
+            Ok(value) => Json(value).into_response(),
+            Err(e) => (
+                StatusCode::from_u16(e.status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR),
+                Json(json!({"code":e.code,"message":e.code})),
+            )
+                .into_response(),
+        },
+    )
 }
 async fn execute(
     db: &Connection,
     session: &str,
     path: &str,
     body: Value,
+    teams: bool,
 ) -> Result<Value, ApiError> {
     if path.starts_with("/api-key/") {
         return auth_api_key::call(db, session, path, body)
@@ -70,9 +84,16 @@ async fn execute(
                 status: e.status,
             });
     }
-    Organization { teams: true }
-        .call(db, session, path, body)
-        .await
+    Organization { teams }.call(db, session, path, body).await
 }
 use crate::plugins::organization::{ApiError, Organization};
 use libsql::Connection;
+fn enabled(p: &auth_core::Registry, path: &str) -> bool {
+    if path.starts_with("/api-key/") {
+        p.has("api-key")
+    } else if path.contains("team") {
+        p.teams()
+    } else {
+        p.has("organization")
+    }
+}

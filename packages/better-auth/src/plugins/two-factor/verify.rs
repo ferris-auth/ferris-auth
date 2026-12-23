@@ -7,7 +7,7 @@ pub(super) async fn consume(
     code: &str,
     session: Option<&str>,
 ) -> AuthResult<()> {
-    let keys = &auth.identity.advanced()?.keys;
+    let keys = auth.identity.advanced()?.keys.as_ref().ok_or_else(denied)?;
     let now = now_millis();
     let tx = db
         .transaction_with_behavior(libsql::TransactionBehavior::Immediate)

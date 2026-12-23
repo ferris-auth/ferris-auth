@@ -5,7 +5,7 @@ use axum::{
     body::{Body, to_bytes},
     http::Request,
 };
-use better_auth::{Config, bootstrap, migrate, router};
+use better_auth::{Builder, Config, bootstrap, plugins::*};
 use serde_json::{Value, json};
 use std::{
     io::{self, BufRead},
@@ -23,7 +23,27 @@ async fn main() {
             .await
             .unwrap(),
     );
-    migrate(&db).await.unwrap();
+    let mut builder = Builder::default();
+    for p in [
+        username(),
+        admin(),
+        organization(true),
+        api_key(vec![KeyConfig::User, KeyConfig::Organization]),
+        last_login_method(),
+    ] {
+        builder = builder.plugin(p).unwrap();
+    }
+    let app = builder
+        .build(
+            db.clone(),
+            Config {
+                origin: ORIGIN.into(),
+                factor_keyring: None,
+                turnstile: None,
+            },
+        )
+        .await
+        .unwrap();
     bootstrap(
         &db,
         "sample",
@@ -39,15 +59,7 @@ async fn main() {
     )
     .await
     .unwrap();
-    let app = router(
-        db,
-        Config {
-            origin: ORIGIN.into(),
-            factor_keyring: None,
-            turnstile: None,
-        },
-    )
-    .unwrap();
+
     let mut keys = metadata::Metadata::default();
     let mut jar = String::new();
     for line in io::stdin().lock().lines() {

@@ -6,13 +6,13 @@ CREATE TABLE user (
     image TEXT,
     createdAt INTEGER NOT NULL,
     updatedAt INTEGER NOT NULL,
-    role TEXT NOT NULL DEFAULT 'user' CHECK(role IN ('user','admin','superadmin','virtual')),
-    username TEXT UNIQUE COLLATE NOCASE,
-    displayUsername TEXT,
-    banned INTEGER NOT NULL DEFAULT 0,
-    banReason TEXT,
-    banExpires INTEGER,
-    twoFactorEnabled INTEGER NOT NULL DEFAULT 0,
+    role TEXT NOT NULL DEFAULT 'user' CHECK(role IN ('user','admin','superadmin','virtual')), -- requires admin
+    username TEXT UNIQUE COLLATE NOCASE, -- requires username
+    displayUsername TEXT, -- requires username
+    banned INTEGER NOT NULL DEFAULT 0, -- requires admin
+    banReason TEXT, -- requires admin
+    banExpires INTEGER, -- requires admin
+    twoFactorEnabled INTEGER NOT NULL DEFAULT 0, -- requires two-factor
  CHECK(typeof(id) IN ('text','null') AND length(CAST(id AS BLOB))=36
    AND id GLOB '????????-????-7???-[89ab]???-????????????'
    AND length(replace(id,'-',''))=32 AND replace(id,'-','') NOT GLOB '*[^0-9a-f]*')

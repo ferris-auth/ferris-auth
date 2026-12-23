@@ -28,7 +28,7 @@ mod origin;
 #[path = "../api/routes/password.rs"]
 mod password;
 #[path = "../db/mod.rs"]
-mod schema;
+pub(crate) mod schema;
 #[path = "../api/routes/session.rs"]
 mod session;
 #[path = "../plugins/username/mod.rs"]
@@ -37,9 +37,10 @@ mod sign_in;
 mod tests;
 mod workspace;
 
-pub use schema::migrate;
+pub use admin::bootstrap;
 
 struct Auth {
+    plugins: auth_core::Registry,
     identity: identity::Settings,
     database: Arc<Database>,
     origin: HeaderValue,
@@ -97,20 +98,29 @@ fn unavailable(_: impl std::fmt::Display) -> (StatusCode, &'static str) {
     )
 }
 
-fn build(database: Arc<Database>, origin: HeaderValue, identity: identity::Settings) -> Router {
+fn build(
+    database: Arc<Database>,
+    origin: HeaderValue,
+    identity: identity::Settings,
+    plugins: auth_core::Registry,
+) -> Router {
     let auth = Arc::new(Auth {
+        plugins,
         database,
         identity,
         origin,
         attempts: Arc::new(Mutex::new((Instant::now(), 0))),
     });
-    Router::new()
-        .route("/sign-in/username", post(sign_in::sign_in))
-        .route("/change-password", post(password::change))
+    let mut r = Router::new()
         .route("/get-session", get(session::get_session))
-        .route("/sign-out", post(session::sign_out))
-        .layer(DefaultBodyLimit::max(4096))
-        .merge(api::routes())
+        .route("/sign-out", post(session::sign_out));
+    if auth.plugins.has("username") {
+        r = r
+            .route("/sign-in/username", post(sign_in::sign_in))
+            .route("/change-password", post(password::change));
+    }
+    r.layer(DefaultBodyLimit::max(4096))
+        .merge(api::routes(&auth.plugins))
         .merge(identity::routes(&auth))
         .layer(middleware::from_fn_with_state(
             auth.clone(),
@@ -128,24 +138,13 @@ fn now_millis() -> i64 {
         .expect("system clock predates Unix epoch")
         .as_millis() as i64
 }
-pub fn router(db: Arc<Database>, config: crate::Config) -> io::Result<Router> {
+pub(crate) fn router(
+    db: Arc<Database>,
+    config: crate::Config,
+    p: auth_core::Registry,
+) -> io::Result<Router> {
     origin::validate(&config.origin)?;
     let h = HeaderValue::from_str(&config.origin).map_err(io::Error::other)?;
-    let identity = identity::configure(config)?;
-    Ok(Router::new().nest("/api/auth", build(db, h, identity)))
-}
-pub async fn bootstrap(
-    db: &Database,
-    username: &str,
-    email: &str,
-    password: &str,
-) -> io::Result<()> {
-    let bad = || io::Error::other("Invalid bootstrap parameters");
-    let user = credentials::normalize_username(username).ok_or_else(bad)?;
-    let email = credentials::normalize_email(email).ok_or_else(bad)?;
-    if !credentials::valid_password(password) {
-        return Err(bad());
-    }
-    let hash = credentials::hash_password(password)?;
-    admin::insert_admin(db, user, email, hash).await
+    let identity = identity::configure(config, &p)?;
+    Ok(Router::new().nest("/api/auth", build(db, h, identity, p)))
 }

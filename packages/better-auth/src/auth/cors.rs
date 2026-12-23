@@ -18,6 +18,7 @@ pub(super) async fn browser_origin(
     if request.headers().get(header::ORIGIN) != Some(&auth.origin) {
         return StatusCode::FORBIDDEN.into_response();
     }
+    let path = request.uri().path().to_owned();
     let login = request.uri().path() == "/sign-in/username";
     let mut response = if request.method() == Method::OPTIONS {
         StatusCode::NO_CONTENT.into_response()
@@ -28,6 +29,9 @@ pub(super) async fn browser_origin(
         }
     };
     response = super::errors::normalize(response, login);
+    if auth.plugins.has("last-login-method") {
+        crate::plugins::last_login_method::after(&path, &mut response)
+    }
     let headers = response.headers_mut();
     headers.insert(
         header::CACHE_CONTROL,

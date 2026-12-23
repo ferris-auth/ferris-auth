@@ -31,6 +31,8 @@ async fn setup(
         .identity
         .advanced()?
         .keys
+        .as_ref()
+        .ok_or_else(denied)?
         .seal(Store::Totp, &s.user.id, &*raw)
         .map_err(unavailable)?;
     let codes: Vec<_> = (0..5).map(|_| random_token()).collect();

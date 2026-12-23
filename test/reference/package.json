@@ -3,6 +3,7 @@
   "type": "module",
   "dependencies": {
     "better-auth": "1.7.31",
+    "@better-auth/utils": "0.5.3",
     "@better-auth/core": "1.7.31",
     "@better-auth/api-key": "1.7.31",
     "@better-auth/passkey": "1.7.31",

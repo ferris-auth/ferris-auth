@@ -47,7 +47,7 @@ pub(super) async fn complete(
     let row = db
         .query(
             "SELECT id,name,email,emailVerified,role,username,twoFactorEnabled,
-        coalesce(displayUsername,username),createdAt,updatedAt,image,banned,banReason,banExpires FROM user WHERE id=? AND EXISTS(SELECT 1 FROM human_member WHERE userId=user.id) AND (banned=0 OR banExpires<=?)",
+        coalesce(displayUsername,username),createdAt,updatedAt,image,banned,banReason,banExpires FROM auth_user WHERE id=? AND EXISTS(SELECT 1 FROM human_member WHERE userId=auth_user.id) AND (banned=0 OR banExpires<=?)",
             params![user, now_millis()],
         )
         .await

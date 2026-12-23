@@ -1,3 +1,4 @@
+-- plugin two-factor
 CREATE TABLE twoFactor(
  id TEXT PRIMARY KEY NOT NULL, userId TEXT NOT NULL UNIQUE REFERENCES user(id) ON DELETE CASCADE,
  secret BLOB NOT NULL, backupCodes TEXT NOT NULL, verified INTEGER NOT NULL DEFAULT 0,
@@ -9,6 +10,7 @@ CREATE TABLE twoFactor(
    AND userId GLOB '????????-????-7???-[89ab]???-????????????'
    AND length(replace(userId,'-',''))=32 AND replace(userId,'-','') NOT GLOB '*[^0-9a-f]*')
 );
+-- plugin api-key
 CREATE TABLE apikey(
  id TEXT PRIMARY KEY NOT NULL, configId TEXT NOT NULL DEFAULT 'default',
  name TEXT, start TEXT, referenceId TEXT NOT NULL, prefix TEXT, "key" TEXT UNIQUE NOT NULL,
@@ -24,4 +26,5 @@ CREATE TABLE apikey(
    AND referenceId GLOB '????????-????-7???-[89ab]???-????????????'
    AND length(replace(referenceId,'-',''))=32 AND replace(referenceId,'-','') NOT GLOB '*[^0-9a-f]*')
 );
+-- plugin api-key
 CREATE INDEX key_reference ON apikey(configId,referenceId);

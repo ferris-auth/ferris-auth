@@ -3,7 +3,6 @@ use crate::auth::{
     admin::insert_admin,
     build,
     credentials::hash_password,
-    migrate,
     tests::{body, request},
 };
 use axum::{
@@ -25,7 +24,18 @@ async fn setup() -> (tempfile::TempDir, Router, Connection, String) {
         .build()
         .await
         .unwrap();
-    migrate(&db).await.unwrap();
+    let mut p = auth_core::Registry::default();
+    use crate::plugins::*;
+    for item in [
+        username(),
+        admin(),
+        organization(false),
+        two_factor(),
+        passkey(),
+    ] {
+        p.register(item).unwrap()
+    }
+    crate::auth::schema::install(&db, &p).await.unwrap();
     insert_admin(
         &db,
         "fixture".into(),
@@ -39,10 +49,10 @@ async fn setup() -> (tempfile::TempDir, Router, Connection, String) {
         json!({"active":"test","keys":[{"id":"test","key":URL_SAFE_NO_PAD.encode([1;32])}]});
     let keys = Keyring::from_json(&config.to_string()).unwrap();
     let settings = Settings {
-        enabled: Some(settings::Enabled::new(ORIGIN, keys).unwrap()),
+        enabled: Some(settings::Enabled::new(ORIGIN, Some(keys)).unwrap()),
         captcha: None,
     };
-    let app = build(db.into(), HeaderValue::from_static(ORIGIN), settings);
+    let app = build(db.into(), HeaderValue::from_static(ORIGIN), settings, p);
     let response = post(
         &app,
         "",

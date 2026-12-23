@@ -41,7 +41,7 @@ pub(super) async fn lookup_on(
     let mut rows = connection
         .query(
             "SELECT s.id, s.userId, s.expiresAt, u.id, u.name, u.email, u.emailVerified, u.role, u.username,u.twoFactorEnabled,coalesce(u.displayUsername,u.username),u.createdAt,u.updatedAt,u.image,u.banned,u.banReason,u.banExpires,s.activeOrganizationId,s.home,s.createdAt,s.updatedAt,s.ipAddress,s.userAgent
-         FROM eligible_session s JOIN user u ON u.id=s.userId
+         FROM eligible_session s JOIN auth_user u ON u.id=s.userId
          WHERE s.token=?1 AND s.expiresAt>?2 AND s.allowedFrom<=?2",
             params![token, now_millis()],
         )

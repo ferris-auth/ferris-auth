@@ -9,6 +9,8 @@ Run cargo test --workspace --locked and cargo run --locked --example parity. The
     {"method":"GET","path":"/api/auth/get-session"}
     {"method":"POST","path":"/api/auth/sign-out","body":{}}
 
-For comparison use Node 26, Python 3.11+ and the exact versions in test/reference/package.json. Install packages locally inside test/reference and run python3 -B test/compare/run.py at the root. Use RUST_CMD pointing to the absolute compiled parity example for fast repeat runs.
+For comparison use Node 26, Python 3.11+ and the exact versions in test/reference/package.json. Install packages locally inside test/reference, generate surface.json there with node surface.mjs and run python3 -B test/compare/run.py at the root. Use RUST_CMD pointing to the absolute compiled parity example for fast repeat runs.
 
 Derived from MIT-licensed Rust components and Better Auth plugin contracts. See LICENSE and LICENSE-BETTER-AUTH.md. The TypeScript implementation is only an offline differential reference.
+
+Use Builder::default().plugin(...) to register the desired plugins in order, then call build with a dedicated database and Config. See [the runnable example](packages/better-auth/examples/parity.rs). No plugins are registered by default. Enabling two-factor requires an application-specific keyring. Never share databases, session cookies or encryption keys between applications.

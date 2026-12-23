@@ -15,14 +15,16 @@ CREATE VIEW human_member AS
 CREATE VIEW eligible_session AS
  SELECT s.*, m.home,
  CASE WHEN u.banned=0 THEN 0 ELSE u.banExpires END AS allowedFrom
- FROM session s JOIN human_member m ON m.organizationId=s.activeOrganizationId
+ FROM session s JOIN human_member m ON m.organizationId=s.activeOrganizationId -- requires organization
  AND m.userId=s.userId JOIN user u ON u.id=s.userId
- WHERE s.impersonatedBy IS NULL AND s.activeTeamId IS NULL
- AND (u.twoFactorEnabled=0 OR EXISTS(SELECT 1 FROM factor_session f WHERE f.sessionId=s.id AND f.userId=s.userId));
+ WHERE s.impersonatedBy IS NULL -- requires admin
+ AND s.activeTeamId IS NULL -- requires teams
+ AND (u.twoFactorEnabled=0 OR EXISTS(SELECT 1 FROM factor_session f WHERE f.sessionId=s.id AND f.userId=s.userId)) -- requires two-factor
+;
 
 CREATE TRIGGER session_member BEFORE INSERT ON session
  WHEN NOT EXISTS(SELECT 1 FROM human_member
- WHERE userId=NEW.userId AND organizationId=NEW.activeOrganizationId)
+ WHERE userId=NEW.userId AND organizationId=NEW.activeOrganizationId) -- requires organization
 BEGIN
  SELECT RAISE(ABORT,'Active membership required');
 END;

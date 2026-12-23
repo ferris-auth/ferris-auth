@@ -27,7 +27,7 @@ export async function setup(omit=''){
     secret:randomBytes(48).toString('hex'),telemetry:{enabled:false},logger:{disabled:true},
     rateLimit:{enabled:false},emailAndPassword:{enabled:true,disableSignUp:true},
     session:{expiresIn:28800,disableSessionRefresh:true,cookieCache:{enabled:false}},
-    advanced:{useSecureCookies:true,cookiePrefix:'odb',database:{generateId:()=>randomUUIDv7()}},
+    advanced:{useSecureCookies:true,cookiePrefix:'fixture',database:{generateId:()=>randomUUIDv7()}},
   }
   if(list.some(p=>p.id==='organization')){
     options.databaseHooks={session:{create:{before:async s=>{

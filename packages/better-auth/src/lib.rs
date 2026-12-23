@@ -1,7 +1,10 @@
 //! Private Rust implementation targeting Better Auth 1.7.31.
 mod auth;
+mod builder;
 mod secrets;
-pub use auth::{bootstrap, migrate, router};
+pub use auth::bootstrap;
+pub use builder::Builder;
+
 pub struct Config {
     pub origin: String,
     pub factor_keyring: Option<zeroize::Zeroizing<String>>,

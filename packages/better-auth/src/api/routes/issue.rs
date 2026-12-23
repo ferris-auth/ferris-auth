@@ -62,7 +62,7 @@ pub(super) async fn create_session(
     let added = transaction
         .execute(
             "INSERT INTO session (id, userId, token, expiresAt, userAgent, createdAt, updatedAt, activeOrganizationId)
-         SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?6, ?8 FROM user
+         SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?6, ?8 FROM auth_user
          WHERE id=?2 AND role IN ('user','admin','superadmin') AND twoFactorEnabled=?7 AND (banned=0 OR banExpires<=?6)",
             params![
                 session.id.clone(),

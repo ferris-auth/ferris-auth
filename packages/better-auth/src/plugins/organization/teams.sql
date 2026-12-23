@@ -1,3 +1,4 @@
+-- plugin teams
 CREATE TABLE team(
  id TEXT NOT NULL PRIMARY KEY,
  organizationId TEXT NOT NULL REFERENCES organization(id) ON DELETE CASCADE,
@@ -55,14 +56,15 @@ BEGIN
 END;
 CREATE TRIGGER clear_member_teams AFTER DELETE ON member
 BEGIN
- DELETE FROM teamMember WHERE userId=OLD.userId AND teamId IN (SELECT id FROM team WHERE organizationId=OLD.organizationId);
+ DELETE FROM teamMember WHERE userId=OLD.userId AND teamId IN (SELECT id FROM team WHERE organizationId=OLD.organizationId); -- requires teams
 END;
+-- plugin strict
 CREATE TRIGGER clear_moved_member AFTER UPDATE OF id,userId,organizationId ON member
  WHEN NEW.id<>OLD.id OR NEW.userId<>OLD.userId OR NEW.organizationId<>OLD.organizationId
 BEGIN
- DELETE FROM teamMember WHERE userId=OLD.userId AND teamId IN (SELECT id FROM team WHERE organizationId=OLD.organizationId);
+ DELETE FROM teamMember WHERE userId=OLD.userId AND teamId IN (SELECT id FROM team WHERE organizationId=OLD.organizationId); -- requires teams
  DELETE FROM session WHERE userId=OLD.userId AND activeOrganizationId=OLD.organizationId;
- UPDATE apikey SET enabled=0 WHERE id IN (SELECT keyId FROM key_scope WHERE issuerId=OLD.userId AND organizationId=OLD.organizationId);
+ UPDATE apikey SET enabled=0 WHERE id IN (SELECT keyId FROM key_scope WHERE issuerId=OLD.userId AND organizationId=OLD.organizationId); -- requires api-key
 END;
 -- SQLite REPLACE may bypass delete triggers on the displaced membership.
 CREATE TRIGGER replace_member BEFORE INSERT ON member

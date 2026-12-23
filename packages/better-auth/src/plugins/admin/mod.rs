@@ -52,3 +52,19 @@ pub(super) async fn insert_admin(
         )),
     }
 }
+use super::credentials;
+pub async fn bootstrap(
+    db: &Database,
+    username: &str,
+    email: &str,
+    password: &str,
+) -> io::Result<()> {
+    let bad = || io::Error::other("Invalid bootstrap parameters");
+    let user = credentials::normalize_username(username).ok_or_else(bad)?;
+    let email = credentials::normalize_email(email).ok_or_else(bad)?;
+    if !credentials::valid_password(password) {
+        return Err(bad());
+    }
+    let hash = credentials::hash_password(password)?;
+    insert_admin(db, user, email, hash).await
+}

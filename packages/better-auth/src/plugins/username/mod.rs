@@ -88,7 +88,7 @@ pub(super) async fn sign_in(
     let mut rows = connection
         .query(
             "SELECT a.password, u.id, u.name, u.email, u.emailVerified, u.role, u.username,u.twoFactorEnabled,coalesce(u.displayUsername,u.username),u.createdAt,u.updatedAt,u.image,u.banned,u.banReason,u.banExpires
-         FROM user u JOIN account a ON a.userId = u.id
+         FROM auth_user u JOIN account a ON a.userId = u.id
          WHERE u.username = ?1 AND EXISTS(SELECT 1 FROM human_member WHERE userId=u.id) AND (u.banned=0 OR u.banExpires<=?2) AND a.providerId = 'credential' AND a.accountId = u.id",
             libsql::params![username,super::now_millis()],
         )

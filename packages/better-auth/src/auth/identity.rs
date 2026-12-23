@@ -81,16 +81,25 @@ async fn recheck(auth: &Auth, h: &HeaderMap, password: String) -> AuthResult<Ses
 
 pub(super) fn routes(auth: &Auth) -> Router<Arc<Auth>> {
     let mut router = Router::new().route("/identity/config", get(settings::config));
-    if auth.identity.enabled.is_some() {
-        router = router.merge(factors::routes()).merge(passkeys::routes());
+    if auth.plugins.has("two-factor") {
+        router = router.merge(factors::routes())
+    }
+    if auth.plugins.has("passkey") {
+        router = router.merge(passkeys::routes())
     }
     router.layer(axum::extract::DefaultBodyLimit::max(32768))
 }
-pub(super) fn configure(c: crate::Config) -> io::Result<Settings> {
-    let enabled = c
-        .factor_keyring
-        .map(|keys| settings::Enabled::new(&c.origin, Keyring::from_json(&keys)?))
-        .transpose()?;
+pub(super) fn configure(c: crate::Config, p: &auth_core::Registry) -> io::Result<Settings> {
+    let enabled = if p.has("two-factor") || p.has("passkey") {
+        Some(settings::Enabled::new(
+            &c.origin,
+            c.factor_keyring
+                .map(|k| Keyring::from_json(&k))
+                .transpose()?,
+        )?)
+    } else {
+        None
+    };
     let captcha = match c.turnstile {
         Some((site, secret)) => turnstile::configure(&c.origin, Some(site), Some(secret))?,
         None => None,
