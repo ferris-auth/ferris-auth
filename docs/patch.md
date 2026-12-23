@@ -27,16 +27,24 @@ can start publication. The guest enforces verified Git commits. The release
 itself uses an unsigned lightweight tag and private prerelease notes, with no
 artifact signing, application deployment or crates.io publication.
 
-The test job reads contents. Only the publish job requests contents write with
-the temporary same-repository Gitea job token. CARGO_REGISTRY_PUBLISHER holds the package-only
-bot token for private uploads. The bot can write all organization packages.
-Keep it out of tests. An offline container packages the exact reserved
-revision with staged manifests, exact private dependencies and no lockfile
-in library archives. Each upload requires denied anonymous access, matching
-index metadata and verified downloaded bytes. The notes list SHA256 hashes.
+## Registry permissions
+
+The test job reads contents. Only the publisher requests contents write via
+the temporary job token for tags and releases. Restricted passwordless bots
+have package access across privatedevelopment, with no repositories assigned
+and no repository creation or admin rights.
+
+- better-auth-publisher-bot in cargo-publishers uses write:package via
+  CARGO_REGISTRY_PUBLISHER in privatedevelopment/better-auth-rust.
+- odb-crate-reader-bot in cargo-readers uses read:package via
+  CARGO_REGISTRY_READER in privatehosting/odb.
+
+Keep keys in the respective Gitea Actions secrets and out of tests. An offline
+container packages the reserved revision with staged manifests, exact private
+dependencies and no library lockfiles. Anonymous reads must fail. The job
+checks index records and downloads before releasing SHA256 hashes.
 Run `python3 -B scripts/crate_check.py` with cached Linux dependencies
-to check resolution locally. The runner
-needs Python 3.11+, Git, Docker, checkout access and the locked dependencies.
+to check resolution locally.
 
 ## Manual testing and retry
 
@@ -55,14 +63,8 @@ needs Python 3.11+, Git, Docker, checkout access and the locked dependencies.
 
 ## Ordering and recovery
 
-The publisher verifies the prior release before
-reserving another number. If main advanced only in documentation or CI, the
-tested code SHA still gets its release. If newer code supersedes it before
-reservation, the stale run stops. Check the newer run. A changed ref snapshot
-or competing reservation may require a retry. A concurrent identical release
-must match the tag, target, title, notes, draft and prerelease flags.
-
-A tag push and release creation are separate operations. After interruption,
-compare the remote lightweight tag SHA and Gitea release with the reviewed
-revision. Rerun as above. Stop for conflicting metadata, duplicate targets,
-invalid suffixes or gaps. Never force, delete or move a release tag.
+The publisher verifies the prior release before reserving another number.
+Docs and CI advances preserve the tested SHA. A newer code push supersedes
+a stale unreserved build. Check the newer run. Retry when refs change or
+competing runs reserve the same number. Stop on conflicting metadata, hashes,
+duplicate targets, invalid suffixes or gaps. Never move or delete a tag.
