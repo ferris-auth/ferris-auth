@@ -8,7 +8,8 @@ assert {p.name for p in root.iterdir() if p.is_dir()} == expected
 assert "package" not in tomllib.loads(Path("Cargo.toml").read_text())
 for name in expected:
     m = tomllib.loads((root/name/"Cargo.toml").read_text())
-    assert m["package"]["publish"] is False
+    for key in ["version", "license", "publish"]:
+        assert m["package"][key] == {"workspace": True}
     assert (root/name/"src/lib.rs").stat().st_size
 for path in ["api/routes", "auth", "db", "cookies", "crypto", "plugins/username",
              "plugins/organization/routes", "plugins/admin", "plugins/two-factor"]:
@@ -22,3 +23,5 @@ for folder in [root, Path("test")]:
             continue
         assert path.stat().st_size < 4000, path
 print("Private packages, source layout and sizes verified")
+workspace = tomllib.loads(Path("Cargo.toml").read_text())["workspace"]["package"]
+assert workspace["version"] == "1.7.31" and workspace["publish"] is False

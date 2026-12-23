@@ -11,3 +11,5 @@ Eight Rust tests passed after the crate split. Unsupported phone, JWT and OAuth/
 
 Checkpoint 3. Fourteen Rust tests passed. Pinned 42-step comparison returned 20 exact, 15 explicit profile differences, 3 fixture operations and 4 differences in redacted key metadata (start and prefix). No functional scenario failed. The strict differential command still exits nonzero until exact parity. Team and organization timestamps, deletion and clearing revoked cookies now match.
 Layout checkpoint. Six upstream package directories, no extensions crate. Fourteen workspace tests and the layout regression check passed. No wire behavior change intended. Registration integration remains in progress.
+
+Main branch checkpoint. All six private crates inherit 1.7.31 to identify the reference target. No release or parity implied. Workspace tests 14 passed, metadata negative checks passed in both Rust and JavaScript. The pinned 42-step rerun gave 24 exact, 15 profile differences and 3 controls. The adapter now validates start and null prefix before masking. Native registration probe detected missing JWT dependency when MCP is enabled without JWT. No hosted checks.

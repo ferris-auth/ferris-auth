@@ -1,9 +1,10 @@
 [package]
-name="auth-mcp"
-version="0.1.0"
+name = "better-auth-mcp"
+version.workspace = true
+license.workspace = true
+publish.workspace = true
 edition="2024"
-publish=false
 
 [dependencies]
-auth-core={path="../core"}
-auth-oauth-provider={path="../oauth-provider"}
+auth-core={package="better-auth-core",path="../core"}
+auth-oauth-provider={package="better-auth-oauth-provider",path="../oauth-provider"}

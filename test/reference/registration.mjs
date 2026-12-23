@@ -14,15 +14,18 @@ const examples={
   'oauth-provider':['GET','/.well-known/oauth-authorization-server']
 }
 export async function registration(){
-  const full=await profile('all')
+  const all=await profile('all')
+  const noMcp=await profile('oauth-provider')
+  await assert.rejects(profile('jwt'),{message:'jwt_config'})
   const checks=[]
   try{
     for(const omit of ['core',...enabled.map(p=>p.id),'teams']){
-      const off=await profile(omit)
+      const full=omit==='jwt'?noMcp:all
+      const off=await profile(omit==='jwt'?'jwt+oauth-provider':omit)
       try{
         const removed=full.api.filter(a=>!off.api.some(b=>b.name===a.name))
         const added=off.api.filter(a=>!full.api.some(b=>b.name===a.name))
-        const check={omit,removed,added,
+        const check={omit,baseline:full===all?"all":"without-mcp",removed,added,
           removedFields:full.fields.filter(x=>!off.fields.includes(x)),
           addedFields:off.fields.filter(x=>!full.fields.includes(x)),requests:[]}
         if(examples[omit]){
@@ -49,6 +52,6 @@ export async function registration(){
         checks.push(check)
       }finally{off.close()}
     }
-    return {fields:full.fields,checks}
-  }finally{full.close()}
+    return {fields:all.fields,checks,invalid:[{omit:"jwt",baseline:"all",error:"jwt_config"}]}
+  }finally{all.close();noMcp.close()}
 }

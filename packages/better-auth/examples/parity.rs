@@ -1,5 +1,7 @@
 //! Disposable, process-local synthetic contract runner.
-use auth_rust::{Config, bootstrap, migrate, router};
+#[path = "parity/metadata.rs"]
+mod metadata;
+use better_auth::{Config, bootstrap, migrate, router};
 use axum::{
     body::{Body, to_bytes},
     http::Request,
@@ -46,6 +48,7 @@ async fn main() {
         },
     )
     .unwrap();
+    let mut keys = metadata::Metadata::default();
     let mut jar = String::new();
     for line in io::stdin().lock().lines() {
         let q: Value = serde_json::from_str(&line.unwrap()).unwrap_or_default();
@@ -95,19 +98,11 @@ async fn main() {
         let set = cookie.is_some();
         let data = to_bytes(res.into_body(), 65536).await.unwrap();
         let mut body: Value = serde_json::from_slice(&data).unwrap_or_default();
-        for field in [
-            "/token",
-            "/session/token",
-            "/start",
-            "/prefix",
-            "/key",
-            "/secret",
-            "/backupCodes",
-        ] {
-            if let Some(v) = body.pointer_mut(field) {
-                *v = json!("<redacted>")
-            }
+        if status == 200 {
+            keys.validate(q["path"].as_str().unwrap_or(""), &body)
+                .expect("invalid synthetic API key metadata");
         }
+        metadata::clean(&mut body);
         println!(
             "{}",
             json!({"status":status,"body":body,"cookieSet":set && !clear,"cookieCleared":clear})

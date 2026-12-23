@@ -1,8 +1,9 @@
+import {keyMetadata} from "./metadata.mjs"
 import { createInterface } from 'node:readline'
 import { action } from './sample.mjs'
 import { client } from './wire.mjs'
 import { auth } from './library.mjs'
-const call=client()
+const call=client(keyMetadata())
 const paths=new Set(Object.values(auth.api).filter(e=>e.path).map(e=>'/api/auth'+e.path))
 async function dispatch(q){
   if(q.action)return action(q.action)

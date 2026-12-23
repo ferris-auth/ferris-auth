@@ -7,11 +7,11 @@ import {plugins,origin} from './plugins.mjs'
 
 export async function profile(name){
   const database=new DatabaseSync(':memory:')
-  const list=plugins(undefined,name!=='teams').filter(p=>name!=='core'&&p.id!==name)
+  const list=plugins(undefined,name!=='teams').filter(p=>name!=='core'&&!name.split('+').includes(p.id))
   const config={...options,plugins:list,database}
   await (await getMigrations(config)).runMigrations()
   const instance=betterAuth(config)
-  await instance.$context
+  try{await instance.$context}catch(error){database.close();throw error}
   const fields=[]
   const tables=database.prepare("SELECT name FROM sqlite_schema WHERE type='table'").all()
   for(const t of tables){
@@ -32,7 +32,7 @@ export async function profile(name){
       displayUsername:'probe',emailVerified:false,createdAt:new Date(),updatedAt:new Date()}
     const ctx=await instance.$context
     const row=await ctx.internalAdapter.createUser(user)
-    const password=crypto.randomUUID()
+    const password=Buffer.from(crypto.getRandomValues(new Uint8Array(24))).toString('base64url')
     await ctx.internalAdapter.linkAccount({userId:row.id,accountId:row.id,
       providerId:'credential',password:await ctx.password.hash(password)})
     const res=await instance.handler(new Request(origin+'/api/auth/sign-in/username',{

@@ -184,82 +184,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1505bd5d3d116872e7271a6d4e16d81d0c8570876c8de68093a09ac269d8aac0"
 
 [[package]]
-name = "auth-api-key"
-version = "0.1.0"
-dependencies = [
- "auth-core",
- "base64 0.22.1",
- "chrono",
- "getrandom 0.3.4",
- "libsql",
- "serde_json",
- "sha2 0.10.9",
- "tokio",
- "uuid",
-]
-
-[[package]]
-name = "auth-core"
-version = "0.1.0"
-
-[[package]]
-name = "auth-mcp"
-version = "0.1.0"
-dependencies = [
- "auth-core",
- "auth-oauth-provider",
-]
-
-[[package]]
-name = "auth-oauth-provider"
-version = "0.1.0"
-dependencies = [
- "auth-core",
-]
-
-[[package]]
-name = "auth-passkey"
-version = "0.1.0"
-dependencies = [
- "auth-core",
- "webauthn-rs",
-]
-
-[[package]]
-name = "auth-rust"
-version = "0.0.0"
-dependencies = [
- "argon2 0.5.3",
- "auth-api-key",
- "auth-core",
- "auth-mcp",
- "auth-oauth-provider",
- "auth-passkey",
- "axum",
- "base64 0.22.1",
- "chacha20poly1305",
- "chrono",
- "http-body-util",
- "hyper 1.13.1",
- "hyper-util",
- "libsql",
- "ring",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "tempfile",
- "tokio",
- "tokio-rustls",
- "totp-rs",
- "tower 0.5.3",
- "uuid",
- "webauthn-authenticator-rs",
- "webauthn-rs",
- "webpki-roots 1.0.12",
- "zeroize",
-]
-
-[[package]]
 name = "autocfg"
 version = "1.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -350,6 +274,82 @@ name = "base64ct"
 version = "1.8.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2af50177e190e07a26ab74f8b1efbfe2ef87da2116221318cb1c2e82baf7de06"
+
+[[package]]
+name = "better-auth"
+version = "1.7.31"
+dependencies = [
+ "argon2 0.5.3",
+ "axum",
+ "base64 0.22.1",
+ "better-auth-api-key",
+ "better-auth-core",
+ "better-auth-mcp",
+ "better-auth-oauth-provider",
+ "better-auth-passkey",
+ "chacha20poly1305",
+ "chrono",
+ "http-body-util",
+ "hyper 1.13.1",
+ "hyper-util",
+ "libsql",
+ "ring",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "tempfile",
+ "tokio",
+ "tokio-rustls",
+ "totp-rs",
+ "tower 0.5.3",
+ "uuid",
+ "webauthn-authenticator-rs",
+ "webauthn-rs",
+ "webpki-roots 1.0.12",
+ "zeroize",
+]
+
+[[package]]
+name = "better-auth-api-key"
+version = "1.7.31"
+dependencies = [
+ "base64 0.22.1",
+ "better-auth-core",
+ "chrono",
+ "getrandom 0.3.4",
+ "libsql",
+ "serde_json",
+ "sha2 0.10.9",
+ "tokio",
+ "uuid",
+]
+
+[[package]]
+name = "better-auth-core"
+version = "1.7.31"
+
+[[package]]
+name = "better-auth-mcp"
+version = "1.7.31"
+dependencies = [
+ "better-auth-core",
+ "better-auth-oauth-provider",
+]
+
+[[package]]
+name = "better-auth-oauth-provider"
+version = "1.7.31"
+dependencies = [
+ "better-auth-core",
+]
+
+[[package]]
+name = "better-auth-passkey"
+version = "1.7.31"
+dependencies = [
+ "better-auth-core",
+ "webauthn-rs",
+]
 
 [[package]]
 name = "bindgen"

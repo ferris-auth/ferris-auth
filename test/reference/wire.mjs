@@ -14,7 +14,7 @@ export function clean(value,key=''){
   return value
 }
 
-export function client(){
+export function client(check){
   const jar=new Map()
   return async function call({path,method,body,cookie,origin:from=origin}){
     const headers=new Headers()
@@ -46,6 +46,7 @@ export function client(){
     const text=await response.text()
     const data=text&&response.headers.get('content-type')?.includes('json')?JSON.parse(text):null
     const location=response.headers.get('location')
+    if (response.status === 200) check?.(path, data)
     const result={status:response.status,body:clean(data),cookieSet,cookieCleared}
     return {result,raw:data,location,cookies}
   }

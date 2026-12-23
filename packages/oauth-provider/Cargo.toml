@@ -1,8 +1,9 @@
 [package]
-name="auth-oauth-provider"
-version="0.1.0"
+name = "better-auth-oauth-provider"
+version.workspace = true
+license.workspace = true
+publish.workspace = true
 edition="2024"
-publish=false
 
 [dependencies]
-auth-core={path="../core"}
+auth-core={package="better-auth-core",path="../core"}

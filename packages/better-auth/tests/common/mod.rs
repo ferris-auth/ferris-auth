@@ -1,6 +1,6 @@
 #![allow(dead_code, unused_imports)]
 pub use auth_api_key::verify_key;
-use auth_rust::plugins::organization::{ApiError, Organization};
+use better_auth::plugins::organization::{ApiError, Organization};
 pub use libsql::{Connection, params};
 pub use serde_json::json;
 pub fn id() -> String {
