@@ -47,8 +47,8 @@ better-auth = {{version = "={version}", registry = "privatedevelopment", feature
 if __name__ == '__main__':
     from crate_stage import stage, CARGO
     from crate_meta import bundle
-    from patch import git, PREFIX
-    version = PREFIX[1:] + '3'
+    from patch import git, plan, local
+    version = plan(local(), git('rev-parse', 'HEAD'))[1:]
     with TemporaryDirectory() as folder:
         workspace = Path(folder)/'src'
         workspace.mkdir()

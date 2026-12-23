@@ -1,7 +1,8 @@
 """Reserve an immutable lightweight tag and verify the Gitea prerelease."""
 import os
 
-from patch import BASE, PREFIX, git, plan
+from patch import BASE, git, plan
+from release_sequence import order, parts, validate
 from patch_gate import MAIN, REPO, gate, changes
 from release_api import request
 from crate_release import release
@@ -17,7 +18,7 @@ ORIGINAL = {
 
 def remote():
     refs = {}
-    for line in git('ls-remote', 'origin', MAIN, 'refs/tags/v' + BASE + '*').splitlines():
+    for line in git('ls-remote', 'origin', MAIN, 'refs/tags/v*').splitlines():
         value, ref = line.split()
         if ref in refs:
             raise ValueError('ambiguous refs')
@@ -27,13 +28,11 @@ def remote():
     for tag, target in ORIGINAL.items():
         if tags.pop(tag, None) != target:
             raise ValueError('legacy tag changed')
-    if any(not tag.startswith(PREFIX) for tag in tags):
-        raise ValueError('unexpected patch tag')
     if any(tags.get(tag) != sha for tag, sha in ANCHORS.items()):
         raise ValueError('registry release anchor changed')
-    plan(tags, tip)  # reject malformed numbers, peeled annotated tags and duplicates
-    if any(PREFIX + str(i) not in tags for i in range(2, len(tags) + 2)):
-        raise ValueError('patch sequence gap')
+    validate(tags)
+    if set(tags.values()) & set(ORIGINAL.values()):
+        raise ValueError('legacy target reused')
     return tip, tags
 
 
@@ -61,6 +60,8 @@ def publish(sha):
     retry = os.environ.get('RETRY') or sha
     tag = plan(tags, retry)
     allowed(tag[1:])
+    if tag in tags and tag != max(tags, key=order):
+        raise ValueError("only the latest reservation can be repaired")
     if retry != sha:
         git('merge-base', '--is-ancestor', retry, sha)
         if tags.get(tag) != retry:
@@ -68,10 +69,10 @@ def publish(sha):
     if tag not in tags:
         current(sha, tip)
         if tags:
-            last = PREFIX + str(len(tags) + 1)
+            last = max(tags, key=order)
             previous = tags[last]
             git('merge-base', '--is-ancestor', previous, sha)
-            release(last, previous, BASE, create=False)
+            release(last, previous, parts(last)[0], create=False)
             if not changes(previous, sha, git):
                 print('Package content already released')
                 return

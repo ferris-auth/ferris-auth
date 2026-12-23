@@ -5,9 +5,10 @@ from unittest.mock import patch
 
 import crate_registry as reg
 from crate_stage import NAMES
+from patch import BASE, plan
 import release_api
 
-V = '1.7.31-rust.3'
+V = plan({'v1.7.31-rust.2': 'b'}, 'a')[1:]
 
 
 class Registry(TestCase):
@@ -52,11 +53,11 @@ class Registry(TestCase):
         with patch('release_api.request') as api:
             api.side_effect = [None, None, None]
             with self.assertRaises(ValueError):
-                release_api.release('v'+V, 'a'*40, '1.7.31', checksums=first)
+                release_api.release('v'+V, 'a'*40, BASE, checksums=first)
             data = api.call_args_list[1].args[1]
             api.side_effect = None
             api.return_value = data
-            release_api.release('v'+V, 'a'*40, '1.7.31', create=False)
+            release_api.release('v'+V, 'a'*40, BASE, create=False)
 
     def test_fail_before_first_write(self):
         self.block = '/download'

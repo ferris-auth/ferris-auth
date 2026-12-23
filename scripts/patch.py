@@ -1,34 +1,17 @@
 """Plan locally or publish a tested main revision."""
 import os
-import re
 import subprocess
 import sys
 import tomllib
 from pathlib import Path
 
-BASE = "1.7.31"
-PREFIX = f"v{BASE}-rust."
+from release_sequence import BASE, PREFIX, plan
 
 
 def git(*args):
     return subprocess.check_output(["git", *args], text=True, env={
         k: v for k, v in os.environ.items() if k not in ('CARGO_REGISTRY_PUBLISHER', 'JOB_TOKEN')
     }).strip()
-
-
-def plan(tags, sha):
-    builds = {}
-    for tag, target in tags.items():
-        if not tag.startswith(PREFIX):
-            continue
-        number = tag[len(PREFIX):]
-        if not re.fullmatch("[1-9][0-9]*", number):
-            raise ValueError("invalid patch sequence")
-        builds[int(number)] = target
-    if len(set(builds.values())) != len(builds):
-        raise ValueError("duplicate patch targets")
-    matches = [n for n, target in builds.items() if target == sha]
-    return PREFIX + str(matches[0] if matches else max(builds, default=1) + 1)
 
 
 def check():

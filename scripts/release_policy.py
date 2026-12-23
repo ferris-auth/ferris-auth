@@ -2,13 +2,12 @@
 import http.client
 import json
 import os
-import re
 
-from patch import PREFIX
+from release_sequence import BASE, LEGACY, parts
 from patch_gate import SERVER
 
-WITHDRAWN = PREFIX + '2'
-BASELINE = PREFIX + '3'
+WITHDRAWN = 'v1.7.31-rust.2'
+BASELINE = 'v1.7.31-rust.3'
 ANCHORS = {
     WITHDRAWN: '6ee9e31c72f8061c9d7ecd94d9ce2aab7cb1a180',
     BASELINE: '90e1820099904396a5c6b08934841b0a71de496e',
@@ -16,10 +15,9 @@ ANCHORS = {
 
 
 def allowed(version):
-    suffix = version.removeprefix(PREFIX[1:])
-    if (suffix == version or not re.fullmatch('[1-9][0-9]*', suffix)
-            or int(suffix) < 3):
-        raise ValueError('withdrawn or invalid Cargo version')
+    base, number = parts('v' + version)
+    if base != BASE or (base == LEGACY and number < 3):
+        raise ValueError('withdrawn or inactive Cargo version')
 
 
 def publisher(key):

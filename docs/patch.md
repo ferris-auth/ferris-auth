@@ -4,8 +4,10 @@ The first supported registry version is `1.7.31-rust.3`. The seven
 `1.7.31-rust.2` downloads were withdrawn because license notices were
 incomplete. The Git tags, source history, release notes and original hashes
 remain available. Use the numeric Rust prerelease suffix when comparing
-versions. The workspace stays at upstream version 1.7.31 with direct
-publication disabled.
+versions. The workspace version identifies the stable upstream release.
+Direct workspace publication stays disabled. Each newer upstream base
+starts at `-rust.1` and advances independently to `-rust.2` and beyond.
+The withdrawal applies only to the historical 1.7.31 series.
 
 ## Install
 
@@ -20,13 +22,13 @@ Add the dependency to your `Cargo.toml`.
 
 ```toml
 [dependencies]
-better-auth = { version = "=1.7.31-rust.3", registry = "privatedevelopment" }
+better-auth = { version = "=1.7.32-rust.1", registry = "privatedevelopment" }
 ```
 
 Enable `features = ["sea-orm"]` for the optional adapter. Fetches are public
 and require no registry token. Review and commit your lockfile. Fetch with
 `cargo fetch --locked` and build offline with `cargo build --frozen`.
-Check [port limitations](v1.7.31.md) before using this prerelease.
+Check [port limitations](README.md) before using this prerelease.
 
 ## Automatic publication
 
@@ -43,7 +45,11 @@ Only the publisher job requests contents write through the temporary
 job token. Keep the restricted bot's organization-wide package write
 token in the repository's CARGO_REGISTRY_PUBLISHER secret.
 
-The publisher reserves a lightweight tag, then packages that revision
+Before reserving a number the publisher checks all previous series,
+the four original tag targets and the latest prerelease manifest, even
+across an upstream change. Finish any pending reservation before bumping
+the workspace. Never reuse a prior base or promote its source to a new
+series. The publisher reserves a lightweight tag and packages its revision
 offline. Each archive must include both MIT notices matching the root
 copies. All internal dependencies use the same registry and exact version.
 The job verifies authenticated and anonymous reads, index metadata and
@@ -63,7 +69,7 @@ release artifacts are unsigned.
   test without publishing. Enter the current full main SHA to publish.
   Unchanged package code does not consume another number.
 - To repair a partial upload, confirm current main and supply the existing
-  reserved ancestor SHA in retry. Review the original tests and tag first.
+  latest reservation SHA from the current series in retry. Check its tests first.
   Matching versions are reused. Conflicts, changed anchors and withdrawn
   versions stop publication. Never move a tag or replace an archive.
 - If a newer code push supersedes a run, check the newer run. A docs-only

@@ -28,10 +28,11 @@ def request(path, body=None):
 
 
 def release(tag, sha, base, *, create=True, checksums=None):
+    doc = "v1.7.31.md" if base == "1.7.31" else "README.md"
     data = {"tag_name": tag, "name": tag, "prerelease": True, "draft": False,
             "target_commitish": sha,
             "body": f"Upstream base {base}\n\nRust revision {sha}\n\n"
-                    "Partial port. See docs/v1.7.31.md at this revision for limitations."}
+                    f"Partial port. See docs/{doc} at this revision for limitations."}
     if checksums:
         data["body"] += "\n\nSHA256\n\n```\n" + checksums + "\n```"
     path = "/releases/tags/" + quote(tag, safe="")

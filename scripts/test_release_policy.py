@@ -16,7 +16,7 @@ class Policy(TestCase):
     @patch('crate_registry.request')
     def test_retired(self, request):
         for suffix in ('1', '2', '02', '0', '2+1', '3.1'):
-            version = BASE + '-rust.' + suffix
+            version = '1.7.31-rust.' + suffix
             with self.assertRaises(ValueError):
                 crate_registry.upload('fixture', version, {})
         with self.assertRaises(ValueError):
