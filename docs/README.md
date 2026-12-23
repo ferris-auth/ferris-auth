@@ -17,3 +17,5 @@ These pages follow the [Better Auth v1.7.31 documentation tree](https://github.c
 * [Username](content/docs/plugins/username.md) · [Admin](content/docs/plugins/admin.md) · [Organization and Teams](content/docs/plugins/organization.md)
 * [Two-factor](content/docs/plugins/2fa.md) · [Passkey](content/docs/plugins/passkey.md) · [Last Login Method](content/docs/plugins/last-login-method.md) · [API key](content/docs/plugins/api-key/index.md)
 * Outside active registration — [Phone number](content/docs/plugins/phone-number.md) · [JWT](content/docs/plugins/jwt.md) · [MCP](content/docs/plugins/mcp.md) · [Agent Auth](content/docs/plugins/agent-auth.md)
+
+[Manual patch builds](patch.md)

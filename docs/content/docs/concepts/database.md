@@ -8,3 +8,7 @@
 The tested seven-plugin setup includes 115 upstream fields. Five local tables hold the schema fingerprint, home organization, factor session and replay state, and API key scope. Matching field names do not guarantee compatible cookie formats, password hashes or session semantics.
 
 [Contents](../../../README.md) · [Upstream database](https://github.com/better-auth/better-auth/blob/v1.7.31/docs/content/docs/concepts/database.mdx)
+
+## Portability
+
+Builder takes Arc<libsql::Database> and returns axum::Router. A Tower caller can send requests in process, as the quickstart does. A different HTTP framework would need an adapter for requests, responses and cookies. Changing databases requires replacing libSQL queries and schema installation. The current interface offers no interchangeable database driver.
