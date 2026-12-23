@@ -1,0 +1,69 @@
+//! Read-only admin profile. Mount inside the existing origin middleware.
+use crate::auth::{Auth, AuthResult, errors::error, session, unavailable};
+use axum::{
+    Json, Router,
+    extract::{Request, State},
+    http::StatusCode as S,
+    response::{IntoResponse, Response},
+    routing::get,
+};
+use libsql::Connection;
+use serde_json::{Value, json};
+use std::sync::Arc;
+mod query;
+mod read;
+#[cfg(test)]
+mod tests;
+
+pub(in crate::auth) fn router(registry: &auth_core::Registry) -> Router<Arc<Auth>> {
+    if !registry.has("admin") {
+        return Router::new();
+    }
+    Router::new()
+        .route("/admin/list-users", get(list))
+        .route("/admin/get-user", get(one))
+}
+async fn list(State(auth): State<Arc<Auth>>, req: Request) -> AuthResult<Response> {
+    handle(auth, req, false).await
+}
+async fn one(State(auth): State<Arc<Auth>>, req: Request) -> AuthResult<Response> {
+    handle(auth, req, true).await
+}
+async fn handle(auth: Arc<Auth>, req: Request, one: bool) -> AuthResult<Response> {
+    let db = auth.database.connect().map_err(unavailable)?;
+    let tx = db.transaction().await.map_err(unavailable)?;
+    let result = respond(&tx, req, one).await;
+    tx.rollback().await.map_err(unavailable)?;
+    result
+}
+async fn respond(db: &Connection, req: Request, one: bool) -> AuthResult<Response> {
+    let Some(current) = session::lookup_on(db, req.headers()).await? else {
+        return Ok(error(
+            S::UNAUTHORIZED,
+            "UNAUTHORIZED",
+            "Authentication required",
+        ));
+    };
+    if current.user.role != "superadmin" {
+        return Ok(if one {
+            error(
+                S::FORBIDDEN,
+                "YOU_ARE_NOT_ALLOWED_TO_GET_USER",
+                "You are not allowed to get user",
+            )
+        } else {
+            error(
+                S::FORBIDDEN,
+                "YOU_ARE_NOT_ALLOWED_TO_LIST_USERS",
+                "You are not allowed to list users",
+            )
+        });
+    }
+    let Some(q) = query::parse(req.uri(), one) else {
+        return Ok(error(S::BAD_REQUEST, "VALIDATION_ERROR", "Invalid request"));
+    };
+    let Some(body) = read::fetch(db, q, one).await.map_err(unavailable)? else {
+        return Ok(error(S::NOT_FOUND, "USER_NOT_FOUND", "User not found"));
+    };
+    Ok(([("cache-control", "private, no-store")], Json(body)).into_response())
+}

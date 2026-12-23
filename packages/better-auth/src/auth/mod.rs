@@ -121,6 +121,7 @@ fn build(
     }
     r.layer(DefaultBodyLimit::max(4096))
         .merge(api::routes(&auth.plugins))
+        .merge(admin::routes::router(&auth.plugins))
         .merge(identity::routes(&auth))
         .layer(middleware::from_fn_with_state(
             auth.clone(),

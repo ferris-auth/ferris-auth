@@ -21,8 +21,8 @@ fn compile(p: &Registry, sql: &str) -> String {
             active = enabled(p, tag);
             continue;
         }
-        let (line,requires)=line.split_once(" -- requires ").unwrap_or((line,"core"));
-        if active && enabled(p,requires) {
+        let (line, requires) = line.split_once(" -- requires ").unwrap_or((line, "core"));
+        if active && enabled(p, requires) {
             out.push_str(line);
             out.push('\n')
         }
@@ -51,7 +51,7 @@ pub fn batches(p: &Registry) -> Vec<String> {
             ",0 AS twoFactorEnabled"
         };
         out.push(format!(
-            "CREATE VIEW auth_user AS SELECT *{factor} FROM user;"
+            "CREATE VIEW auth_user AS SELECT rowid AS rowid,*{factor} FROM user;"
         ));
         for sql in [
             include_str!("factors.sql"),

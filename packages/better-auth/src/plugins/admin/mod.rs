@@ -68,3 +68,4 @@ pub async fn bootstrap(
     let hash = credentials::hash_password(password)?;
     insert_admin(db, user, email, hash).await
 }
+pub(super) mod routes;

@@ -18,7 +18,7 @@ pub(crate) async fn install(database: &Database, p: &Registry) -> io::Result<()>
     }
     tx.commit().await.map_err(failed)
 }
-fn failed(_err: libsql::Error) -> io::Error {
+fn failed(_: libsql::Error) -> io::Error {
     io::Error::other("Cannot initialize or verify authentication schema")
 }
 async fn check(db: &libsql::Connection, sql: &[String]) -> io::Result<()> {
