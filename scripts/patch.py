@@ -1,5 +1,4 @@
-"""Plan locally. Only publish in the manual main job."""
-import os
+"""Plan locally or publish a tested private main revision."""
 import re
 import subprocess
 import sys
@@ -23,9 +22,9 @@ def plan(tags, sha):
         if not re.fullmatch("[1-9][0-9]*", number):
             raise ValueError("invalid patch sequence")
         builds[int(number)] = target
+    if len(set(builds.values())) != len(builds):
+        raise ValueError("duplicate patch targets")
     matches = [n for n, target in builds.items() if target == sha]
-    if len(matches) > 1:
-        raise ValueError("duplicate builds for this revision")
     return PREFIX + str(matches[0] if matches else max(builds, default=0) + 1)
 
 
@@ -47,29 +46,14 @@ def local():
     return {t: git("rev-parse", f"refs/tags/{t}^{{commit}}") for t in tags}
 
 
-def publish(sha):
-    from release_api import release
-    env = os.environ
-    if (env["GITHUB_EVENT_NAME"] != "workflow_dispatch"
-            or env["GITHUB_REF"] != "refs/heads/main"
-            or env["GITHUB_SHA"] != sha or env["CONFIRM"] != sha):
-        raise ValueError("expected explicit dispatch for tested main SHA")
-    tag = plan(local(), sha)
-    ref = f"refs/tags/{tag}"
-    tip = git("ls-remote", "origin", "refs/heads/main").split()[0]
-    if tip != sha:
-        raise ValueError("stale main")
-    # Git rejects a concurrent reservation for a different revision.
-    git("push", "origin", f"{sha}:{ref}")
-    if git("ls-remote", "origin", ref).split()[0] != sha:
-        raise ValueError("wrong tag target")
-    release(tag, sha, BASE)
-
-
 if __name__ == "__main__":
     revision = check()
     if sys.argv[1:] == ["--publish"]:
+        from publish_patch import publish
         publish(revision)
+    elif sys.argv[1:] == ["--gate"]:
+        from patch_gate import outputs
+        outputs(revision, git)
     elif not sys.argv[1:]:
         print(plan(local(), revision), revision, "(dry run, local tags)")
     else:

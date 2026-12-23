@@ -33,19 +33,5 @@ class PatchTests(unittest.TestCase):
             release_api.release(PREFIX+"1", "b"*40, "1.7.31")
 
 
-    @patch("patch.git")
-    def test_stale(self, git):
-        from patch import publish
-        import os
-        with patch.dict(os.environ, dict(GITHUB_EVENT_NAME="workflow_dispatch",
-                        GITHUB_REF="refs/heads/main", GITHUB_SHA="a", CONFIRM="a")):
-            git.side_effect = ["", "b refs/heads/main"]
-            with self.assertRaises(ValueError):
-                publish("a")
-            self.assertEqual(git.call_count, 2)
-            os.environ["GITHUB_REF"] = "refs/heads/live"
-            with self.assertRaises(ValueError):
-                publish("a")
-
 if __name__ == "__main__":
     unittest.main()

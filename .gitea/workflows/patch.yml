@@ -1,11 +1,20 @@
 name: Rust patch
 "on":
+  push:
+    branches: [main]
+    paths:
+      - 'packages/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
   workflow_dispatch:
     inputs:
       confirm:
-        description: Leave dry-run to test, or enter the full main SHA to publish
+        description: Leave dry-run for tests, or enter the full main SHA to publish
         required: true
         default: dry-run
+      retry:
+        description: Optional previously reserved full SHA to repair instead of tagging main
+        required: false
 
 jobs:
   test:
@@ -13,16 +22,24 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    outputs:
+      publish: ${{ steps.gate.outputs.publish }}
     steps:
       - uses: https://github.com/actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           fetch-depth: 0
           persist-credentials: false
-      - run: |
+      - id: gate
+        run: python3 -B scripts/patch.py --gate
+        env:
+          CONFIRM: ${{ gitea.event.inputs.confirm }}
+          RETRY: ${{ gitea.event.inputs.retry }}
+      - if: steps.gate.outputs.test == 'yes'
+        run: |
           set -eu
-          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           python3 -B scripts/patch.py
-          python3 -B scripts/test_patch.py
+          python3 -B -m unittest discover -s scripts -p 'test_*.py'
+          python3 -B test/layout.py
           sh test/commit-msg.sh
           git archive HEAD | docker run --rm -i -w /build \
             -e CARGO_PROFILE_TEST_DEBUG=0 -e CARGO_PROFILE_DEV_DEBUG=0 \
@@ -30,11 +47,13 @@ jobs:
               tar xf -
               cargo test --quiet --workspace --all-targets --locked
               cargo run --quiet --locked --example quickstart
+              cargo test --quiet --workspace --all-targets --locked --features sea-orm
+              cargo run --quiet --locked -p better-auth-sea-orm-adapter --example dialects
             '
           python3 -B scripts/patch.py
   publish:
     needs: test
-    if: gitea.ref == 'refs/heads/main' && gitea.event.inputs.confirm == gitea.sha
+    if: gitea.ref == 'refs/heads/main' && needs.test.result == 'success' && needs.test.outputs.publish == 'yes'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -47,3 +66,4 @@ jobs:
         env:
           JOB_TOKEN: ${{ secrets.GITEA_TOKEN }}
           CONFIRM: ${{ gitea.event.inputs.confirm }}
+          RETRY: ${{ gitea.event.inputs.retry }}

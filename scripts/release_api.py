@@ -2,15 +2,13 @@
 import http.client
 import json
 import os
-from urllib.parse import quote, urlsplit
+from urllib.parse import quote
+from patch_gate import REPO, SERVER
 
 
 def request(path, body=None):
-    base = urlsplit(os.environ["GITHUB_SERVER_URL"])
-    if base.scheme != "https" or base.path.strip("/"):
-        raise ValueError("expected HTTPS server root")
-    conn = http.client.HTTPSConnection(base.hostname, base.port, timeout=25)
-    repo = os.environ["GITHUB_REPOSITORY"]
+    conn = http.client.HTTPSConnection(SERVER.removeprefix("https://"), timeout=25)
+    repo = REPO
     headers = {"Authorization": "token " + os.environ["JOB_TOKEN"],
                "Content-Type": "application/json"}
     try:
@@ -19,19 +17,21 @@ def request(path, body=None):
         res = conn.getresponse()
         if res.status in (200, 201):
             return json.load(res)
+        if body and res.status == 409:
+            return None  # Simultaneous POST. Verify the stored release below.
         if res.status != 404 or body:
             raise RuntimeError(f"Gitea returned {res.status}")
     finally:
         conn.close()
 
 
-def release(tag, sha, base):
+def release(tag, sha, base, *, create=True):
     data = {"tag_name": tag, "name": tag, "prerelease": True, "draft": False,
             "target_commitish": sha,
             "body": f"Upstream base {base}\n\nRust revision {sha}\n\n"
                     "Partial port. See docs/v1.7.31.md at this revision for limitations."}
     path = "/releases/tags/" + quote(tag, safe="")
-    if request(path) is None:
+    if create and request(path) is None:
         request("/releases", data)
     actual = request(path)
     if not actual or any(actual.get(k) != v for k, v in data.items()):
