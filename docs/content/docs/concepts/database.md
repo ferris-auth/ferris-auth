@@ -12,3 +12,14 @@ The tested seven-plugin setup includes 115 upstream fields. Five local tables ho
 ## Portability
 
 Builder takes Arc<libsql::Database> and returns axum::Router. A Tower caller can send requests in process, as the quickstart does. A different HTTP framework would need an adapter for requests, responses and cookies. Changing databases requires replacing libSQL queries and schema installation. The current interface offers no interchangeable database driver.
+
+## Host-managed identity
+
+After the 1.7.31 preview, Builder::managed_routes adds an opt-in integration
+for applications that already enforce the strict schema. It probes identity
+columns and membership views and returns relative identity routes without
+installing tables or mounting administrative, team or key handlers. The host
+must validate its own triggers, manage bootstrap, and provide the same stable
+factor encryption context as its existing records. Login and get-session
+use a shared session shape with integer millisecond expiry. The standalone
+builder and its JSON contract remain unchanged.

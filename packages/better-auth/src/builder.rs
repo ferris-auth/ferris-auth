@@ -37,3 +37,25 @@ impl Builder {
         Ok(app)
     }
 }
+
+impl Builder {
+    /// Relative identity routes for a host with verified membership and session
+    /// views. The host owns schema integrity, bootstrap, keys and team operations.
+    /// Use the same stable factor context as the host's encrypted records.
+    pub async fn managed_routes(
+        self,
+        db: Arc<Database>,
+        c: Config,
+        factor_context: &'static str,
+    ) -> io::Result<Router> {
+        let p = self.0;
+        if !auth::schema::plan::strict(&p)
+            || factor_context.is_empty()
+            || p.has("two-factor") != c.factor_keyring.is_some()
+        {
+            return Err(io::Error::other("Invalid host-managed identity profile"));
+        }
+        auth::managed::validate(&db).await?;
+        auth::managed::routes(db, c, p, factor_context)
+    }
+}

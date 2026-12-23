@@ -87,9 +87,9 @@ pub(super) async fn sign_in(
     let connection = auth.database.connect().map_err(unavailable)?;
     let mut rows = connection
         .query(
-            "SELECT a.password, u.id, u.name, u.email, u.emailVerified, u.role, u.username,u.twoFactorEnabled,coalesce(u.displayUsername,u.username),u.createdAt,u.updatedAt,u.image,u.banned,u.banReason,u.banExpires
+            &crate::auth::managed::sql("SELECT a.password, u.id, u.name, u.email, u.emailVerified, u.role, u.username,u.twoFactorEnabled,coalesce(u.displayUsername,u.username),u.createdAt,u.updatedAt,u.image,u.banned,u.banReason,u.banExpires
          FROM auth_user u JOIN account a ON a.userId = u.id
-         WHERE u.username = ?1 AND EXISTS(SELECT 1 FROM human_member WHERE userId=u.id) AND (u.banned=0 OR u.banExpires<=?2) AND a.providerId = 'credential' AND a.accountId = u.id",
+         WHERE u.username = ?1 AND EXISTS(SELECT 1 FROM human_member WHERE userId=u.id) AND (u.banned=0 OR u.banExpires<=?2) AND a.providerId = 'credential' AND a.accountId = u.id",auth.managed),
             libsql::params![username,super::now_millis()],
         )
         .await
@@ -116,5 +116,5 @@ pub(super) async fn sign_in(
     let user = user.filter(|_| verified).ok_or_else(denied)?;
     super::identity::factor(&auth, &connection, &user, input.code).await?;
     attempts.1 = 0;
-    create_session(&connection, &headers, user).await
+    create_session(&connection, &headers, user, auth.managed).await
 }

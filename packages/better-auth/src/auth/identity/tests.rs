@@ -52,7 +52,13 @@ async fn setup() -> (tempfile::TempDir, Router, Connection, String) {
         enabled: Some(settings::Enabled::new(ORIGIN, Some(keys)).unwrap()),
         captcha: None,
     };
-    let app = build(db.into(), HeaderValue::from_static(ORIGIN), settings, p);
+    let app = build(
+        db.into(),
+        HeaderValue::from_static(ORIGIN),
+        settings,
+        p,
+        false,
+    );
     let response = post(
         &app,
         "",

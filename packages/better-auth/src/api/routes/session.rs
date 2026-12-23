@@ -20,6 +20,9 @@ pub(super) async fn get_session(
     if found.is_none() && session_digest(&headers).is_some() {
         return Ok(with_session_cookie(Json(found), "", 0));
     }
+    if auth.managed {
+        return Ok(Json(found.map(|f| super::managed::body(&f.user, &f.session))).into_response());
+    }
     Ok(Json(found).into_response())
 }
 
@@ -28,21 +31,22 @@ pub(super) async fn session_for_headers(
     headers: &HeaderMap,
 ) -> AuthResult<Option<SessionResponse>> {
     let connection = auth.database.connect().map_err(unavailable)?;
-    lookup_on(&connection, headers).await
+    lookup_on(&connection, headers, auth.managed).await
 }
 
 pub(super) async fn lookup_on(
     connection: &libsql::Connection,
     headers: &HeaderMap,
+    managed: bool,
 ) -> AuthResult<Option<SessionResponse>> {
     let Some(token) = session_digest(headers) else {
         return Ok(None);
     };
     let mut rows = connection
         .query(
-            "SELECT s.id, s.userId, s.expiresAt, u.id, u.name, u.email, u.emailVerified, u.role, u.username,u.twoFactorEnabled,coalesce(u.displayUsername,u.username),u.createdAt,u.updatedAt,u.image,u.banned,u.banReason,u.banExpires,s.activeOrganizationId,s.home,s.createdAt,s.updatedAt,s.ipAddress,s.userAgent
+            &crate::auth::managed::sql("SELECT s.id, s.userId, s.expiresAt, u.id, u.name, u.email, u.emailVerified, u.role, u.username,u.twoFactorEnabled,coalesce(u.displayUsername,u.username),u.createdAt,u.updatedAt,u.image,u.banned,u.banReason,u.banExpires,s.activeOrganizationId,s.home,s.createdAt,s.updatedAt,s.ipAddress,s.userAgent
          FROM eligible_session s JOIN auth_user u ON u.id=s.userId
-         WHERE s.token=?1 AND s.expiresAt>?2 AND s.allowedFrom<=?2",
+         WHERE s.token=?1 AND s.expiresAt>?2 AND s.allowedFrom<=?2",managed),
             params![token, now_millis()],
         )
         .await

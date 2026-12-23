@@ -37,7 +37,7 @@ async fn handle(auth: Arc<Auth>, req: Request, one: bool) -> AuthResult<Response
     result
 }
 async fn respond(db: &Connection, req: Request, one: bool) -> AuthResult<Response> {
-    let Some(current) = session::lookup_on(db, req.headers()).await? else {
+    let Some(current) = session::lookup_on(db, req.headers(), false).await? else {
         return Ok(error(
             S::UNAUTHORIZED,
             "UNAUTHORIZED",

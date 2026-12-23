@@ -15,6 +15,7 @@ pub(super) async fn create_session(
     connection: &Connection,
     headers: &HeaderMap,
     user: User,
+    managed: bool,
 ) -> AuthResult<Response> {
     let transaction = connection
         .transaction_with_behavior(libsql::TransactionBehavior::Immediate)
@@ -61,9 +62,9 @@ pub(super) async fn create_session(
     }
     let added = transaction
         .execute(
-            "INSERT INTO session (id, userId, token, expiresAt, userAgent, createdAt, updatedAt, activeOrganizationId)
+            &crate::auth::managed::sql("INSERT INTO session (id, userId, token, expiresAt, userAgent, createdAt, updatedAt, activeOrganizationId)
          SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?6, ?8 FROM auth_user
-         WHERE id=?2 AND role IN ('user','admin','superadmin') AND twoFactorEnabled=?7 AND (banned=0 OR banExpires<=?6)",
+         WHERE id=?2 AND role IN ('user','admin','superadmin') AND twoFactorEnabled=?7 AND (banned=0 OR banExpires<=?6)",managed),
             params![
                 session.id.clone(),
                 session.user_id.clone(),
@@ -82,7 +83,11 @@ pub(super) async fn create_session(
     }
     transaction.commit().await.map_err(unavailable)?;
     Ok(with_session_cookie(
-        Json(serde_json::json!({"redirect":false,"user":user})),
+        Json(if managed {
+            super::managed::body(&user, &session)
+        } else {
+            serde_json::json!({"redirect":false,"user":user})
+        }),
         &token,
         SESSION_SECONDS,
     ))

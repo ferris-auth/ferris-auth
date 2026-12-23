@@ -64,6 +64,7 @@ impl Fixture {
             reg.register(crate::plugins::admin()).unwrap()
         }
         let state = Arc::new(Auth {
+            managed: false,
             plugins: reg.clone(),
             database: Arc::new(database),
             identity: Default::default(),

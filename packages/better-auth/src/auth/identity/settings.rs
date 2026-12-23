@@ -31,3 +31,11 @@ pub(super) async fn config(State(auth): State<Arc<Auth>>) -> Json<Value> {
     Json(json!({"enabled":auth.identity.enabled.is_some(),
         "siteKey":auth.identity.captcha.as_ref().map(|g|&g.site)}))
 }
+
+impl Settings {
+    pub(in crate::auth) fn set_context(&mut self, value: &'static str) {
+        if let Some(keys) = self.enabled.as_mut().and_then(|e| e.keys.as_mut()) {
+            keys.context = value;
+        }
+    }
+}

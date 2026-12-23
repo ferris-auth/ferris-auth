@@ -24,6 +24,7 @@ mod errors;
 mod identity;
 #[path = "../api/routes/issue.rs"]
 mod issue;
+pub(crate) mod managed;
 mod origin;
 #[path = "../api/routes/password.rs"]
 mod password;
@@ -40,6 +41,7 @@ mod workspace;
 pub use admin::bootstrap;
 
 struct Auth {
+    managed: bool,
     plugins: auth_core::Registry,
     identity: identity::Settings,
     database: Arc<Database>,
@@ -103,8 +105,10 @@ fn build(
     origin: HeaderValue,
     identity: identity::Settings,
     plugins: auth_core::Registry,
+    managed: bool,
 ) -> Router {
     let auth = Arc::new(Auth {
+        managed,
         plugins,
         database,
         identity,
@@ -119,9 +123,12 @@ fn build(
             .route("/sign-in/username", post(sign_in::sign_in))
             .route("/change-password", post(password::change));
     }
+    if !managed {
+        r = r
+            .merge(api::routes(&auth.plugins))
+            .merge(admin::routes::router(&auth.plugins));
+    }
     r.layer(DefaultBodyLimit::max(4096))
-        .merge(api::routes(&auth.plugins))
-        .merge(admin::routes::router(&auth.plugins))
         .merge(identity::routes(&auth))
         .layer(middleware::from_fn_with_state(
             auth.clone(),
@@ -147,5 +154,5 @@ pub(crate) fn router(
     origin::validate(&config.origin)?;
     let h = HeaderValue::from_str(&config.origin).map_err(io::Error::other)?;
     let identity = identity::configure(config, &p)?;
-    Ok(Router::new().nest("/api/auth", build(db, h, identity, p)))
+    Ok(Router::new().nest("/api/auth", build(db, h, identity, p, false)))
 }

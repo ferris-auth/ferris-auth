@@ -31,7 +31,7 @@ impl Keyring {
         OsRng
             .try_fill_bytes(&mut nonce)
             .map_err(|_| io::Error::other("could not generate an encryption nonce"))?;
-        let aad = associated_data(&self.active, kind, record_id)?;
+        let aad = associated_data(self.context, &self.active, kind, record_id)?;
         let ciphertext = cipher
             .encrypt(
                 XNonce::from_slice(&nonce),
@@ -63,7 +63,7 @@ impl Keyring {
             .get(&credential.key_id)
             .ok_or_else(|| io::Error::other("credential encryption key is unavailable"))?;
         let cipher = XChaCha20Poly1305::new(Key::from_slice(&key[..]));
-        let aad = associated_data(&credential.key_id, kind, record_id)?;
+        let aad = associated_data(self.context, &credential.key_id, kind, record_id)?;
         cipher
             .decrypt(
                 XNonce::from_slice(&credential.nonce),
@@ -77,7 +77,12 @@ impl Keyring {
     }
 }
 
-fn associated_data(key_id: &str, kind: &str, record_id: &str) -> io::Result<Vec<u8>> {
-    serde_json::to_vec(&("auth-credential", FORMAT_VERSION, key_id, kind, record_id))
+fn associated_data(
+    context: &str,
+    key_id: &str,
+    kind: &str,
+    record_id: &str,
+) -> io::Result<Vec<u8>> {
+    serde_json::to_vec(&(context, FORMAT_VERSION, key_id, kind, record_id))
         .map_err(|_| io::Error::other("invalid credential context"))
 }

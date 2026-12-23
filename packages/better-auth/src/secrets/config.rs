@@ -58,6 +58,7 @@ impl Keyring {
             return Err(io::Error::other("active encryption key is missing"));
         }
         Ok(Self {
+            context: "auth-credential",
             active: config.active.to_owned(),
             keys,
         })

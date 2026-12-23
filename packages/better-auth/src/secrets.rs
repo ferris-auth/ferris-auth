@@ -14,6 +14,7 @@ impl Store {
 }
 
 pub(crate) struct Keyring {
+    pub(crate) context: &'static str,
     active: String,
     keys: HashMap<String, Zeroizing<[u8; 32]>>,
 }
