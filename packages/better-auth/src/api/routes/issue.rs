@@ -3,6 +3,7 @@ use super::{
     cookie::{digest, random_token, session_digest, with_session_cookie},
     now_millis, unavailable,
 };
+use crate::adapters::Operation;
 use axum::{
     Json,
     http::{HeaderMap, header},
@@ -15,13 +16,15 @@ pub(super) async fn create_session(
     connection: &Connection,
     headers: &HeaderMap,
     user: User,
-    managed: bool,
+    auth: &super::Auth,
 ) -> AuthResult<Response> {
     let transaction = connection
         .transaction_with_behavior(libsql::TransactionBehavior::Immediate)
         .await
         .map_err(unavailable)?;
-    let (org, home) = super::workspace::preferred(&transaction, &user.id)
+    let (org, home) = auth
+        .adapter
+        .preferred(&transaction, &user.id)
         .await
         .map_err(unavailable)?
         .ok_or_else(super::identity::denied)?;
@@ -44,10 +47,10 @@ pub(super) async fn create_session(
         .and_then(|value| value.to_str().ok())
         .filter(|value| value.len() <= 512);
 
-    transaction
+    auth.adapter
         .execute(
-            "DELETE FROM session WHERE expiresAt <= ?1 OR token = ?2",
-            params![now_millis(), session_digest(headers)],
+            &transaction,
+            Operation::Expire(now_millis(), session_digest(headers).as_deref()),
         )
         .await
         .map_err(unavailable)?;
@@ -60,30 +63,32 @@ pub(super) async fn create_session(
             .await
             .map_err(unavailable)?;
     }
-    let added = transaction
-        .execute(
-            &crate::auth::managed::sql("INSERT INTO session (id, userId, token, expiresAt, userAgent, createdAt, updatedAt, activeOrganizationId)
-         SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?6, ?8 FROM auth_user
-         WHERE id=?2 AND role IN ('user','admin','superadmin') AND twoFactorEnabled=?7 AND (banned=0 OR banExpires<=?6)",managed),
-            params![
-                session.id.clone(),
-                session.user_id.clone(),
-                digest(&token),
-                session.expires_at,
-                user_agent,
-                now_millis(),
-                user.two_factor_enabled as i64,
-                org
-            ],
-        )
+    let token_digest = digest(&token);
+    let stmt = Operation::Issue(
+        auth.managed,
+        crate::adapters::NewSession {
+            id: &session.id,
+            user: &session.user_id,
+            digest: &token_digest,
+            expires: session.expires_at,
+            agent: user_agent,
+            now: now_millis(),
+            organization: &org,
+            mfa: user.two_factor_enabled,
+        },
+    );
+    let added = auth
+        .adapter
+        .execute(&transaction, stmt)
         .await
         .map_err(unavailable)?;
     if added != 1 {
+        transaction.rollback().await.map_err(unavailable)?;
         return Err(super::identity::denied());
     }
     transaction.commit().await.map_err(unavailable)?;
     Ok(with_session_cookie(
-        Json(if managed {
+        Json(if auth.managed {
             super::managed::body(&user, &session)
         } else {
             serde_json::json!({"redirect":false,"user":user})

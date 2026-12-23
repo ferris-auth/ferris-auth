@@ -80,3 +80,4 @@ impl Registry {
             .any(|p| matches!(p,Plugin::ApiKey(keys) if keys.iter().any(|k|k.id()==id)))
     }
 }
+pub mod storage;

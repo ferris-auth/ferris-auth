@@ -44,20 +44,17 @@ pub(super) async fn complete(
         .find(|k| k.cred_id() == result.cred_id())
         .ok_or_else(denied)?;
     key.update_credential(&result).ok_or_else(denied)?;
-    let row = db
-        .query(
-            &crate::auth::managed::sql("SELECT id,name,email,emailVerified,role,username,twoFactorEnabled,
-        coalesce(displayUsername,username),createdAt,updatedAt,image,banned,banReason,banExpires FROM auth_user WHERE id=? AND EXISTS(SELECT 1 FROM human_member WHERE userId=auth_user.id) AND (banned=0 OR banExpires<=?)",auth.managed),
-            params![user, now_millis()],
+    use crate::adapters::Operation;
+    let record = auth
+        .adapter
+        .one(
+            &db,
+            Operation::ById(auth.managed, user, now_millis()),
+            read_user,
         )
         .await
         .map_err(unavailable)?
-        .next()
-        .await
-        .map_err(unavailable)?
         .ok_or_else(denied)?;
-    let record = read_user(&row, 0).map_err(unavailable)?;
-    drop(row);
     factor(&auth, &db, &record, input.code).await?;
     let count = result.counter() as i64;
     let n = db
@@ -77,5 +74,5 @@ pub(super) async fn complete(
     if n != 1 {
         return Err(denied());
     }
-    create_session(&db, &h, record, auth.managed).await
+    create_session(&db, &h, record, &auth).await
 }

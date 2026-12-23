@@ -11,7 +11,7 @@ The tested seven-plugin setup includes 115 upstream fields. Five local tables ho
 
 ## Portability
 
-Builder takes Arc<libsql::Database> and returns axum::Router. A Tower caller can send requests in process, as the quickstart does. A different HTTP framework would need an adapter for requests, responses and cookies. Changing databases requires replacing libSQL queries and schema installation. The current interface offers no interchangeable database driver.
+Builder takes Arc<libsql::Database> and returns axum::Router. A Tower caller can send requests in process, as the quickstart does. A different HTTP framework would need an adapter for requests, responses and cookies. Changing databases requires replacing libSQL queries and schema installation. Direct libSQL is the default. The optional SeaORM adapter compiles bound statements for the same transport.
 
 ## Host-managed identity
 

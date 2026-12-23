@@ -65,6 +65,7 @@ impl Fixture {
         }
         let state = Arc::new(Auth {
             managed: false,
+            adapter: Default::default(),
             plugins: reg.clone(),
             database: Arc::new(database),
             identity: Default::default(),

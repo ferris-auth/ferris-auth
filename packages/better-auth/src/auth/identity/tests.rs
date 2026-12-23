@@ -58,6 +58,10 @@ async fn setup() -> (tempfile::TempDir, Router, Connection, String) {
         settings,
         p,
         false,
+        #[cfg(feature = "sea-orm")]
+        crate::adapters::SeaOrmAdapter.into(),
+        #[cfg(not(feature = "sea-orm"))]
+        Default::default(),
     );
     let response = post(
         &app,

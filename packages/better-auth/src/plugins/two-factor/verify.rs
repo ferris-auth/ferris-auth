@@ -85,12 +85,11 @@ pub(super) async fn consume(
         )
         .await
         .map_err(unavailable)?;
-        tx.execute(
-            "DELETE FROM session WHERE userId=? AND id<>?",
-            params![user, keep],
-        )
-        .await
-        .map_err(unavailable)?;
+        use crate::adapters::Operation;
+        auth.adapter
+            .execute(&tx, Operation::RevokeOthers(user, keep))
+            .await
+            .map_err(unavailable)?;
     }
     tx.commit().await.map_err(unavailable)
 }

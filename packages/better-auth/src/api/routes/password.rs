@@ -1,11 +1,12 @@
 use std::sync::Arc;
 
+use crate::adapters::Operation;
 use axum::{
     Json,
     extract::State,
     http::{HeaderMap, StatusCode},
 };
-use libsql::params;
+
 use serde::Deserialize;
 use zeroize::Zeroizing;
 
@@ -52,11 +53,12 @@ pub(super) async fn change(
     }
     let attempts = admit(&auth)?;
     let db = auth.database.connect().map_err(unavailable)?;
-    let old: String = db.query(
-        "SELECT password FROM account WHERE providerId='credential' AND userId=?1 AND accountId=?1",
-        [session.user_id.clone()],
-    ).await.map_err(unavailable)?.next().await.map_err(unavailable)?
-        .ok_or(wrong)?.get(0).map_err(unavailable)?;
+    let old = auth
+        .adapter
+        .credential(&db, &session.user_id)
+        .await
+        .map_err(unavailable)?
+        .ok_or(wrong)?;
 
     let (old, hash, mut attempts) = tokio::task::spawn_blocking(move || {
         if !verify_password(&current, Some(&old)) {
@@ -69,32 +71,30 @@ pub(super) async fn change(
     .map_err(unavailable)??;
 
     // Recheck both the verified credential and the session after hashing.
-    let tx = db.transaction().await.map_err(unavailable)?;
-    let changed = tx
-        .execute(
-            "UPDATE account SET password=?1, updatedAt=?2
-         WHERE providerId='credential' AND userId=?3 AND accountId=?3 AND password=?4
-         AND EXISTS (SELECT 1 FROM eligible_session WHERE allowedFrom<=?2 AND id=?5 AND userId=?3 AND expiresAt>?2)",
-            params![
-                hash,
-                now_millis(),
-                session.user_id.clone(),
-                old,
-                session.id.clone()
-            ],
-        )
+    let tx = db
+        .transaction_with_behavior(libsql::TransactionBehavior::Immediate)
+        .await
+        .map_err(unavailable)?;
+    let statement = Operation::Password {
+        user: &session.user_id,
+        keep: &session.id,
+        old: &old,
+        new: &hash,
+        now: now_millis(),
+    };
+    let changed = auth
+        .adapter
+        .execute(&tx, statement)
         .await
         .map_err(unavailable)?;
     if changed != 1 {
         tx.rollback().await.map_err(unavailable)?;
         return Err(expired);
     }
-    tx.execute(
-        "DELETE FROM session WHERE userId=?1 AND id<>?2",
-        params![session.user_id, session.id],
-    )
-    .await
-    .map_err(unavailable)?;
+    auth.adapter
+        .execute(&tx, Operation::RevokeOthers(&session.user_id, &session.id))
+        .await
+        .map_err(unavailable)?;
     tx.commit().await.map_err(unavailable)?;
     attempts.1 = 0;
     Ok(StatusCode::NO_CONTENT)

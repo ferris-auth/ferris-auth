@@ -5,7 +5,11 @@ license.workspace = true
 publish.workspace = true
 edition = "2024"
 
+[features]
+sea-orm = ["dep:auth-sea-orm"]
+
 [dependencies]
+auth-sea-orm = { package = "better-auth-sea-orm-adapter", path = "../sea-orm-adapter", optional = true }
 auth-core={package="better-auth-core",path="../core"}
 auth-passkey={package="better-auth-passkey",path="../passkey"}
 auth-api-key={package="better-auth-api-key",path="../api-key"}

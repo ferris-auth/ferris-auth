@@ -45,20 +45,12 @@ async fn recheck(auth: &Auth, h: &HeaderMap, password: String) -> AuthResult<Ses
     let s = current(auth, h).await?;
     let attempts = super::sign_in::admit(auth)?;
     let db = auth.database.connect().map_err(unavailable)?;
-    let hash: String = db
-        .query(
-            "SELECT password FROM account WHERE userId=?1 AND accountId=?1
-        AND providerId='credential'",
-            [s.user.id.as_str()],
-        )
+    let hash = auth
+        .adapter
+        .credential(&db, &s.user.id)
         .await
         .map_err(unavailable)?
-        .next()
-        .await
-        .map_err(unavailable)?
-        .ok_or_else(denied)?
-        .get(0)
-        .map_err(unavailable)?;
+        .ok_or_else(denied)?;
     let (ok, mut attempts) = tokio::task::spawn_blocking(move || {
         (
             super::credentials::verify_password(&password, Some(&hash)),

@@ -6,6 +6,7 @@ Start with [a local sign-in](content/docs/basic-usage.md) to see the session lif
 | --- | --- |
 | Decide whether the port fits | [Introduction](content/docs/introduction.md) · [Release limits](v1.7.31.md) |
 | Build and run Rust | [Installation](content/docs/installation.md) · [Router example](../packages/better-auth/examples/quickstart.rs) |
+| Choose a database adapter | [SeaORM](content/docs/adapters/sea-orm.md) |
 | Understand registration and storage | [Architecture and database](content/docs/concepts/database.md) · [Source map](layout.md) |
 | Exercise an API | [Basic usage](content/docs/basic-usage.md) · [API guide](content/docs/concepts/api.md) |
 | Compare implementations | [Test progress](../PROGRESS.md) · [Reference harness](../test/reference/package.json) |

@@ -1,6 +1,6 @@
 # Better Auth Rust
 
-**[Read the Rust documentation](docs/README.md)** · [Quickstart](docs/content/docs/installation.md)
+**[Read the Rust documentation](docs/README.md)** · [Quickstart](docs/content/docs/installation.md) · [SeaORM adapter](docs/content/docs/adapters/sea-orm.md)
 
 [v1.7.31 pre-release scope and limitations](docs/v1.7.31.md)
 See the [package map](docs/layout.md), [test progress](PROGRESS.md) and [main library](packages/better-auth/src/lib.rs).

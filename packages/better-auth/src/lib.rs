@@ -11,3 +11,5 @@ pub struct Config {
     pub turnstile: Option<(String, String)>,
 }
 pub mod plugins;
+
+pub mod adapters;

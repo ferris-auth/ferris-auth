@@ -7,7 +7,7 @@ use axum::{
     middleware,
     routing::{get, post},
 };
-use libsql::{Database, Row};
+use libsql::Database;
 use serde::Serialize;
 use tokio::sync::Mutex;
 
@@ -28,6 +28,7 @@ pub(crate) mod managed;
 mod origin;
 #[path = "../api/routes/password.rs"]
 mod password;
+pub(crate) mod principal;
 #[path = "../db/mod.rs"]
 pub(crate) mod schema;
 #[path = "../api/routes/session.rs"]
@@ -41,6 +42,7 @@ mod workspace;
 pub use admin::bootstrap;
 
 struct Auth {
+    adapter: crate::adapters::Adapter,
     managed: bool,
     plugins: auth_core::Registry,
     identity: identity::Settings,
@@ -106,9 +108,11 @@ fn build(
     identity: identity::Settings,
     plugins: auth_core::Registry,
     managed: bool,
+    adapter: crate::adapters::Adapter,
 ) -> Router {
     let auth = Arc::new(Auth {
         managed,
+        adapter,
         plugins,
         database,
         identity,
@@ -150,9 +154,10 @@ pub(crate) fn router(
     db: Arc<Database>,
     config: crate::Config,
     p: auth_core::Registry,
+    adapter: crate::adapters::Adapter,
 ) -> io::Result<Router> {
     origin::validate(&config.origin)?;
     let h = HeaderValue::from_str(&config.origin).map_err(io::Error::other)?;
     let identity = identity::configure(config, &p)?;
-    Ok(Router::new().nest("/api/auth", build(db, h, identity, p, false)))
+    Ok(Router::new().nest("/api/auth", build(db, h, identity, p, false, adapter)))
 }

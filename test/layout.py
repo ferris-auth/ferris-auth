@@ -3,7 +3,7 @@ from pathlib import Path
 import tomllib
 
 root = Path("packages")
-expected = {"better-auth", "core", "api-key", "mcp", "oauth-provider", "passkey"}
+expected = {"better-auth", "core", "api-key", "mcp", "oauth-provider", "passkey", "sea-orm-adapter"}
 assert {p.name for p in root.iterdir() if p.is_dir()} == expected
 assert "package" not in tomllib.loads(Path("Cargo.toml").read_text())
 for name in expected:

@@ -18,19 +18,3 @@ pub(super) async fn bootstrap(db: &Connection, user: &str, now: i64) -> libsql::
         .await?;
     Ok(())
 }
-
-pub(super) async fn preferred(
-    db: &Connection,
-    user: &str,
-) -> libsql::Result<Option<(String, bool)>> {
-    db.query(
-        "SELECT organizationId,home FROM human_member WHERE userId=?
-              ORDER BY home DESC,createdAt,id LIMIT 1",
-        [user],
-    )
-    .await?
-    .next()
-    .await?
-    .map(|r| Ok((r.get(0)?, r.get::<i64>(1)? == 1)))
-    .transpose()
-}

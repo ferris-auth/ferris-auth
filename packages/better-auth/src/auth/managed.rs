@@ -2,7 +2,7 @@
 use super::*;
 use libsql::Connection;
 
-pub(crate) async fn validate(db: &Database) -> io::Result<()> {
+pub(crate) async fn validate(db: &Database, adapter: crate::adapters::Adapter) -> io::Result<()> {
     let c = db.connect().map_err(io::Error::other)?;
     for sql in [
         "SELECT u.id,u.username,u.displayUsername,u.twoFactorEnabled,u.banned,u.banExpires,
@@ -13,6 +13,17 @@ pub(crate) async fn validate(db: &Database) -> io::Result<()> {
          FROM factor_session f,twoFactor t,factor_state r,passkey p,verification v LIMIT 0",
     ] {
         probe(&c,sql).await?;
+    }
+    // Exercise the selected adapter on the actual connection, even before
+    // bootstrap. Empty strings cannot be issued as digests or usernames.
+    use crate::adapters::Operation::*;
+    for query in [Login(true, "", 0), Lookup(true, "", 0)] {
+        adapter
+            .one(&c, query, |_| {
+                Err::<(), _>(libsql::Error::InvalidColumnType)
+            })
+            .await
+            .map_err(|_| io::Error::other("Invalid managed identity projection"))?;
     }
     Ok(())
 }
@@ -25,15 +36,6 @@ async fn probe(db: &Connection, sql: &str) -> io::Result<()> {
         .await
         .map_err(io::Error::other)?;
     Ok(())
-}
-
-// Only embedded static statements pass through this mapping.
-pub(super) fn sql(statement: &'static str, managed: bool) -> std::borrow::Cow<'static, str> {
-    if managed {
-        statement.replace("auth_user", "user").into()
-    } else {
-        statement.into()
-    }
 }
 
 pub(super) fn body(user: &User, s: &Session) -> serde_json::Value {
@@ -52,10 +54,11 @@ pub(crate) fn routes(
     c: crate::Config,
     p: auth_core::Registry,
     context: &'static str,
+    adapter: crate::adapters::Adapter,
 ) -> io::Result<Router> {
     origin::validate(&c.origin)?;
     let h = HeaderValue::from_str(&c.origin).map_err(io::Error::other)?;
     let mut identity = identity::configure(c, &p)?;
     identity.set_context(context);
-    Ok(build(db, h, identity, p, true))
+    Ok(build(db, h, identity, p, true, adapter))
 }

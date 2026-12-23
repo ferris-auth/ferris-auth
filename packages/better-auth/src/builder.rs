@@ -5,7 +5,16 @@ use libsql::Database;
 use std::{io, sync::Arc};
 
 #[derive(Default)]
-pub struct Builder(Registry);
+pub struct Builder(Registry, crate::adapters::Adapter);
+impl Builder {
+    pub fn adapter(mut self, adapter: impl Into<crate::adapters::Adapter>) -> Self {
+        self.1 = adapter.into();
+        self
+    }
+    pub fn adapter_name(&self) -> &'static str {
+        self.1.name()
+    }
+}
 
 impl Builder {
     pub fn plugin(mut self, p: Plugin) -> io::Result<Self> {
@@ -32,7 +41,7 @@ impl Builder {
                 "Supply a keyring exactly when enabling two-factor",
             ));
         }
-        let app = auth::router(db.clone(), c, p.clone())?;
+        let app = auth::router(db.clone(), c, p.clone(), self.1)?;
         auth::schema::install(&db, &p).await?;
         Ok(app)
     }
@@ -55,7 +64,7 @@ impl Builder {
         {
             return Err(io::Error::other("Invalid host-managed identity profile"));
         }
-        auth::managed::validate(&db).await?;
-        auth::managed::routes(db, c, p, factor_context)
+        auth::managed::validate(&db, self.1).await?;
+        auth::managed::routes(db, c, p, factor_context, self.1)
     }
 }

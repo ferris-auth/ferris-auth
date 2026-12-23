@@ -32,12 +32,12 @@ async fn one(State(auth): State<Arc<Auth>>, req: Request) -> AuthResult<Response
 async fn handle(auth: Arc<Auth>, req: Request, one: bool) -> AuthResult<Response> {
     let db = auth.database.connect().map_err(unavailable)?;
     let tx = db.transaction().await.map_err(unavailable)?;
-    let result = respond(&tx, req, one).await;
+    let result = respond(&tx, req, one, &auth).await;
     tx.rollback().await.map_err(unavailable)?;
     result
 }
-async fn respond(db: &Connection, req: Request, one: bool) -> AuthResult<Response> {
-    let Some(current) = session::lookup_on(db, req.headers(), false).await? else {
+async fn respond(db: &Connection, req: Request, one: bool, auth: &Auth) -> AuthResult<Response> {
+    let Some(current) = session::lookup_on(db, req.headers(), auth).await? else {
         return Ok(error(
             S::UNAUTHORIZED,
             "UNAUTHORIZED",

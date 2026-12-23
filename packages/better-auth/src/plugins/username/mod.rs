@@ -85,21 +85,18 @@ pub(super) async fn sign_in(
     let attempts = admit(&auth)?;
     auth.identity.challenge(input.turnstile).await?;
     let connection = auth.database.connect().map_err(unavailable)?;
-    let mut rows = connection
-        .query(
-            &crate::auth::managed::sql("SELECT a.password, u.id, u.name, u.email, u.emailVerified, u.role, u.username,u.twoFactorEnabled,coalesce(u.displayUsername,u.username),u.createdAt,u.updatedAt,u.image,u.banned,u.banReason,u.banExpires
-         FROM auth_user u JOIN account a ON a.userId = u.id
-         WHERE u.username = ?1 AND EXISTS(SELECT 1 FROM human_member WHERE userId=u.id) AND (u.banned=0 OR u.banExpires<=?2) AND a.providerId = 'credential' AND a.accountId = u.id",auth.managed),
-            libsql::params![username,super::now_millis()],
+    use crate::adapters::Operation;
+    let record: Option<(Option<String>, User)> = auth
+        .adapter
+        .one(
+            &connection,
+            Operation::Login(auth.managed, &username, super::now_millis()),
+            |r| {
+                let u = read_user(r)?;
+                Ok((r.optional_text("password")?, u))
+            },
         )
         .await
-        .map_err(unavailable)?;
-    let record: Option<(Option<String>, User)> = rows
-        .next()
-        .await
-        .map_err(unavailable)?
-        .map(|row| -> libsql::Result<_> { Ok((row.get(0)?, read_user(&row, 1)?)) })
-        .transpose()
         .map_err(unavailable)?;
     let (hash, user) = match record {
         Some((hash, user)) => (hash, Some(user)),
@@ -116,5 +113,5 @@ pub(super) async fn sign_in(
     let user = user.filter(|_| verified).ok_or_else(denied)?;
     super::identity::factor(&auth, &connection, &user, input.code).await?;
     attempts.1 = 0;
-    create_session(&connection, &headers, user, auth.managed).await
+    create_session(&connection, &headers, user, &auth).await
 }
