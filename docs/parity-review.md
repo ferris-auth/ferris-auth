@@ -17,6 +17,14 @@ test does not imply complete plugin parity.
   team rosters, user teams, slug availability, team removal and scoped
   membership removal by ID or email. Removal clears sessions in that tenant.
 
+* TOTP enrollment, server-only code generation, password-checked URI retrieval
+  and recovery rotation. Signed-in TOTP and single-use backup verification
+  return the user and never a raw bearer. Storage keeps sealed secrets and
+  five hashed recovery codes. Rotation preserves attempt accounting.
+* Passkey metadata listing, rename and deletion. API key listing, scoped
+  reads, rename, terminal disable and server-only expired key cleanup.
+* Last login cookie name, lifetime and synchronous method resolution.
+
 These additions are standalone routes. Host-managed routing remains separate.
 The strict profile requires an active membership, a human account, session
 eligibility and proof of any required second factor. Self-demotion and
@@ -31,12 +39,12 @@ virtual-to-human changes are refused. Limit callbacks to the trusted origin.
    member updates, team selection, role limits, full and filtered projections.
    The current profile caps the default members page at 100 and pages in
    memory. Active teams are not enabled in the standalone session view.
-4. Two-factor challenge and trusted device lifecycle, TOTP enrollment and
-   recovery management, optional OTP transport. Keep replay protection.
-5. Passkey metadata operations and upstream ceremony contracts, including
+4. Two-factor challenge and trusted device lifecycle, secure disable,
+   configurable recovery policy and optional OTP transport. Keep replay protection.
+5. Upstream passkey ceremony contracts, including
    discoverable credentials with verified origins and user verification.
-6. Key metadata, expiry, permissions, quota and refill behavior.
-7. Last login resolver, cookie configuration and optional persistence.
+6. Key configuration, metadata, expiry, permissions, quota and refill behavior.
+7. Last login persistence and asynchronous resolution.
 8. JWT lifecycle, algorithm and claim options. OAuth provider and MCP need
    client and resource management, discovery, introspection, additional
    grant types and consent lifecycle checks. Keep resource authorization

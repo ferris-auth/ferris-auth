@@ -29,3 +29,7 @@ pub use last_login_method::{last_login_method, last_login_method_with, LastLogin
 #[path = "plugins/jwt/mod.rs"]
 pub(crate) mod jwt;
 pub use jwt::jwt;
+
+#[path = "plugins/two-factor/generate.rs"]
+mod generate;
+pub use generate::generate_totp;

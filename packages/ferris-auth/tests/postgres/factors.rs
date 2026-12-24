@@ -40,7 +40,26 @@ pub(super) async fn check(app: &Router, c: &str) -> String {
     let login = |code: &str| json!({"username":"fixture","password":PASSWORD,"code":code});
     send(app, "", path, login(""), 401).await;
     send(app, "", path, login(&code), 401).await;
-    let recovery = enroll["backupCodes"][0].as_str().unwrap();
+    let (_, _) = send(
+        app,
+        c,
+        "two-factor/get-totp-uri",
+        json!({"password":PASSWORD}),
+        200,
+    )
+    .await;
+    let (updated, _) = send(
+        app,
+        c,
+        "two-factor/generate-backup-codes",
+        json!({"password":PASSWORD}),
+        200,
+    )
+    .await;
+    assert_eq!(updated["status"], true);
+    let old = enroll["backupCodes"][0].as_str().unwrap();
+    send(app, "", path, login(old), 401).await;
+    let recovery = updated["backupCodes"][0].as_str().unwrap();
     let (_, recovered) = send(app, "", path, login(recovery), 200).await;
     send(app, "", path, login(recovery), 401).await;
     recovered

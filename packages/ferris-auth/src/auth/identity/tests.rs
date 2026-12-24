@@ -16,6 +16,7 @@ mod native;
 mod username;
 mod directory;
 mod factors;
+mod recovery;
 mod passkeys;
 mod passkey_manage;
 

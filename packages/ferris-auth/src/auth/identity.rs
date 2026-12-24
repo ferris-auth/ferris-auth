@@ -76,7 +76,10 @@ async fn recheck(auth: &Auth, h: &HeaderMap, password: String) -> AuthResult<Ses
 pub(super) fn routes(auth: &Auth) -> Router<Arc<Auth>> {
     let mut router = Router::new().route("/identity/config", get(settings::config));
     if auth.plugins.has("two-factor") {
-        router = router.merge(factors::routes())
+        router = router.merge(factors::routes());
+        if !auth.managed {
+            router = router.merge(factors::standalone());
+        }
     }
     if auth.plugins.has("passkey") {
         router = router.merge(passkeys::routes());

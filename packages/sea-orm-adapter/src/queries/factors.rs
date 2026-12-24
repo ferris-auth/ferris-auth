@@ -81,6 +81,13 @@ pub fn build(db: DbBackend, op: Op<'_>) -> Statement {
                 .value(PendingUntil, None::<i64>)
                 .and_where(owner(u)),
         ),
+        Rotate(c, u) => db.build(
+            Query::update()
+                .table(TwoFactor)
+                .value(BackupCodes, c)
+                .and_where(owner(u))
+                .and_where(Expr::col(Verified).eq(true)),
+        ),
         Verify(c, u) => db.build(
             Query::update()
                 .table(TwoFactor)
