@@ -9,7 +9,7 @@ pub(super) async fn begin(a: &Auth) -> AuthResult<Transaction> {
         .map_err(unavailable)
 }
 
-// Existing setup, seed and rotation endpoints return 401 on a wrong password.
+// Keep the legacy /setup contract independent of the standalone API.
 pub(super) async fn setup(
     a: &Auth,
     h: &HeaderMap,

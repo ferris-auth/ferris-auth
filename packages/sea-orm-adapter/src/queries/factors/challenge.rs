@@ -26,6 +26,7 @@ pub(super) fn build(db: DbBackend, op: Challenge<'_>) -> Statement {
             Query::delete().from_table(Verification).and_where(
                 Expr::col(Identifier).eq(k).or(Expr::col(Identifier)
                     .like("2fa-otp-%")
+                    .or(Expr::col(Identifier).like("2fa-flow-%"))
                     .and(Expr::col(ExpiresAt).lte(t))),
             ),
         ),
@@ -62,6 +63,13 @@ pub(super) fn build(db: DbBackend, op: Challenge<'_>) -> Statement {
                 .and_where(Expr::col(Identifier).eq(k))
                 .and_where(Expr::col(ExpiresAt).gt(t))
                 .and_where(Expr::col(Payload).eq("pending")),
+        ),
+        Find(id) => db.build(
+            Query::select()
+                .columns([Identifier, Payload, ExpiresAt])
+                .from(Verification)
+                .and_where(Expr::col(Id).eq(id))
+                .and_where(Expr::col(Identifier).like("2fa-flow-%")),
         ),
         Take(k) => db.build(
             Query::delete()
