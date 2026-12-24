@@ -37,22 +37,8 @@ async fn revoked_team_hint_cannot_supply_authority() {
         )
         .await
         .unwrap();
-    let team = post(
-        &app,
-        &owner,
-        "/organization/create-team",
-        json!({"name":"Advisory"}),
-    )
-    .await;
-    assert_eq!(team.status(), 200);
-    let team = body(team).await["id"].clone();
-    let seat = json!({"teamId":team,"userId":user});
-    assert_eq!(
-        post(&app, &owner, "/organization/add-team-member", seat.clone())
-            .await
-            .status(),
-        200
-    );
+    let (team, seat) =
+        denials::prepare_seats(&app, &owner, &owner_state["user"]["id"], &user).await;
     let login = post(
         &app,
         "",
@@ -69,7 +55,7 @@ async fn revoked_team_hint_cannot_supply_authority() {
         .unwrap();
     let target = json!({"teamId":team});
     assert_eq!(post(&app, jar, SET, target.clone()).await.status(), 200);
-    assert_eq!(get(&app, jar, LIST).await.as_array().unwrap().len(), 1);
+    assert_eq!(get(&app, jar, LIST).await.as_array().unwrap().len(), 2);
     let removed = post(
         &app,
         &owner,
@@ -105,7 +91,7 @@ async fn revoked_team_hint_cannot_supply_authority() {
             .status(),
         200
     );
-    assert_eq!(get(&app, jar, LIST).await.as_array().unwrap().len(), 1);
+    assert_eq!(get(&app, jar, LIST).await.as_array().unwrap().len(), 2);
     assert!(effective(&db, sid).await.is_none());
     assert_eq!(
         post(&app, jar, SET, json!({"teamId":null})).await.status(),
@@ -117,6 +103,9 @@ async fn revoked_team_hint_cannot_supply_authority() {
             .await
             .is_null()
     );
+    let none = request(&app, Method::GET, LIST, jar, None).await;
+    assert_eq!(none.status(), 400);
+    assert_eq!(body(none).await["code"], "YOU_DO_NOT_HAVE_AN_ACTIVE_TEAM");
 }
 
 async fn effective(db: &Connection, session: &str) -> Option<String> {

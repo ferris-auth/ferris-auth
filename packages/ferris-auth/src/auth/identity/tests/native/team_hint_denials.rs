@@ -21,3 +21,30 @@ pub(super) async fn assert_scope_denied(app: &Router, jar: &str, team: &Value, t
         );
     }
 }
+
+pub(super) async fn prepare_seats(
+    app: &Router,
+    owner: &str,
+    owner_id: &Value,
+    member: &Value,
+) -> (Value, Value) {
+    let created = post(
+        app,
+        owner,
+        "/organization/create-team",
+        json!({"name":"Advisory"}),
+    )
+    .await;
+    assert_eq!(created.status(), 200);
+    let team = body(created).await["id"].clone();
+    let seat = json!({"teamId":team,"userId":member});
+    for input in [json!({"teamId":team,"userId":owner_id}), seat.clone()] {
+        assert_eq!(
+            post(app, owner, "/organization/add-team-member", input)
+                .await
+                .status(),
+            200
+        );
+    }
+    (team, seat)
+}
