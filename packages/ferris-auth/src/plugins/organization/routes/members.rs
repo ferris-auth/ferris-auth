@@ -37,7 +37,7 @@ pub(super) async fn select(
     if input(b, "organizationId")? != a.org {
         return Err(err(403, "FORBIDDEN"));
     }
-    let all = org::start(adapter, db, "", &a.user, "/organization/list", b).await?;
+    let all = org::list(adapter, db, &a.user).await?;
     all.as_array()
         .and_then(|list| list.iter().find(|v| v["id"] == a.org))
         .cloned()

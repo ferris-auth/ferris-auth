@@ -10,9 +10,9 @@ pub(super) async fn change(
     if path == "/organization/update-team" {
         let name = input(&b["data"], "name")?;
         let t = now();
-        adapter
+        if adapter
             .execute(db, Operation::Org(Op::Rename(name, t, team, o)))
-            .await?;
+            .await? != 1 { return Err(err(500,"DATABASE_ERROR")); }
         let created = adapter
             .query(db, Operation::Org(Op::Created(team)))
             .await?

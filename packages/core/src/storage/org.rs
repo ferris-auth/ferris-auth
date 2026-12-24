@@ -1,4 +1,6 @@
+pub mod lifecycle;
 pub enum Op<'a> {
+    Lifecycle(lifecycle::Change<'a>),
     SwitchOrg {
         session: &'a str,
         user: &'a str,

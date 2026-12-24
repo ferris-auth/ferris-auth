@@ -23,6 +23,13 @@ pub(super) fn message(code: &str) -> &str {
         "YOU_ARE_NOT_ALLOWED_TO_LIST_INVITATIONS" => "You are not allowed to list invitations for this organization",
         "YOU_CANNOT_LEAVE_THE_ORGANIZATION_AS_THE_ONLY_OWNER" => "You cannot leave the organization as the only owner",
         "YOU_CANNOT_LEAVE_THE_ORGANIZATION_WITHOUT_AN_OWNER" => "You cannot leave the organization without an owner",
+        "ORGANIZATION_ALREADY_EXISTS"=>"Organization already exists",
+        "YOU_ARE_NOT_ALLOWED_TO_UPDATE_THIS_ORGANIZATION"=>"You are not allowed to update this organization",
+        "YOU_ARE_NOT_ALLOWED_TO_DELETE_THIS_ORGANIZATION"=>"You are not allowed to delete this organization",
+        "YOU_HAVE_REACHED_THE_MAXIMUM_NUMBER_OF_ORGANIZATIONS"=>"You have reached the maximum number of organizations",
+        "ORGANIZATION_DELETION_DISABLED"=>"Organization deletion is disabled",
+        "USER_IS_ALREADY_A_MEMBER_OF_THIS_ORGANIZATION"=>"User is already a member of this organization",
+        "ORGANIZATION_MEMBERSHIP_LIMIT_REACHED"=>"Organization membership limit reached",
         _ => code,
     }
 }

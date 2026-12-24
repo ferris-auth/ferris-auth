@@ -1,9 +1,9 @@
 use super::*;
 pub(super) async fn create(adapter: Adapter, db: &Connection, o: &str, name: &str) -> Result<Value> {
     let (team, t) = (id(), now());
-    adapter
+    if adapter
         .execute(db, Operation::Org(Op::NewTeam(&team, o, name, t)))
-        .await?;
+        .await? != 1 { return Err(err(500,"DATABASE_ERROR")); }
     Ok(json!({"id":team,"organizationId":o,"name":name,"createdAt":date(t)?,"updatedAt":date(t)?}))
 }
 pub(super) async fn add(adapter: Adapter, db: &Connection, team: &str, user: &str) -> Result<Value> {

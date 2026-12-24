@@ -8,49 +8,8 @@ use axum::{
 };
 use serde_json::{Value, json};
 
-pub(super) fn routes(p: &auth_core::Registry) -> Router<Arc<Auth>> {
-    let mut api = Router::new();
-    for path in [
-        "/organization/list",
-        "/organization/get-organization",
-        "/organization/get-full-organization",
-        "/organization/list-invitations",
-        "/organization/get-active-member",
-        "/organization/get-active-member-role",
-        "/organization/list-members",
-        "/organization/list-team-members",
-        "/organization/list-user-teams",
-        "/organization/list-teams",
-        "/api-key/list",
-        "/api-key/get",
-    ] {
-        if enabled(p, path) {
-            api = api.route(path, get(dispatch));
-        }
-    }
-    for path in [
-        "/organization/create",
-        "/organization/set-active",
-        "/organization/leave",
-        "/organization/update-member-role",
-        "/organization/has-permission",
-        "/organization/check-slug",
-        "/organization/remove-team",
-        "/organization/create-team",
-        "/organization/update-team",
-        "/organization/add-team-member",
-        "/organization/remove-team-member",
-        "/organization/remove-member",
-        "/api-key/create",
-        "/api-key/update",
-        "/api-key/delete",
-    ] {
-        if enabled(p, path) {
-            api = api.route(path, post(dispatch));
-        }
-    }
-    api
-}
+mod registration;
+pub(super) use registration::routes;
 async fn dispatch(State(auth): State<Arc<Auth>>, req: Request) -> AuthResult<Response> {
     let session = session::session_for_headers(&auth, req.headers())
         .await?
@@ -83,7 +42,7 @@ async fn dispatch(State(auth): State<Arc<Auth>>, req: Request) -> AuthResult<Res
             &session.id,
             &path,
             input,
-            auth.plugins.teams(),
+            auth.plugins.organization_options().unwrap_or_default(),
         )
         .await
         {
@@ -102,7 +61,7 @@ async fn execute(
     session: &str,
     path: &str,
     body: Value,
-    teams: bool,
+    options: crate::plugins::OrganizationOptions,
 ) -> Result<Value, ApiError> {
     if path.starts_with("/api-key/") {
         return auth_api_key::call_with(adapter.key_compiler(), db, session, path, body)
@@ -112,18 +71,9 @@ async fn execute(
                 status: e.status,
             });
     }
-    Organization { teams }
+    Organization::configured(options)
         .call_with(adapter, db, session, path, body)
         .await
 }
 use crate::plugins::organization::{ApiError, Organization};
 use crate::storage::Connection;
-fn enabled(p: &auth_core::Registry, path: &str) -> bool {
-    if path.starts_with("/api-key/") {
-        p.has("api-key")
-    } else if path.contains("team") {
-        p.teams()
-    } else {
-        p.has("organization")
-    }
-}

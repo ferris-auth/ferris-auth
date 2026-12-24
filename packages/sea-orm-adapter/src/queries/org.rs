@@ -7,12 +7,14 @@ pub(super) mod columns;
 use columns::Col::*;
 mod manage;
 mod select;
+mod lifecycle;
 mod invitations;
 pub(super) mod read;
 mod writes;
 
 pub fn build(db: DbBackend, op: Op<'_>) -> Statement {
     match op {
+        Op::Lifecycle(task) => lifecycle::build(db, task),
         Op::Invitations(o, teams) => invitations::list(db, o, teams),
         Op::SetRole(i, o, r) => writes::role(db, i, o, r),
         Op::Actor(id, t) => read::actor(db, id, t),

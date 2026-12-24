@@ -1,6 +1,8 @@
 use super::*;
 #[path = "directory.rs"]
 mod directory;
+#[path="lifecycle.rs"]
+pub(super) mod lifecycle;
 use ferris_auth::adapters::Adapter;
 pub(super) async fn check(app: &Router, c: &str, db: &Postgres, org: &str) {
     send(app, c, "admin/list-users", Value::Null, 200).await;
@@ -10,6 +12,7 @@ pub(super) async fn check(app: &Router, c: &str, db: &Postgres, org: &str) {
     assert_eq!(team["name"], "Group");
     super::revoke::membership(app, c, db, &team).await;
     directory::check(app, c).await;
+    lifecycle::check(app,c,org).await;
     let wrong = uuid::Uuid::now_v7().to_string();
     let input = json!({"organizationId":wrong,"name":"Other"});
     send(app, c, "organization/create-team", input, 403).await;

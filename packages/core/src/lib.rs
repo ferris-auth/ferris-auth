@@ -17,6 +17,7 @@ pub enum Plugin {
     Username,
     Admin,
     Organization { teams: bool },
+    OrganizationWith(organization::OrganizationOptions),
     TwoFactor,
     TwoFactorWithIssuer(String),
     Passkey,
@@ -32,7 +33,7 @@ impl Plugin {
         match self {
             Self::Username => "username",
             Self::Admin => "admin",
-            Self::Organization { .. } => "organization",
+            Self::Organization { .. } | Self::OrganizationWith(_) => "organization",
             Self::TwoFactor | Self::TwoFactorWithIssuer(_) => "two-factor",
             Self::Passkey => "passkey",
             Self::ApiKey(_) => "api-key",
@@ -99,11 +100,6 @@ impl Registry {
             .iter()
             .any(|p| matches!(p, Plugin::OAuthProvider { mcp: true }))
     }
-    pub fn teams(&self) -> bool {
-        self.0
-            .iter()
-            .any(|p| matches!(p, Plugin::Organization { teams: true }))
-    }
     pub fn key(&self, id: &str) -> bool {
         self.0
             .iter()
@@ -115,3 +111,4 @@ pub mod storage;
 #[cfg(feature = "postgres")]
 pub mod transport;
 pub mod last_login;
+pub mod organization;

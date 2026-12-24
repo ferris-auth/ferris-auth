@@ -15,7 +15,7 @@ pub(super) async fn switch(
     if id.is_none() && slug.is_none() {
         return Err(err(400, "ORGANIZATION_NOT_FOUND"));
     }
-    let orgs = org::start(adapter, db, session, user, "/organization/list", body).await?;
+    let orgs = org::list(adapter, db, user).await?;
     let Some(target) = orgs.as_array().and_then(|list| {
         list.iter()
             .find(|v| id.is_none_or(|key| v["id"] == *key) && slug.is_none_or(|key| v["slug"] == *key))

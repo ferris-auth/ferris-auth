@@ -33,3 +33,7 @@ pub use jwt::jwt;
 #[path = "plugins/two-factor/generate.rs"]
 mod generate;
 pub use generate::generate_totp;
+pub use auth_core::organization::OrganizationOptions;
+pub fn organization_with(options: OrganizationOptions) -> Plugin {
+    Plugin::OrganizationWith(options)
+}

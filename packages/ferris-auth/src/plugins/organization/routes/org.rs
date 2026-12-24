@@ -1,16 +1,6 @@
 use super::*;
 
-pub(super) async fn start(
-    adapter: Adapter,
-    db: &Connection,
-    _session: &str,
-    user: &str,
-    path: &str,
-    _b: &Value,
-) -> Result<Value> {
-    if path == "/organization/create" {
-        return Err(err(403, "YOU_ARE_NOT_ALLOWED_TO_CREATE_A_NEW_ORGANIZATION"));
-    }
+pub(super) async fn list(adapter:Adapter,db:&Connection,user:&str)->Result<Value>{
     let mut rows = adapter.query(db, Operation::Org(Op::Organizations(user))).await?;
     let mut out = vec![];
     while let Some(r) = rows.next().await? {

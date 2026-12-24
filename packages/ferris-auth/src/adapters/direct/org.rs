@@ -6,8 +6,10 @@ macro_rules! bind {
         Ok(($sql.into(),params![$($arg),+].into_iter().collect::<Result<Vec<_>>>()?))
     }
 }
+mod lifecycle;
 pub(crate) fn build(op: Op<'_>) -> Result<(String, Vec<Value>)> {
     match op {
+        Lifecycle(task) => lifecycle::build(task),
         Invitations(org, teams) => {
             let team = if teams { ",teamId" } else { "" };
             bind!(format!("SELECT id,email,role,status,inviterId,createdAt,expiresAt{team} FROM invitation WHERE organizationId=? ORDER BY id"), org)

@@ -80,69 +80,15 @@ impl Actor {
         }
     }
 }
-impl Organization {
-    pub async fn call(
-        self,
-        db: &impl Source,
-        session_id: &str,
-        path: &str,
-        body: Value,
-    ) -> Result<Value> {
-        self.call_with(Adapter::default(), db, session_id, path, body)
-            .await
-    }
-    pub async fn call_with(
-        self,
-        adapter: Adapter,
-        db: &impl Source,
-        session_id: &str,
-        path: &str,
-        body: Value,
-    ) -> Result<Value> {
-        let tx = db
-            .auth_connection()
-            .transaction_with_behavior(TransactionBehavior::Immediate)
-            .await?;
-        let result = self.dispatch(adapter, &tx, session_id, path, &body).await;
-        if result.is_ok() {
-            tx.commit().await?;
-        } else {
-            tx.rollback().await?;
-        }
-        result
-    }
-    pub async fn provision(
-        self,
-        db: &impl Source,
-        owner: &str,
-        name: &str,
-        slug: &str,
-    ) -> Result<Value> {
-        self.provision_with(Adapter::default(), db, owner, name, slug)
-            .await
-    }
-    pub async fn provision_with(
-        self,
-        adapter: Adapter,
-        db: &impl Source,
-        owner: &str,
-        name: &str,
-        slug: &str,
-    ) -> Result<Value> {
-        provision::provision(
-            adapter,
-            &db.auth_connection(),
-            owner,
-            name,
-            slug,
-            self.teams,
-        )
-        .await
-    }
-}
-
+mod service;
+mod lifecycle;
+use auth_core::storage::org::lifecycle::Change;
+use super::OrganizationOptions;
+#[derive(Clone, Copy)]
+pub struct Configured(OrganizationOptions);
 pub(super) fn date(t: i64) -> Result<String> {
     chrono::DateTime::from_timestamp_millis(t)
         .map(|d| d.to_rfc3339_opts(chrono::SecondsFormat::Millis, true))
         .ok_or(err(500, "INVALID_DATE"))
 }
+mod lookups;
