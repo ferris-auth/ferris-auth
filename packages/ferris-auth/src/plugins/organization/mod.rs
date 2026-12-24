@@ -90,6 +90,7 @@ impl Actor {
 mod service;
 mod full_details;
 mod lifecycle;
+pub(crate) use lifecycle::PreparedDeletion;
 use auth_core::storage::org::lifecycle::Change;
 use super::OrganizationOptions;
 #[derive(Clone, Copy)]
