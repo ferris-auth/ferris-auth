@@ -1,21 +1,24 @@
-name: Rust coverage and SonarQube Cloud
+name: Measure parity review coverage
 "on":
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
   workflow_dispatch:
+    inputs:
+      review_sha:
+        description: Verified test/remaining-parity-review commit
+        type: string
+        required: true
+      base_sha:
+        description: Verified main commit used as comparison base
+        type: string
+        required: true
 
 permissions:
   contents: read
 
-concurrency:
-  group: sonar-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   coverage:
-    if: github.repository_id == '1510247397'
+    if: >-
+      github.repository_id == '1510247397' &&
+      github.ref == 'refs/heads/ci/parity-coverage-measure'
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     env:
@@ -27,14 +30,32 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
+      - name: Resolve the checked revision
+        id: source
+        env:
+          REVIEW_SHA: ${{ inputs.review_sha }}
+          BASE_SHA: ${{ inputs.base_sha }}
+        run: bash .github/coverage/review-revision.sh
+      - name: Check out the pinned review
+        env:
+          REVIEW_SHA: ${{ inputs.review_sha }}
+          BASE_SHA: ${{ inputs.base_sha }}
+        run: |
+          git merge-base --is-ancestor "$REVIEW_SHA" origin/test/remaining-parity-review
+          git merge-base --is-ancestor "$BASE_SHA" origin/main
+          cp .github/coverage/diff-lines.py "$RUNNER_TEMP/"
+          git checkout --detach "$REVIEW_SHA"
       - run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --component llvm-tools-preview
       - uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
         with:
           tool: cargo-llvm-cov@0.9.2
       - name: Merge coverage from all three feature profiles
+        env:
+          EXPECTED_SHA: ${{ steps.source.outputs.sha }}
         run: |
-          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
           cargo fetch --locked
           cargo llvm-cov clean --workspace
           cargo llvm-cov --frozen --workspace --all-targets --no-report --remap-path-prefix
@@ -50,32 +71,16 @@ jobs:
           path: ${{ runner.temp }}/lcov.info
           if-no-files-found: error
           retention-days: 14
-
-  sonar:
-    needs: coverage
-    if: >-
-      github.repository_id == '1510247397' && github.ref == 'refs/heads/main' &&
-      github.ref_protected && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
-      vars.SONAR_ORGANIZATION != '' && vars.SONAR_PROJECT_KEY != ''
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
-        with:
-          name: rust-lcov
-          path: coverage-report
-      - name: Analyze the trusted main revision
-        uses: SonarSource/sonarqube-scan-action@a31c9398be7ace6bbfaf30c0bd5d415f843d45e9 # v7.0.0
+      - name: Report changed Rust line coverage
         env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          REVIEW_SHA: ${{ inputs.review_sha }}
+          BASE_SHA: ${{ inputs.base_sha }}
+        run: |
+          python3 "$RUNNER_TEMP/diff-lines.py" "$BASE_SHA" "$REVIEW_SHA" "$RUNNER_TEMP/lcov.info" "$RUNNER_TEMP/review-lines.json"
+          jq '{base, head, merge_base, covered, instrumented, changed_without_records, line_percent}' "$RUNNER_TEMP/review-lines.json" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          args: >-
-            "-Dsonar.organization=${{ vars.SONAR_ORGANIZATION }}"
-            "-Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY }}"
-            "-Dsonar.rust.lcov.reportPaths=coverage-report/lcov.info"
-            -Dsonar.coverage.exclusions=**/tests/**,**/examples/**
-            -Dsonar.qualitygate.wait=false
+          name: review-changed-rust-lines
+          path: ${{ runner.temp }}/review-lines.json
+          if-no-files-found: error
+          retention-days: 14
