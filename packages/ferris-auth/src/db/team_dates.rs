@@ -14,6 +14,7 @@ pub(crate) struct StandaloneSchema {
     pub dates: TeamDates,
     pub manual_key_disable: bool,
     pub unselected: bool,
+    pub advisory_team: bool,
 }
 
 pub(super) struct SchemaVersions {
@@ -21,6 +22,7 @@ pub(super) struct SchemaVersions {
     legacy: String,
     previous: Option<String>,
     unselected: Option<String>,
+    advisory_team: Option<String>,
 }
 
 pub(super) fn unknown() -> io::Error {
@@ -34,6 +36,7 @@ impl SchemaVersions {
             legacy: schema_marker(legacy),
             previous: None,
             unselected: None,
+            advisory_team: None,
         }
     }
 
@@ -58,12 +61,21 @@ impl SchemaVersions {
         self.unselected = Some(std::mem::replace(&mut self.fresh, marker));
     }
 
+    pub fn append_advisory_team(&mut self, batches: &mut Vec<String>, ddl: String) {
+        batches.push(ddl);
+        let marker = schema_marker(batches);
+        self.advisory_team = Some(std::mem::replace(&mut self.fresh, marker));
+    }
+
     pub fn capability(&self, marker: &str) -> io::Result<StandaloneSchema> {
+        let fresh = marker == self.fresh;
+        let nullable = self.advisory_team.as_deref() == Some(marker);
         Ok(StandaloneSchema {
             dates: self.dates(marker)?,
             manual_key_disable: self.previous.is_some()
-                && (marker == self.fresh || self.unselected.as_deref() == Some(marker)),
-            unselected: self.unselected.is_some() && marker == self.fresh,
+                && (fresh || nullable || self.unselected.as_deref() == Some(marker)),
+            unselected: self.unselected.is_some() && (fresh || nullable),
+            advisory_team: self.advisory_team.is_some() && fresh,
         })
     }
 
@@ -73,6 +85,7 @@ impl SchemaVersions {
         } else if marker == self.fresh
             || self.previous.as_deref() == Some(marker)
             || self.unselected.as_deref() == Some(marker)
+            || self.advisory_team.as_deref() == Some(marker)
         {
             Ok(TeamDates::Nullable)
         } else {

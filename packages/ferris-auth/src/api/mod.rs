@@ -1,5 +1,7 @@
 use super::*;
 mod messages;
+mod response;
+use response::{api_error, organization_advisory_route};
 pub(crate) use messages::message as error_message;
 use crate::adapters::Adapter;
 use crate::auth::schema::StandaloneSchema;
@@ -53,7 +55,7 @@ async fn dispatch(State(auth): State<Arc<Auth>>, req: Request) -> AuthResult<Res
             input,
             organization,
             auth.managed.is_none(),
-            schema.manual_key_disable,
+            schema,
         )
         .await
         {
@@ -61,12 +63,6 @@ async fn dispatch(State(auth): State<Arc<Auth>>, req: Request) -> AuthResult<Res
             Err(e) => api_error(e),
         },
     )
-}
-fn api_error(e: ApiError) -> Response {
-    (
-        StatusCode::from_u16(e.status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR),
-        Json(json!({"code":e.code,"message":e.message()})),
-    ).into_response()
 }
 async fn execute(
     adapter: Adapter,
@@ -76,10 +72,10 @@ async fn execute(
     mut body: Value,
     organization: Configured,
     standalone: bool,
-    manual_keys: bool,
+    schema: StandaloneSchema,
 ) -> Result<Value, ApiError> {
     if path.starts_with("/api-key/") {
-        let call = if standalone && manual_keys {
+        let call = if standalone && schema.manual_key_disable {
             auth_api_key::call_standalone_with(adapter.key_compiler(), db, session, path, body).await
         } else {
             auth_api_key::call_with(adapter.key_compiler(), db, session, path, body).await
@@ -102,6 +98,9 @@ async fn execute(
         && fields.get("teamId").and_then(Value::as_str) == Some("")
     {
         fields.remove("teamId");
+    }
+    if standalone && schema.advisory_team && organization_advisory_route(path) {
+        return organization.advisory_team_with(adapter, db, session, path, body).await;
     }
     organization.call_with(adapter, db, session, path, body).await
 }

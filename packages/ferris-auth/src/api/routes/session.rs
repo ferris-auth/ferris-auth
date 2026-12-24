@@ -23,7 +23,7 @@ pub(super) async fn get_session(
     }
     let found = session_for_headers(&auth, &headers).await?;
     if found.is_none() && session_digest(&headers).is_some() {
-        if auth.managed.is_none() && capability.is_some_and(|c| c.unselected) {
+        if auth.managed.is_none() && capability.as_ref().is_some_and(|c| c.unselected) {
             let db = auth.database.connect().map_err(unavailable)?;
             let unselected = super::users::unselected::read(auth.adapter, &db, &auth.plugins, &headers)
                 .await
@@ -37,7 +37,7 @@ pub(super) async fn get_session(
     if let Some(policy) = auth.managed {
         return Ok(Json(found.map(|f| super::managed::body(policy.project_session, &f.user, &f.session))).into_response());
     }
-    Ok(Json(found).into_response())
+    super::users::advisory_team::project(&auth, found, capability.is_some_and(|c| c.advisory_team)).await
 }
 
 pub(super) async fn session_for_headers(

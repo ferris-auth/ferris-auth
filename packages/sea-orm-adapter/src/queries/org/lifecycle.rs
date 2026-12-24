@@ -1,5 +1,6 @@
 use super::*;
 use auth_core::storage::org::lifecycle::Change::{self, *};
+use sea_orm::JoinType;
 
 pub(super) fn build(db: DbBackend, change: Change<'_>) -> Statement {
     match change {
@@ -12,6 +13,28 @@ pub(super) fn build(db: DbBackend, change: Change<'_>) -> Statement {
                 .and_where(Expr::col(ActiveOrganizationId).eq(o))
                 .and_where(Expr::col(ExpiresAt).gt(t))
                 .and_where(Expr::col(AllowedFrom).lte(t)),
+        ),
+        TeamHint(s, u, o, t) => db.build(
+            Query::select()
+                .column(("session_team_hint", "teamId"))
+                .from("session_team_hint")
+                .join(
+                    JoinType::InnerJoin,
+                    EligibleSession,
+                    Expr::col(("session_team_hint", "sessionId")).equals((EligibleSession, Id)),
+                )
+                .and_where(Expr::col((EligibleSession, Id)).eq(s))
+                .and_where(Expr::col((EligibleSession, UserId)).eq(u))
+                .and_where(Expr::col((EligibleSession, ActiveOrganizationId)).eq(o))
+                .and_where(Expr::col(("session_team_hint", OrganizationId)).eq(o))
+                .and_where(Expr::col((EligibleSession, ActiveTeamId)).is_null())
+                .and_where(Expr::col((EligibleSession, ExpiresAt)).gt(t))
+                .and_where(Expr::col((EligibleSession, AllowedFrom)).lte(t)),
+        ),
+        ClearTeamHint(s) => db.build(
+            Query::delete()
+                .from_table("session_team_hint")
+                .and_where(Expr::col("sessionId").eq(s)),
         ),
         Choose(s, u, o, team, t) => db.build(
             Query::update()

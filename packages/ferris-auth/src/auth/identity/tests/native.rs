@@ -74,3 +74,6 @@ mod key_provenance;
 
 #[path = "native/delete_selection.rs"]
 mod delete_selection;
+
+#[path = "native/team_hint.rs"]
+mod team_hint;
