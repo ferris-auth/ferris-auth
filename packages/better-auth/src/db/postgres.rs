@@ -9,7 +9,6 @@ use sea_orm::{
     ConnectionTrait, DatabaseConnection, DbBackend, DbErr, IsolationLevel, TransactionTrait,
     sea_query::{Expr, ExprTrait, Query},
 };
-use sha2::{Digest, Sha256};
 use std::io;
 
 pub(crate) async fn install(db: &DatabaseConnection, p: &Registry) -> io::Result<()> {
@@ -27,7 +26,7 @@ pub(crate) async fn install(db: &DatabaseConnection, p: &Registry) -> io::Result
 
 async fn check(tx: &sea_orm::DatabaseTransaction, p: &Registry) -> Result<(), DbErr> {
     let batches = plan::batches(p);
-    let marker = format!("{:x}", Sha256::digest(batches.join("\n")));
+    let marker = super::schema_marker(&batches);
     let pg = DbBackend::Postgres;
     let catalog = Query::select()
         .column("relname")

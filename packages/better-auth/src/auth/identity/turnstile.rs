@@ -68,9 +68,15 @@ async fn verify(secret: &str, token: &str) -> Option<Value> {
     roots
         .roots
         .extend(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
-    let config = ClientConfig::builder()
-        .with_root_certificates(roots)
-        .with_no_client_auth();
+    // Keep the existing ring backend local to this client even when a caller
+    // enables another rustls provider in the same process.
+    let config = ClientConfig::builder_with_provider(Arc::new(
+        tokio_rustls::rustls::crypto::ring::default_provider(),
+    ))
+    .with_safe_default_protocol_versions()
+    .ok()?
+    .with_root_certificates(roots)
+    .with_no_client_auth();
     let socket = tokio::net::TcpStream::connect((HOST, 443)).await.ok()?;
     let tls = TlsConnector::from(Arc::new(config))
         .connect(HOST.try_into().ok()?, socket)

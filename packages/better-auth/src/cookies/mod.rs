@@ -3,7 +3,6 @@ use axum::{
     response::{IntoResponse, Response},
 };
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
-use chacha20poly1305::aead::{OsRng, rand_core::RngCore};
 use sha2::{Digest, Sha256};
 
 pub(super) const COOKIE: &str = "__Host-better-auth.session_token";
@@ -43,6 +42,14 @@ pub(super) fn digest(token: &str) -> String {
 
 pub(super) fn random_token() -> String {
     let mut bytes = [0; 32];
-    OsRng.fill_bytes(&mut bytes);
+    getrandom::fill(&mut bytes).expect("session randomness unavailable");
     URL_SAFE_NO_PAD.encode(bytes)
+}
+
+#[test]
+fn stored_digest_format() {
+    assert_eq!(
+        digest("fixture"),
+        "8W0F7GspJI0sYa2x6SY_eOT3us4blVAUotF4cs_kBk0"
+    );
 }

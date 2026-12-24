@@ -1,7 +1,6 @@
 use std::io;
 
-use argon2::{Argon2, PasswordHash, PasswordHasher, PasswordVerifier, password_hash::SaltString};
-use chacha20poly1305::aead::OsRng;
+use argon2::{Argon2, PasswordHash, PasswordHasher, PasswordVerifier};
 
 pub(super) fn normalize_username(value: &str) -> Option<String> {
     let name = value.trim();
@@ -31,9 +30,8 @@ pub(super) fn valid_password(password: &str) -> bool {
 }
 
 pub(super) fn hash_password(password: &str) -> io::Result<String> {
-    let salt = SaltString::generate(&mut OsRng);
     Argon2::default()
-        .hash_password(password.as_bytes(), &salt)
+        .hash_password(password.as_bytes())
         .map(|hash| hash.to_string())
         .map_err(|_| io::Error::other("Password hashing failed"))
 }
@@ -50,4 +48,15 @@ pub(super) fn verify_password(password: &str, hash: Option<&str>) -> bool {
             false
         }
     }
+}
+
+#[test]
+fn stored_argon2id_v19_remains_valid() {
+    // Synthetic PHC fixture from argon2 0.5.3.
+    let old = "$argon2id$v=19$m=19456,t=2,p=1$CQkJCQkJCQkJCQkJCQkJCQ$kyBuTQUhMkjMyoCkQstTJbFS5oMeC2+MLNlw8IDF6d8";
+    assert!(verify_password("synthetic fixture", Some(old)));
+    assert!(!verify_password("other", Some(old)));
+    let new = hash_password("synthetic fixture").unwrap();
+    assert!(new.starts_with("$argon2id$v=19$m=19456,t=2,p=1$"));
+    assert!(verify_password("synthetic fixture", Some(&new)));
 }

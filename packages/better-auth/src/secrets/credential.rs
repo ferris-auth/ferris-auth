@@ -1,8 +1,8 @@
 use std::io;
 
 use chacha20poly1305::{
-    Key, XChaCha20Poly1305, XNonce,
-    aead::{Aead, KeyInit, OsRng, Payload, rand_core::RngCore},
+    XChaCha20Poly1305,
+    aead::{Aead, KeyInit, Payload},
 };
 use zeroize::Zeroizing;
 
@@ -26,15 +26,14 @@ impl Keyring {
         plaintext: &[u8],
     ) -> io::Result<EncryptedCredential> {
         let key = &self.keys[&self.active];
-        let cipher = XChaCha20Poly1305::new(Key::from_slice(&key[..]));
+        let cipher = XChaCha20Poly1305::new((&**key).into());
         let mut nonce = [0; 24];
-        OsRng
-            .try_fill_bytes(&mut nonce)
+        getrandom::fill(&mut nonce)
             .map_err(|_| io::Error::other("could not generate an encryption nonce"))?;
         let aad = associated_data(self.context, &self.active, kind, record_id)?;
         let ciphertext = cipher
             .encrypt(
-                XNonce::from_slice(&nonce),
+                (&nonce).into(),
                 Payload {
                     msg: plaintext,
                     aad: &aad,
@@ -62,11 +61,11 @@ impl Keyring {
             .keys
             .get(&credential.key_id)
             .ok_or_else(|| io::Error::other("credential encryption key is unavailable"))?;
-        let cipher = XChaCha20Poly1305::new(Key::from_slice(&key[..]));
+        let cipher = XChaCha20Poly1305::new((&**key).into());
         let aad = associated_data(self.context, &credential.key_id, kind, record_id)?;
         cipher
             .decrypt(
-                XNonce::from_slice(&credential.nonce),
+                (&credential.nonce).into(),
                 Payload {
                     msg: &credential.ciphertext,
                     aad: &aad,

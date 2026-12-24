@@ -41,8 +41,7 @@ fn failed(_: libsql::Error) -> io::Error {
     io::Error::other("Cannot initialize or verify authentication schema")
 }
 async fn check(db: &libsql::Connection, sql: &[String], adapter: Adapter) -> io::Result<()> {
-    use sha2::{Digest, Sha256};
-    let version = format!("{:x}", Sha256::digest(sql.join("\n")));
+    let version = schema_marker(sql);
     let empty = db
         .query(
             "SELECT 1 FROM sqlite_schema WHERE name NOT GLOB 'sqlite_*' LIMIT 1",
@@ -85,3 +84,23 @@ async fn check(db: &libsql::Connection, sql: &[String], adapter: Adapter) -> io:
 
 #[cfg(feature = "postgres")]
 pub(crate) mod postgres;
+
+// Keep the original lowercase hex marker, including leading zeroes.
+fn schema_marker(batches: &[String]) -> String {
+    use sha2::{Digest, Sha256};
+    use std::fmt::Write;
+
+    let mut marker = String::with_capacity(64);
+    for byte in Sha256::digest(batches.join("\n")) {
+        write!(marker, "{byte:02x}").expect("writing to a String");
+    }
+    marker
+}
+
+#[test]
+fn installed_schema_marker_is_stable() {
+    assert_eq!(
+        schema_marker(&["a".into(), "b".into()]),
+        "7e18f737311b2dc3b2f269dd78396b0351f14fb66efa879f768cb23181883c78"
+    );
+}

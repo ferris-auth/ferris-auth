@@ -122,3 +122,11 @@ pub use auth_core::KeyConfig;
 pub fn api_key(configs: Vec<KeyConfig>) -> auth_core::Plugin {
     auth_core::Plugin::ApiKey(configs)
 }
+
+#[test]
+fn stored_digest_format() {
+    assert_eq!(
+        hash("fixture"),
+        "8W0F7GspJI0sYa2x6SY_eOT3us4blVAUotF4cs_kBk0"
+    );
+}
