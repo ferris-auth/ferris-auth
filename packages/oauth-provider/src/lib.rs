@@ -53,6 +53,8 @@ pub struct Request {
     pub client_id: String,
     pub redirect_uri: String,
     pub response_type: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub prompt: Option<String>,
     pub scope: String,
     pub resource: String,
     pub state: String,
@@ -65,6 +67,7 @@ impl Request {
             && self.redirect_uri == c.redirect
             && self.resource == c.resource
             && self.response_type == "code"
+            && matches!(self.prompt.as_deref(), None | Some("consent"))
             && self.scope == c.scope
             && !self.state.is_empty()
             && self.state.len() <= 512

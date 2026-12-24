@@ -22,6 +22,23 @@ async fn require_exact_and_single_use() {
         let repeated = format!("{}&{word}=x", authorize());
         assert_eq!(send(&app, &repeated, &cookie, "", None).await.0, 400)
     }
+    for suffix in ["", "&prompt=consent"] {
+        let url = format!("{}{suffix}", authorize());
+        let r = send(&app, &url, &cookie, "", None).await;
+        r.check(200);
+        assert!(r.2.contains("name=\"approval\"") && !r.1.contains_key("location"));
+    }
+    for suffix in [
+        "prompt=none",
+        "prompt=",
+        "prompt=login",
+        "prompt=consent+none",
+        "prompt=consent&prompt=consent",
+        "unregistered=consent",
+    ] {
+        let url = format!("{}&{suffix}", authorize());
+        send(&app, &url, &cookie, "", None).await.check(400);
+    }
     let code = consent(&app, &cookie, true).await;
     let data = form(&code);
     for word in [
