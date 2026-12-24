@@ -1,4 +1,6 @@
 use super::*;
+#[path = "paging.rs"]
+mod paging;
 #[path = "key_policy.rs"]
 mod key_policy;
 #[path = "directory.rs"]
@@ -14,6 +16,7 @@ pub(super) async fn check(app: &Router, c: &str, db: &Postgres, org: &str) {
     assert_eq!(team["name"], "Group");
     super::revoke::membership(app, c, db, &team).await;
     directory::check(app, c).await;
+    paging::check(app, c).await;
     key_policy::check(app, c, db, org).await;
     lifecycle::check(app,c,org,db).await;
     let wrong = uuid::Uuid::now_v7().to_string();

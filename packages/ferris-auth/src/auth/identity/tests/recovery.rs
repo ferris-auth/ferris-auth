@@ -32,7 +32,7 @@ async fn password_gated_seed_and_single_use_recovery() {
         post(&app, &cookie, read, json!({"password":"wrong"}))
             .await
             .status(),
-        401
+        400
     );
     let shown = body(post(&app, &cookie, read, pass()).await).await;
     assert!(shown["totpURI"] == start["totpURI"]);
@@ -48,7 +48,7 @@ async fn password_gated_seed_and_single_use_recovery() {
     assert!(data.get("token").is_none());
     assert_eq!(post(&app, &cookie, verify, proof).await.status(), 401);
     let denied = post(&app, &cookie, rotate, json!({"password":"wrong"})).await;
-    assert_eq!(denied.status(), 401);
+    assert_eq!(denied.status(), 400);
     let new = body(post(&app, &cookie, rotate, pass()).await).await;
     assert_eq!(new["status"], true);
     let stored = db

@@ -32,14 +32,7 @@ pub(super) async fn route(db: Store<'_, impl Compiler>, a: &Actor, path: &str, b
             }
             Ok(json!({"success":true}))
         }
-        "/api-key/list" => {
-            let mut rows = db.query(Op::List(config, reference, &a.org, &a.user)).await?;
-            let mut keys = Vec::new();
-            while let Some(row) = rows.next().await? {
-                keys.push(output::load(db, &row.get::<String>(0)?).await?);
-            }
-            Ok(json!({"apiKeys":keys,"total":keys.len()}))
-        }
+        "/api-key/list" => crate::list::read(db, a, b, config, reference).await,
         _ => Err(err(404, "NOT_FOUND")),
     }
 }

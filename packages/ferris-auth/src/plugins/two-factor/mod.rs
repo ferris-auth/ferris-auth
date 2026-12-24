@@ -6,9 +6,12 @@ use axum::Extension;
 mod access;
 mod disable;
 mod enroll;
+mod flow;
+mod input;
 mod load;
 mod manage;
 mod otp;
+mod proof;
 mod recovery;
 mod verify;
 use super::super::cookie::{digest, random_token};
@@ -49,8 +52,7 @@ async fn setup(
 ) -> AuthResult<Json<Value>> {
     enroll::start(
         &auth,
-        &h,
-        input.password,
+        access::setup(&auth, &h, input.password).await?,
         auth.plugins.totp_issuer(),
         true,
         false,
@@ -65,7 +67,7 @@ async fn confirm(
 ) -> AuthResult<Code> {
     let s = current(&auth, &h).await?;
     let db = auth.database.connect().map_err(unavailable)?;
-    verify::consume(
+    if !verify::consume(
         &auth,
         &db,
         &s.user.id,
@@ -73,7 +75,11 @@ async fn confirm(
         Some(&s.session.id),
         Some(&h),
     )
-    .await?;
+    .await?
+    .accepted()
+    {
+        return Err(denied());
+    }
     Ok(Code::NO_CONTENT)
 }
 
@@ -83,8 +89,12 @@ pub(in crate::auth) async fn factor(
     user: &User,
     code: Option<String>,
 ) -> AuthResult<()> {
-    if user.two_factor_enabled {
-        verify::consume(auth, db, &user.id, &code.ok_or_else(denied)?, None, None).await?;
+    if user.two_factor_enabled
+        && !verify::consume(auth, db, &user.id, &code.ok_or_else(denied)?, None, None)
+            .await?
+            .accepted()
+    {
+        return Err(denied());
     }
     Ok(())
 }

@@ -62,6 +62,7 @@ pub(super) fn admit(auth: &Auth) -> AuthResult<tokio::sync::OwnedMutexGuard<(Ins
 pub(super) async fn sign_in(
     State(auth): State<Arc<Auth>>,
     headers: HeaderMap,
+    mfa: Option<axum::Extension<crate::plugins::TwoFactorOptions>>,
     Json(body): Json<serde_json::Value>,
 ) -> AuthResult<Response> {
     for key in ["username", "password"] {
@@ -108,9 +109,9 @@ pub(super) async fn sign_in(
     };
 
     // Keep the admission guard in the worker even if the request is canceled.
-    let (verified, mut attempts) = spawn_blocking(move || {
+    let (verified, mut attempts, hash) = spawn_blocking(move || {
         let verified = verify_password(&password, hash.as_deref());
-        (verified, attempts)
+        (verified, attempts, hash)
     })
     .await
     .map_err(unavailable)?;
@@ -120,6 +121,10 @@ pub(super) async fn sign_in(
         return Ok(e);
     }
     let user = user.filter(|_| verified).ok_or_else(denied)?;
+    if let Some(r) = auth.login_challenge(&headers, &user, hash, mfa, &opts).await? {
+        attempts.1 = 0;
+        return Ok(r);
+    }
     super::identity::factor(&auth, &connection, &user, input.code).await?;
     attempts.1 = 0;
     create_session(&connection, &headers, user, &auth, opts).await
