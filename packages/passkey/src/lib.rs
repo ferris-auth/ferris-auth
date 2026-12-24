@@ -16,3 +16,4 @@ pub fn relying_party(origin: &str) -> std::io::Result<Webauthn> {
 pub mod host;
 mod routes;
 pub use routes::routes;
+pub mod options;

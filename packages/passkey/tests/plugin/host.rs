@@ -56,4 +56,50 @@ impl Host for Fixture {
         assert!(self.data.lock().unwrap().advanced);
         Ok(StatusCode::OK.into_response())
     }
+
+    async fn enrollment(&self, db: &(), h: &HeaderMap) -> AuthResult<Principal> {
+        self.current(db, h).await
+    }
+    async fn admit_discovery(&self, h: &HeaderMap) -> AuthResult<()> {
+        if h.contains_key("admitted") {
+            Ok(())
+        } else {
+            Err(DENIED)
+        }
+    }
+    async fn issue_on(
+        &self,
+        db: &(),
+        h: &HeaderMap,
+        record: (),
+        _: Option<Value>,
+    ) -> AuthResult<Response> {
+        self.issue(db, h, record).await
+    }
+    fn options(&self) -> ferris_auth_passkey::options::Options {
+        use webauthn_rs::prelude::COSEAlgorithm;
+        ferris_auth_passkey::options::Options {
+            rp_name: Some("Fixture".into()),
+            algorithms: vec![COSEAlgorithm::ES256],
+            registration_extensions: Some(|_| {
+                Ok(serde_json::from_value(json!({"credProps":false,"fixture":true})).unwrap())
+            }),
+            authentication_extensions: Some(|_| {
+                Ok(serde_json::from_value(json!({"fixture":true})).unwrap())
+            }),
+            after_registration: Some(|input| {
+                if input.context != Some("accepted") {
+                    return Err(DENIED);
+                }
+                assert_eq!(input.owner.id, USER);
+                Ok(Some("  Fixture fallback  ".into()))
+            }),
+            after_authentication: Some(|input| {
+                assert_eq!(input.user_id, USER);
+                assert!(input.result.user_verified());
+                Ok(())
+            }),
+            ..Default::default()
+        }
+    }
 }

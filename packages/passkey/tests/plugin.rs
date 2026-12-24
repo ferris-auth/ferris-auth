@@ -91,3 +91,5 @@ async fn round_trip_with_second_factor_and_revocation() {
     send(&app, "delete-passkey", "first", json!({"id":keys[0]["id"]}), 200).await;
     send(&app, "login", "", login, 401).await;
 }
+#[path = "plugin/browser.rs"]
+mod browser;

@@ -1,8 +1,8 @@
 use super::*;
 use crate::eligible_session::{Column as E, Entity};
-use auth_core::storage::passkeys::Registration;
+use auth_core::storage::passkeys::{Details, Registration};
 
-pub(super) fn add(db: DbBackend, r: Registration<'_>) -> Statement {
+pub(super) fn add(db: DbBackend, r: Registration<'_>, details: Details<'_>) -> Statement {
     let active = Query::select()
         .column(E::Id)
         .from(Entity)
@@ -26,6 +26,9 @@ pub(super) fn add(db: DbBackend, r: Registration<'_>) -> Statement {
             Expr::val(r.device),
             Expr::val(r.backed),
             Expr::val(r.now),
+            Expr::val(details.name),
+            Expr::val(details.transports),
+            Expr::val(details.aaguid),
         ])
         .and_where(Expr::exists(active))
         .and_where(Expr::from(count).lt(10i64))
@@ -34,14 +37,17 @@ pub(super) fn add(db: DbBackend, r: Registration<'_>) -> Statement {
         Query::insert()
             .into_table(Passkey)
             .columns([
-                Id,
-                UserId,
-                PublicKey,
-                CredentialID,
-                Counter,
-                DeviceType,
-                BackedUp,
-                CreatedAt,
+                "id",
+                "userId",
+                "publicKey",
+                "credentialID",
+                "counter",
+                "deviceType",
+                "backedUp",
+                "createdAt",
+                "name",
+                "transports",
+                "aaguid",
             ])
             .select_from(row)
             .expect("fixed registration columns"),

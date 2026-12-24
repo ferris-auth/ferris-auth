@@ -379,6 +379,7 @@ dependencies = [
  "ferris-auth-core",
  "getrandom 0.4.4",
  "serde",
+ "serde_cbor_2",
  "serde_json",
  "sha2 0.11.3",
  "tokio",

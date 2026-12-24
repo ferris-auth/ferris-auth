@@ -12,6 +12,7 @@ use std::sync::Arc;
 use uuid::Uuid;
 use webauthn_rs::prelude::*;
 
+mod browser;
 mod ceremony;
 mod finish;
 mod manage;
@@ -28,7 +29,9 @@ pub fn routes<H: Host>(managed: bool) -> Router<Arc<H>> {
     if managed {
         router
     } else {
-        router.merge(manage::routes::<H>())
+        router
+            .merge(manage::routes::<H>())
+            .merge(browser::routes::<H>())
     }
 }
 
@@ -94,7 +97,10 @@ async fn register<H: Host>(
     .await
 }
 
-async fn login<H: Host>(State(auth): State<Arc<H>>, Json(input): Json<Login>) -> AuthResult<Json<Value>> {
+async fn login<H: Host>(
+    State(auth): State<Arc<H>>,
+    Json(input): Json<Login>,
+) -> AuthResult<Json<Value>> {
     let (_attempt, name) = auth.admit_login(&input.username, input.turnstile).await?;
     let db = auth.connect()?;
     let user = auth

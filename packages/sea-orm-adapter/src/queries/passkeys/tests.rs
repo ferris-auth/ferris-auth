@@ -31,7 +31,7 @@ fn registration_checks_session_and_cap_in_one_insert() {
         assert_eq!(args[4], sea_orm::Value::BigInt(Some(5)));
         assert_eq!(args[6], sea_orm::Value::Bool(Some(true)));
         assert_eq!(
-            args[10],
+            args[13],
             sea_orm::Value::String(Some("session-fixture".into()))
         );
     }
