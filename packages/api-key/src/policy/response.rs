@@ -12,8 +12,9 @@ impl KeyPolicy {
         resource: &str,
         action: &str,
     ) -> Result<Value> {
+        let mut retry_ms = None;
         let error = match self
-            .verify(compile, db, raw, config, org, resource, action)
+            .verify_with_retry(compile, db, raw, config, org, resource, action, &mut retry_ms)
             .await
         {
             Ok(key) => return Ok(key),
@@ -28,6 +29,10 @@ impl KeyPolicy {
             "INVALID_API_KEY" => (error.code, "Invalid API key."),
             _ => return Err(error),
         };
-        Ok(json!({"valid":false,"error":{"code":code,"message":message},"key":null}))
+        let mut error = json!({"code":code,"message":message});
+        if let Some(ms) = retry_ms {
+            error["details"] = json!({"tryAgainIn": ms});
+        }
+        Ok(json!({"valid":false,"error":error,"key":null}))
     }
 }

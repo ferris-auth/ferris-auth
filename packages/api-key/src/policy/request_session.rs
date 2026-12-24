@@ -24,6 +24,7 @@ impl KeyPolicy {
             "workspace",
             "read",
             self,
+            &mut None,
         )
         .await;
         let result = match key {

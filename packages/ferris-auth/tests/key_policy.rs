@@ -51,6 +51,7 @@ async fn run(selected: Adapter) {
         .unwrap();
     assert_eq!(wrong_config["valid"], false);
     assert_eq!(wrong_config["error"]["code"], "INVALID_API_KEY");
+    assert!(wrong_config["error"].get("details").is_none());
     assert!(wrong_config["key"].is_null());
     let listed = p
         .call(sql, db, &f.member, "/api-key/list", json!({"configId":"user"}))
@@ -85,6 +86,7 @@ async fn run(selected: Adapter) {
         .await
         .unwrap();
     assert_eq!(check("read").await.unwrap_err().status, 429);
+    retry::assert_rate_limited(&f, selected, p, raw).await;
     let list = p
         .call(
             sql,
@@ -98,6 +100,7 @@ async fn run(selected: Adapter) {
     let old = &list["apiKeys"][0];
     assert!(old["lastRefillAt"].is_null());
     assert_eq!(old["remaining"], 0);
+    assert_eq!(old["requestCount"], 10);
     assert!(old.get("key").is_none());
     db.execute("UPDATE key_scope SET windowStart=1", ())
         .await
@@ -117,3 +120,5 @@ async fn run(selected: Adapter) {
 
 #[path = "key_policy/boundary.rs"]
 mod boundary;
+#[path = "key_policy/retry.rs"]
+mod retry;

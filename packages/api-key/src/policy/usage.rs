@@ -39,6 +39,21 @@ impl KeyPolicy {
         resource: &str,
         action: &str,
     ) -> Result<Value> {
+        self.verify_with_retry(compile, db, raw, config, org, resource, action, &mut None)
+            .await
+    }
+
+    pub(super) async fn verify_with_retry(
+        self,
+        compile: impl Compiler,
+        db: &impl Source,
+        raw: &str,
+        config: &str,
+        org: &str,
+        resource: &str,
+        action: &str,
+        retry_ms: &mut Option<i64>,
+    ) -> Result<Value> {
         let tx = db
             .auth_connection()
             .transaction_with_behavior(TransactionBehavior::Immediate)
@@ -51,6 +66,7 @@ impl KeyPolicy {
             resource,
             action,
             self,
+            retry_ms,
         )
         .await;
         // KEY_EXPIRED is returned only after the scoped delete succeeds.
