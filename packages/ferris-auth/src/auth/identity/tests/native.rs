@@ -5,9 +5,9 @@ fn full() -> Builder {
     profile(OrganizationOptions {
         teams: true,
         ..Default::default()
-    })
+    }, false)
 }
-fn profile(options: OrganizationOptions) -> Builder {
+fn profile(options: OrganizationOptions, store: bool) -> Builder {
     [
         username(),
         admin(),
@@ -15,7 +15,7 @@ fn profile(options: OrganizationOptions) -> Builder {
         two_factor_with_issuer("Fixture Lab"),
         passkey(),
         api_key(vec![KeyConfig::User, KeyConfig::Organization]),
-        last_login_method(),
+        last_login_method_with(LastLoginOptions { store_in_database: store, ..Default::default() }),
     ]
     .into_iter()
     .fold(Builder::default().adapter(selected()), |b, p| {
@@ -42,6 +42,12 @@ pub(super) async fn setup() -> (tempfile::TempDir, Router, Connection, String) {
 pub(super) async fn configured(
     options: OrganizationOptions,
 ) -> (tempfile::TempDir, Router, Connection, String) {
+    configured_storage(options, false).await
+}
+
+pub(super) async fn configured_storage(
+    options: OrganizationOptions, store: bool,
+) -> (tempfile::TempDir, Router, Connection, String) {
     let dir = tempfile::tempdir().unwrap();
     let db = Arc::new(
         libsql::Builder::new_local(dir.path().join("test.db"))
@@ -49,7 +55,7 @@ pub(super) async fn configured(
             .await
             .unwrap(),
     );
-    let _router = profile(options)
+    let _router = profile(options, store)
         .build_native_sqlite(db.clone(), config())
         .await
         .unwrap();
@@ -65,12 +71,11 @@ pub(super) async fn configured(
     let conn = db.connect().unwrap();
     assert!(full().build(db.clone(), config()).await.is_err());
     let different = OrganizationOptions { active_teams: !options.active_teams, ..options };
-    assert!(profile(different).build_native_sqlite(db.clone(), config()).await.is_err());
-    let app = profile(options)
+    assert!(profile(different, store).build_native_sqlite(db.clone(), config()).await.is_err());
+    let app = profile(options, store)
         .build_native_sqlite(db.clone(), config())
         .await
         .unwrap();
-    // Shared HTTP fixtures use relative paths. Exercise the actual public router.
     let app = Router::new()
         .fallback_service(app)
         .layer(axum::middleware::map_request(

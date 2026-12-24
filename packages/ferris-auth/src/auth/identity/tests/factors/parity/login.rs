@@ -1,6 +1,7 @@
 use super::*;
 mod proofs;
 mod suppress;
+mod last_login;
 
 fn hint(r: &Response) -> bool {
     find(r, "__Host-better-auth.last_used_login_method=").is_some()

@@ -79,6 +79,8 @@ pub(super) async fn complete(
         append(&mut r, cookie);
     }
     tx.commit().await.map_err(unavailable)?;
+    r.extensions_mut()
+        .insert(crate::plugins::last_login_method::CompletedUsernameMfa);
     Ok(r)
 }
 

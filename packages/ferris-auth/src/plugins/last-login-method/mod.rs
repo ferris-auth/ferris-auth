@@ -42,8 +42,14 @@ pub(crate) fn issued_cookie(r: &Response) -> Option<&str> {
     let value = values.next()?;
     (!value.is_empty() && values.next().is_none()).then_some(value)
 }
-pub(crate) fn method<'a>(path: &'a str, opts: &LastLoginOptions) -> Option<&'a str> {
-    let value = (opts.custom_resolve_method)(path).or_else(|| resolve_method(path))?;
+/// Produced only by the committed completion of a username challenge.
+#[derive(Clone)]
+pub(crate) struct CompletedUsernameMfa;
+
+pub(crate) fn method<'a>(path: &'a str, opts: &LastLoginOptions, r: &Response) -> Option<&'a str> {
+    let value = (opts.custom_resolve_method)(path)
+        .or_else(|| r.extensions().get::<CompletedUsernameMfa>().map(|_| "username"))
+        .or_else(|| resolve_method(path))?;
     ((1..=64).contains(&value.len())
         && value
             .bytes()
@@ -64,7 +70,7 @@ pub(crate) async fn after(path: &str, r: &mut Response, opts: Option<&LastLoginO
             &default
         }
     };
-    let Some(method) = method(path, o).filter(|m| (o.before_store_cookie)(path, m)) else {
+    let Some(method) = method(path, o, r).filter(|m| (o.before_store_cookie)(path, m)) else {
         return;
     };
     if let Some(review) = o.before_store_cookie_async {

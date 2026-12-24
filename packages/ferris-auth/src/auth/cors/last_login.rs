@@ -11,7 +11,7 @@ pub(super) fn remember<'a>(
     options: &LastLoginOptions,
 ) -> impl std::future::Future<Output = ()> + Send + 'a + use<'a> {
     // Resolve the response before awaiting. Do not retain or log a raw bearer.
-    let values = method(path, options)
+    let values = method(path, options, response)
         .zip(issued_cookie(response))
         .and_then(|(method, token)| {
             (token.len() == 43
