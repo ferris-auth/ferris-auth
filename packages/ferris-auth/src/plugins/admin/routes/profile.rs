@@ -51,7 +51,10 @@ pub(super) async fn update(
             "User id cannot be updated",
         ));
     }
-    if data.keys().any(|k| !matches!(k.as_str(), "name" | "image" | "username" | "displayUsername")) {
+    if data.keys().any(|k| {
+        !(matches!(k.as_str(), "name" | "image")
+            || (!a.managed && matches!(k.as_str(), "username" | "displayUsername")))
+    }) {
         return Ok(invalid());
     }
     let Some(old) = find(a, c, id).await? else {
@@ -77,9 +80,6 @@ pub(super) async fn update(
         _ => return Ok(invalid()),
     };
     if data.keys().any(|k| matches!(k.as_str(), "username" | "displayUsername")) {
-        if a.managed {
-            return Ok(invalid());
-        }
         if let Some(error) = username::update(a, c, id, &old, data).await? {
             return Ok(error);
         }

@@ -56,7 +56,7 @@ pub(super) async fn complete(
     tx: Transaction,
     h: &HeaderMap,
     cfg: &TwoFactorOptions,
-    user: User,
+    mut user: User,
     ticket: Ticket,
     trust: bool,
 ) -> AuthResult<Response> {
@@ -71,6 +71,7 @@ pub(super) async fn complete(
         callback: None,
         transient: ticket.transient,
     };
+    crate::auth::issue::ban::clear(a, &tx, &mut user).await?;
     let body = Json(json!({"user":user})).into_response();
     let mut r = create_session_on(&tx, h, user, a, opts).await?;
     *r.body_mut() = body.into_body();

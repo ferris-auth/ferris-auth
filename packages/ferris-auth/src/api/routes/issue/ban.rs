@@ -1,6 +1,6 @@
 use super::*;
 
-pub(super) async fn clear(
+pub(in crate::auth) async fn clear(
     auth: &super::super::Auth,
     tx: &Connection,
     user: &mut User,

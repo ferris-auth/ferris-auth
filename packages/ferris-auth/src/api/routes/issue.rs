@@ -12,7 +12,7 @@ use axum::{
 };
 use uuid::Uuid;
 #[path = "issue/ban.rs"]
-mod ban;
+pub(super) mod ban;
 const SESSION_SECONDS: i64 = 8 * 60 * 60;
 pub(super) async fn create_session(
     connection: &Connection,

@@ -42,6 +42,12 @@ async fn completed_recovery_updates_primary_hint_and_opted_in_method() {
     assert_eq!(value(&db).await, "passkey");
 
     let p = pending(&app, "", false).await;
+    db.execute(
+        "UPDATE user SET banned=1,banExpires=1,banReason='expired fixture'",
+        (),
+    )
+    .await
+    .unwrap();
     let complete = || post(&app, &p, BACKUP, json!({"code":codes[1]}));
     let accepted = complete().await;
     assert_eq!(accepted.status(), 200);
@@ -54,6 +60,9 @@ async fn completed_recovery_updates_primary_hint_and_opted_in_method() {
     );
     assert!(find(&accepted, SESSION).is_some());
     assert_eq!(value(&db).await, "username");
+    let user = body(accepted).await["user"].clone();
+    assert_eq!(user["banned"], false);
+    assert!(user["banReason"].is_null() && user["banExpires"].is_null());
     let replay = complete().await;
     assert_eq!(replay.status(), 401);
     assert!(!hint(&replay));

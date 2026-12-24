@@ -13,7 +13,7 @@ pub(super) fn deny(auth: &Auth, user: &User) -> Option<Response> {
         super::super::errors::error(
             StatusCode::FORBIDDEN,
             "BANNED_USER",
-            "You have been banned from this application",
+            "You have been banned from this application. Please contact support if you believe this is an error.",
         )
     })
 }
