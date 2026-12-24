@@ -21,6 +21,8 @@ pub(super) fn message(code: &str) -> &str {
             "You are not allowed to delete teams in this organization"
         }
         "YOU_ARE_NOT_ALLOWED_TO_LIST_INVITATIONS" => "You are not allowed to list invitations for this organization",
+        "YOU_CANNOT_LEAVE_THE_ORGANIZATION_AS_THE_ONLY_OWNER" => "You cannot leave the organization as the only owner",
+        "YOU_CANNOT_LEAVE_THE_ORGANIZATION_WITHOUT_AN_OWNER" => "You cannot leave the organization without an owner",
         _ => code,
     }
 }

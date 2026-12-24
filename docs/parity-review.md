@@ -23,7 +23,8 @@ test does not imply complete plugin parity.
   listing limited by current role. Team output depends on registration.
 * Current member and role, scalar member filters, sorting and pagination,
   team rosters, user teams, slug availability, team removal and scoped
-  membership removal by ID or email. Removal clears sessions in that tenant.
+  membership removal by ID or email. Leaving and single-role changes require
+  a remaining eligible owner and clear target sessions in that tenant.
 
 * TOTP enrollment, server-only code generation, password-checked URI retrieval
   and recovery rotation. Signed-in TOTP and single-use backup verification
@@ -44,7 +45,7 @@ virtual-to-human changes are refused. Limit callbacks to the trusted origin.
 2. Administrator provisioning options, email and username updates, deletion,
    permission hooks, role options, impersonation and restoration semantics.
 3. Organization lifecycle, authorized switching, invitations and acceptance,
-   member updates, team selection, role limits and custom access policies.
+   multi-role updates, team selection, role limits and custom access policies.
    The current profile caps the default members page at 100 and pages in
    memory. Active teams are not enabled in the standalone session view.
 4. Two-factor challenge and trusted device lifecycle, secure disable,

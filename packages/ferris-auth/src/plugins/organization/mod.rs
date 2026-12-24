@@ -6,6 +6,8 @@ use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use uuid::Uuid;
 mod dispatch;
+#[path = "routes/role.rs"]
+mod role;
 #[path = "routes/details.rs"]
 mod details;
 #[path = "routes/permission.rs"]

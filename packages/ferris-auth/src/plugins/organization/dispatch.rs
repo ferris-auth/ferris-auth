@@ -44,6 +44,8 @@ impl Organization {
             .get(0)?;
         let a = Actor { user, org, role };
         match path {
+            "/organization/leave" => role::leave(adapter,db,&a,b,self.teams).await,
+            "/organization/update-member-role" => role::change(adapter,db,&a,b).await,
             "/organization/get-organization" | "/organization/get-full-organization"
             | "/organization/list-invitations" => details::read(adapter, db, &a, b, path, self.teams).await,
             "/organization/has-permission" => permission::check(&a, b, self.teams),

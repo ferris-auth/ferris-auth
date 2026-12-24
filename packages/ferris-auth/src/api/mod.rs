@@ -30,6 +30,8 @@ pub(super) fn routes(p: &auth_core::Registry) -> Router<Arc<Auth>> {
     }
     for path in [
         "/organization/create",
+        "/organization/leave",
+        "/organization/update-member-role",
         "/organization/has-permission",
         "/organization/check-slug",
         "/organization/remove-team",

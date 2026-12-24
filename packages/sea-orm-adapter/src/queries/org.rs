@@ -13,6 +13,7 @@ mod writes;
 pub fn build(db: DbBackend, op: Op<'_>) -> Statement {
     match op {
         Op::Invitations(o, teams) => invitations::list(db, o, teams),
+        Op::SetRole(i, o, r) => writes::role(db, i, o, r),
         Op::Actor(id, t) => read::actor(db, id, t),
         Op::Role(user, org) => read::role(db, user, org),
         Op::Members(org, one, user) => read::members(db, org, one, user),

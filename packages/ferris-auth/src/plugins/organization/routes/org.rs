@@ -51,16 +51,28 @@ pub(super) async fn remove(
         member["user"] = json!({"id":user,"name":row.get::<String>(4)?,"email":row.get::<String>(5)?,
           "image":row.get::<Option<String>>(6)?});
     }
+    drop(row);
+    erase(adapter, db, &user, org, &mid, enabled).await?;
+    Ok(json!({"member":member}))
+}
+pub(super) async fn erase(
+    adapter: Adapter,
+    db: &Connection,
+    user: &str,
+    org: &str,
+    mid: &str,
+    enabled: bool,
+) -> Result<()> {
     if enabled {
         adapter
-            .execute(db, Operation::Org(Op::ClearTeams(&user, org)))
+            .execute(db, Operation::Org(Op::ClearTeams(user, org)))
             .await?;
     }
     adapter
-        .execute(db, Operation::Org(Op::ClearSessions(&user, org)))
+        .execute(db, Operation::Org(Op::ClearSessions(user, org)))
         .await?;
-    if adapter.execute(db, Operation::Org(Op::Remove(&mid, org))).await? != 1 {
+    if adapter.execute(db, Operation::Org(Op::Remove(mid, org))).await? != 1 {
         return Err(err(400, "MEMBER_NOT_FOUND"));
     }
-    Ok(json!({"member":member}))
+    Ok(())
 }
