@@ -18,6 +18,7 @@ try {
     assert.equal(await page.locator('nav a').count(),14)
     for(const href of await page.locator('[href]').evaluateAll(nodes=>nodes.map(n=>n.href))){
       if(href.startsWith('https://github.com/better-auth/')) continue
+      if(['jwt','mcp','oauth-provider'].some(x=>href==='https://better-auth.com/docs/plugins/'+x)) continue
       assert(href.startsWith(pathToFileURL(root+'/').href))
       readFileSync(new URL(href.endsWith('/')?href+'index.html':href))
     }

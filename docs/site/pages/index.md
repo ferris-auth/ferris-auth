@@ -10,6 +10,6 @@ Register username, admin and organization together. After a successful sign-in, 
 
 ## Choose plugins deliberately
 
-The builder starts empty. Enable Teams within organization and register API key configurations explicitly. Two-factor and passkey flows use custom ceremonies. Phone number, JWT, MCP and Agent Auth are unavailable as active plugins in this release.
+The builder starts empty. Enable Teams within organization and register API key configurations explicitly. Two-factor and passkey flows use custom ceremonies. Enable [JWT](jwt.md) and [OAuth with MCP](mcp.md) through the optional SeaORM profile. Phone number and Agent Auth remain unavailable.
 
 [Explore upstream Better Auth](https://github.com/better-auth/better-auth)
