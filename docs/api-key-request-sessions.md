@@ -19,7 +19,9 @@ Turning on `allow_organization_list` also permits GET
 defaults to off and is rejected by the managed builder.
 
 For these routes, a single `X-API-Key` header selects key
-authentication. A present invalid header ends the request. A successful
+authentication. Invalid or duplicate key headers end the request. A key
+header combined with Authorization or a browser-session cookie is
+rejected before any quota debit. Unrelated cookies are allowed. A successful
 read checks current issuer eligibility and commits one quota debit.
 No session row or cookie is created. Other routes keep their regular
 authentication.

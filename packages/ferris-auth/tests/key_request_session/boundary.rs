@@ -19,19 +19,19 @@ pub(super) async fn assert_no_replay(f: &Fixture, adapter: Adapter, raw: &str) {
     }
     let query = get(&f.enabled, "get-session?key=ignored", &[]).await;
     assert_eq!(query.2, Value::Null);
-    let invalid = get(
-        &f.enabled,
-        "get-session",
-        &[("x-api-key", "short"), ("cookie", &f.cookie)],
-    )
-    .await;
-    assert_eq!(invalid.0, 403);
-    assert_eq!(invalid.2["code"], "INVALID_API_KEY");
-    let duplicated = get(
-        &f.enabled,
-        "get-session",
-        &[("x-api-key", raw), ("x-api-key", raw)],
-    )
-    .await;
-    assert_eq!(duplicated.0, 403);
+    let backup = "__Host-better-auth.admin_session=fixture";
+    for headers in [
+        [("x-api-key", "short"), ("cookie", &f.cookie)],
+        [("x-api-key", raw), ("cookie", &f.cookie)],
+        [("x-api-key", raw), ("cookie", backup)],
+        [("x-api-key", raw), ("authorization", "Bearer fixture")],
+        [("x-api-key", raw), ("x-api-key", raw)],
+    ] {
+        for path in ["get-session", "organization/list"] {
+            let denied = get(&f.enabled, path, &headers).await;
+            assert_eq!(denied.0, 403);
+            assert!(!denied.1);
+            assert_eq!(denied.2["code"], "INVALID_API_KEY");
+        }
+    }
 }

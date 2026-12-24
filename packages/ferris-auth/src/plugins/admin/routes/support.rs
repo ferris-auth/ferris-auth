@@ -9,7 +9,7 @@ mod remove;
 mod view;
 pub(in crate::auth) use pair::present;
 type Reply = AuthResult<Response>;
-const BACKUP: &str = "__Host-better-auth.admin_session";
+pub(in crate::auth) const BACKUP: &str = "__Host-better-auth.admin_session";
 
 fn action(a: Action<'_>) -> Operation<'_> {
     Admin(Op::Action(a))

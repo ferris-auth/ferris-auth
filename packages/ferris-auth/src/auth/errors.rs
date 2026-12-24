@@ -4,6 +4,13 @@ use axum::{
     response::{IntoResponse, Response},
 };
 use serde_json::json;
+
+pub(super) fn unavailable(_: impl std::fmt::Display) -> (S, &'static str) {
+    (
+        S::SERVICE_UNAVAILABLE,
+        "Authentication temporarily unavailable",
+    )
+}
 pub(super) fn error(status: S, code: &str, message: &str) -> Response {
     (status, Json(json!({"message":message,"code":code}))).into_response()
 }

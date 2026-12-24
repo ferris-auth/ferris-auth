@@ -49,18 +49,10 @@ pub(super) async fn intercept(
     if path != "/get-session" && !listing {
         return None;
     }
-    let mut keys = headers.get_all("x-api-key").iter();
-    let key = keys.next()?.to_str().ok().filter(|key| {
-        key.len() == 64
-            && key
-                .bytes()
-                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'))
-    });
-    let Some(key) = key.filter(|_| keys.next().is_none()) else {
-        return Some(failure(ApiError {
-            status: 403,
-            code: "INVALID_API_KEY",
-        }));
+    let key = match credentials::presented_key(headers) {
+        Ok(Some(key)) => key,
+        Ok(None) => return None,
+        Err(error) => return Some(failure(error)),
     };
     let org = options.organization_id.to_string();
     let result = respond(auth, key, &org, listing, headers).await;
@@ -111,5 +103,6 @@ async fn respond(
     Ok(body)
 }
 
+mod credentials;
 mod response;
 use response::{failure, invalid_reference, scoped_organizations};

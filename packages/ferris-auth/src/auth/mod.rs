@@ -22,6 +22,7 @@ mod cors;
 #[path = "../crypto/password.rs"]
 pub(crate) mod credentials;
 mod errors;
+use errors::unavailable;
 mod identity;
 #[path = "../api/routes/issue.rs"]
 mod issue;
@@ -97,12 +98,6 @@ struct SessionResponse {
 
 type AuthResult<T> = Result<T, (StatusCode, &'static str)>;
 
-fn unavailable(_: impl std::fmt::Display) -> (StatusCode, &'static str) {
-    (
-        StatusCode::SERVICE_UNAVAILABLE,
-        "Authentication temporarily unavailable",
-    )
-}
 
 fn build(
     database: Arc<Database>,

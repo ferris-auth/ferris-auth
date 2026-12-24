@@ -41,7 +41,12 @@ async fn exercise(adapter: Adapter) {
     assert_eq!(f.number("SELECT requestCount FROM apikey").await, 1);
 
     let caller = ("user-agent", "fixture client");
-    let replay = get(&f.enabled, "get-session", &[("x-api-key", raw), caller]).await;
+    let replay = get(
+        &f.enabled,
+        "get-session",
+        &[("x-api-key", raw), caller, ("cookie", "theme=dark")],
+    )
+    .await;
     assert_eq!(replay.0, 200);
     assert!(!replay.1);
     assert_eq!(replay.2["session"]["userAgent"], "fixture client");
