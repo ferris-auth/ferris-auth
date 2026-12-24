@@ -1,0 +1,67 @@
+//! Native 1.7.32 SQLite DDL for one explicit plugin profile.
+//! Hosts provide the installation marker and membership/session views.
+use super::*;
+mod policy;
+
+pub const TABLES: &str = concat!(
+    include_str!("native-core.sql"),
+    include_str!("native-plugins.sql"),
+    include_str!("native-indexes.sql"),
+);
+
+/// No transaction statements. Run inside the host's guarded, empty-database
+/// installer and supply its workspace views before accepting any writes.
+pub fn batches() -> Vec<String> {
+    let mut sql = vec![
+        TABLES.to_owned(),
+        include_str!("state.sql").to_owned(),
+        include_str!("../../plugins/organization/team-triggers.sql").to_owned(),
+        include_str!("../session-triggers.sql").to_owned(),
+        include_str!("../guards.sql").to_owned(),
+        include_str!("../identity.sql").to_owned(),
+        include_str!("extra.sql").to_owned(),
+    ];
+    sql.push(policy::rules().concat());
+    sql
+}
+
+impl crate::Builder {
+    /// Install or reopen only the native, full interactive SQLite profile.
+    /// An existing schema with another fingerprint is never converted.
+    pub async fn build_native_sqlite(
+        self,
+        db: std::sync::Arc<Database>,
+        config: crate::Config,
+    ) -> io::Result<axum::Router> {
+        self.validate(&config)?;
+        let (p, adapter) = self.into_parts();
+        if !plan::strict(&p)
+            || !p.teams()
+            || !["two-factor", "passkey", "api-key"]
+                .iter()
+                .all(|id| p.has(id))
+        {
+            return Err(io::Error::other(
+                "Native SQLite requires the full interactive profile",
+            ));
+        }
+        let router = crate::auth::router(crate::storage::local(db.clone()), config, p, adapter)?;
+        let mut sql = batches();
+        sql.push(include_str!("auth-user.sql").to_owned());
+        sql.push(include_str!("../workspace.sql").to_owned());
+        super::install_batches(&db, sql, adapter, None).await?;
+        Ok(router)
+    }
+}
+
+/// Decode the hex representation of an encrypted envelope. This does
+/// not authenticate or decrypt it. Callers must still use their keyring.
+pub fn ciphertext(value: &str) -> Option<Vec<u8>> {
+    if value.is_empty() || value.len() % 2 != 0 || !value.is_ascii() {
+        return None;
+    }
+    (0..value.len())
+        .step_by(2)
+        .map(|i| u8::from_str_radix(&value[i..i + 2], 16).ok())
+        .collect()
+}

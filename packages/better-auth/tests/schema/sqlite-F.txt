@@ -1,0 +1,11 @@
+F account.userId user.id 0 NO ACTION / CASCADE / NONE
+F invitation.inviterId user.id 0 NO ACTION / CASCADE / NONE
+F invitation.organizationId organization.id 0 NO ACTION / CASCADE / NONE
+F member.organizationId organization.id 0 NO ACTION / CASCADE / NONE
+F member.userId user.id 0 NO ACTION / CASCADE / NONE
+F passkey.userId user.id 0 NO ACTION / CASCADE / NONE
+F session.userId user.id 0 NO ACTION / CASCADE / NONE
+F team.organizationId organization.id 0 NO ACTION / CASCADE / NONE
+F teamMember.teamId team.id 0 NO ACTION / CASCADE / NONE
+F teamMember.userId user.id 0 NO ACTION / CASCADE / NONE
+F twoFactor.userId user.id 0 NO ACTION / CASCADE / NONE

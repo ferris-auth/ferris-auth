@@ -24,7 +24,6 @@ impl Builder {
     pub fn plugins(&self) -> &Registry {
         &self.0
     }
-    #[cfg(feature = "postgres")]
     pub(crate) fn into_parts(self) -> (Registry, crate::adapters::Adapter) {
         (self.0, self.1)
     }

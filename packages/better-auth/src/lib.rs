@@ -4,6 +4,7 @@ mod builder;
 mod secrets;
 pub use auth::{bootstrap, bootstrap_with};
 pub use builder::Builder;
+pub use auth::schema::native as native_sqlite;
 
 pub struct Config {
     pub origin: String,

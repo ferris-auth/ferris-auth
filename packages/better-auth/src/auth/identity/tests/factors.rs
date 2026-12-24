@@ -2,10 +2,26 @@ use super::*;
 
 #[tokio::test]
 async fn encrypted_enrollment_replay_recovery_and_ban() {
-    let (_dir, app, db, cookie) = setup().await;
+    exercise(false).await;
+}
+#[tokio::test]
+async fn native_profile() {
+    exercise(true).await;
+}
+async fn exercise(native: bool) {
+    let (_dir, app, db, cookie) = if native {
+        native::setup().await
+    } else {
+        setup().await
+    };
     let setup = "/two-factor/setup";
     let password = json!({"password":PASSWORD});
     assert_eq!(post(&app, "", setup, password.clone()).await.status(), 401);
+    // Retry a pending enrollment in the same account before confirming.
+    assert_eq!(
+        post(&app, &cookie, setup, password.clone()).await.status(),
+        200
+    );
     let r = post(&app, &cookie, setup, password).await;
     assert_eq!(r.status(), 200);
     let enrollment = body(r).await;
@@ -32,7 +48,12 @@ async fn encrypted_enrollment_replay_recovery_and_ban() {
         .await
         .unwrap()
         .unwrap();
-    assert!(!String::from_utf8_lossy(&row.get::<Vec<u8>>(0).unwrap()).contains(seed));
+    let sealed = if native {
+        crate::native_sqlite::ciphertext(&row.get::<String>(0).unwrap()).unwrap()
+    } else {
+        row.get::<Vec<u8>>(0).unwrap()
+    };
+    assert!(!String::from_utf8_lossy(&sealed).contains(seed));
     assert!(!row.get::<String>(1).unwrap().contains(recovery));
     drop(row);
     for (token, status) in [(recovery, 401), (code.as_str(), 204)] {

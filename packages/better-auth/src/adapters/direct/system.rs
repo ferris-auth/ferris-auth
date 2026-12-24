@@ -12,8 +12,8 @@ pub(crate) fn build(op: Op<'_>) -> Result<(String, Vec<Value>)> {
             name,
             now,
         } => bind!(
-            "INSERT INTO user (id,name,email,role,createdAt,updatedAt,username,displayUsername)
-             SELECT ?1,'System administrator',?2,'superadmin',?3,?3,?4,?4
+            "INSERT INTO user (id,name,email,emailVerified,role,createdAt,updatedAt,username,displayUsername)
+             SELECT ?1,'System administrator',?2,0,'superadmin',?3,?3,?4,?4
              WHERE NOT EXISTS(SELECT 1 FROM user)
              AND EXISTS(SELECT 1 FROM auth_install WHERE organizationId IS NULL)",
             id,

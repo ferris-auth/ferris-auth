@@ -3,7 +3,18 @@ use webauthn_authenticator_rs::{prelude::*, softpasskey::SoftPasskey};
 
 #[tokio::test]
 async fn software_authenticator_round_trip_and_replay() {
-    let (_dir, app, db, cookie) = setup().await;
+    exercise(false).await;
+}
+#[tokio::test]
+async fn native_profile() {
+    exercise(true).await;
+}
+async fn exercise(native: bool) {
+    let (_dir, app, db, cookie) = if native {
+        native::setup().await
+    } else {
+        setup().await
+    };
     let origin = Url::parse(ORIGIN).unwrap();
     let mut key = register(&app, &cookie).await;
     let finish = "/passkey/finish";

@@ -22,7 +22,13 @@ pub(super) async fn consume(
         .await
         .map_err(unavailable)?
         .ok_or_else(denied)?;
-    let blob: Vec<u8> = row.get(0).map_err(unavailable)?;
+    let blob = match row.get_value(0).map_err(unavailable)? {
+        libsql::Value::Blob(v) => v,
+        libsql::Value::Text(value) => {
+            crate::native_sqlite::ciphertext(&value).ok_or_else(denied)?
+        }
+        _ => return Err(denied()),
+    };
     let saved: String = row.get(1).map_err(unavailable)?;
     let last: i64 = row.get(2).map_err(unavailable)?;
     drop(row);

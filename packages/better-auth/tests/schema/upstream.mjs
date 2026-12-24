@@ -1,4 +1,5 @@
 // Run from this directory with the locked reference node_modules.
+import {capture} from './ddl.mjs'
 import assert from 'node:assert/strict'
 import {createRequire} from 'node:module'
 import {readFileSync,writeFileSync} from 'node:fs'
@@ -49,13 +50,14 @@ for(const [owner,plugin] of steps){
   }
   assert.equal(n,all.size)
   assert.equal(all.size===before,owner==='last-login-method')
+  if(owner==='last-login-method')capture(database)
   database.close()
 }
 assert.equal(all.size,115)
 for(const group of ['core','plugins']){
  const text=[...all.values()].filter(({owner})=>(owner==='core')===(group==='core'))
    .map(({owner,row})=>owner+' '+row).sort().join('\n')+'\n'
- const file=group+'.txt'
+ const file=new URL(group+'.txt',import.meta.url)
  if(process.argv[3]==='--write')writeFileSync(file,text)
  else assert.equal(readFileSync(file,'utf8'),text)
 }

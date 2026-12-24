@@ -58,3 +58,35 @@ async fn postgres_profiles_match_upstream() {
 
 #[path = "schema/teams.rs"]
 mod teams;
+
+#[tokio::test]
+async fn native_profile_matches_migrated_sqlite_catalog() {
+    let dir = tempfile::tempdir().unwrap();
+    let db = std::sync::Arc::new(
+        libsql::Builder::new_local(dir.path().join("native.db"))
+            .build()
+            .await
+            .unwrap(),
+    );
+    let (minimal, c) = profile(STRICT);
+    assert!(minimal.build_native_sqlite(db.clone(), c).await.is_err());
+    let (builder, c) = profile(FULL);
+    let _router = builder.build_native_sqlite(db.clone(), c).await.unwrap();
+    let conn = db.connect().unwrap();
+    let mut rows = conn
+        .query(include_str!("schema/catalog.sql"), ())
+        .await
+        .unwrap();
+    let mut got = String::new();
+    while let Some(r) = rows.next().await.unwrap() {
+        got.push_str(&r.get::<String>(0).unwrap());
+        got.push('\n');
+    }
+    let expected = concat!(
+        include_str!("schema/sqlite-C.txt"),
+        include_str!("schema/sqlite-F.txt"),
+        include_str!("schema/sqlite-I.txt"),
+        include_str!("schema/sqlite-O.txt")
+    );
+    assert_eq!(got, expected);
+}

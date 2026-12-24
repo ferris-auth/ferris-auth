@@ -12,6 +12,7 @@ use axum::{
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use libsql::Connection;
 use webauthn_rs::prelude::Url;
+mod native;
 mod factors;
 mod passkeys;
 

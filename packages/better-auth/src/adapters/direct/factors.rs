@@ -8,9 +8,10 @@ pub(crate) fn build(op: Op<'_>) -> Result<(String, Vec<Value>)> {
             secret,
             codes,
         } => bind!(
-            "INSERT INTO twoFactor(id,userId,secret,backupCodes) VALUES(?,?,?,?) ON
-             CONFLICT(userId) DO UPDATE SET
-             secret=excluded.secret,backupCodes=excluded.backupCodes WHERE verified=0",
+            "INSERT INTO twoFactor(id,userId,secret,backupCodes,verified,failedVerificationCount)
+             VALUES(COALESCE((SELECT id FROM twoFactor WHERE userId=?2),?1),?2,?3,?4,0,0)
+             ON CONFLICT(id) DO UPDATE SET
+             secret=excluded.secret,backupCodes=excluded.backupCodes WHERE userId=?2 AND verified=0",
             id,
             user,
             secret,

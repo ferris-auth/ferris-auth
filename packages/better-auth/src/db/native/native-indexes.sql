@@ -1,0 +1,17 @@
+CREATE INDEX "session_userId_idx" on "session" ("userId");
+CREATE INDEX "account_userId_idx" on "account" ("userId");
+CREATE INDEX "verification_identifier_idx" on "verification" ("identifier");
+CREATE INDEX "team_organizationId_idx" on "team" ("organizationId");
+CREATE INDEX "teamMember_teamId_idx" on "teamMember" ("teamId");
+CREATE INDEX "teamMember_userId_idx" on "teamMember" ("userId");
+CREATE INDEX "member_organizationId_idx" on "member" ("organizationId");
+CREATE INDEX "member_userId_idx" on "member" ("userId");
+CREATE INDEX "invitation_organizationId_idx" on "invitation" ("organizationId");
+CREATE INDEX "invitation_email_idx" on "invitation" ("email");
+CREATE INDEX "twoFactor_secret_idx" on "twoFactor" ("secret");
+CREATE INDEX "twoFactor_userId_idx" on "twoFactor" ("userId");
+CREATE INDEX "passkey_userId_idx" on "passkey" ("userId");
+CREATE INDEX "passkey_credentialID_idx" on "passkey" ("credentialID");
+CREATE INDEX "apikey_configId_idx" on "apikey" ("configId");
+CREATE INDEX "apikey_referenceId_idx" on "apikey" ("referenceId");
+CREATE INDEX "apikey_key_idx" on "apikey" ("key");

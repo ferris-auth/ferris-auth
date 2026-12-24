@@ -1,5 +1,9 @@
 # Native schema checks
 
+[Native SQLite installation](native-sqlite.md) uses the physical schema
+from migrations. The default builder and PostgreSQL retain their existing
+profiles. Their separate logical checks and exceptions are described below.
+
 [The generator](../../../../packages/better-auth/tests/schema/upstream.mjs)
 runs Better Auth 1.7.32 getAuthTables and native migrations in disposable
 SQLite databases. It adds one plugin at a time. Teams is an option of
@@ -14,7 +18,7 @@ cd packages/better-auth/tests/schema
 node upstream.mjs ../../../../test/reference/node_modules
 ```
 
-The optional `--write` argument refreshes the two files for manual review.
+Use `--write` only to review an upstream change. It also replaces the native DDL.
 The [catalog tests](../../../../packages/better-auth/tests/schema.rs) open
 real installed databases for nine profiles. They reject missing and extra
 table fields. Run the normal workspace tests and the

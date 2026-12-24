@@ -1,0 +1,12 @@
+O account id,accountId,providerId,userId,accessToken,refreshToken,idToken,accessTokenExpiresAt,refreshTokenExpiresAt,scope,password,createdAt,updatedAt
+O apikey id,configId,name,start,referenceId,prefix,key,refillInterval,refillAmount,lastRefillAt,enabled,rateLimitEnabled,rateLimitTimeWindow,rateLimitMax,requestCount,remaining,lastRequest,expiresAt,createdAt,updatedAt,permissions,metadata
+O invitation id,organizationId,email,role,teamId,status,expiresAt,createdAt,inviterId
+O member id,organizationId,userId,role,createdAt
+O organization id,name,slug,logo,createdAt,metadata
+O passkey id,name,publicKey,userId,credentialID,counter,deviceType,backedUp,transports,createdAt,aaguid
+O session id,expiresAt,token,createdAt,updatedAt,ipAddress,userAgent,userId,impersonatedBy,activeOrganizationId,activeTeamId
+O team id,name,memberCount,organizationId,createdAt,updatedAt
+O teamMember id,teamId,userId,membershipKey,createdAt
+O twoFactor id,secret,backupCodes,userId,verified,failedVerificationCount,lockedUntil
+O user id,name,email,emailVerified,image,createdAt,updatedAt,username,displayUsername,role,banned,banReason,banExpires,twoFactorEnabled
+O verification id,identifier,value,expiresAt,createdAt,updatedAt

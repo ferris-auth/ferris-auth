@@ -1,5 +1,6 @@
 use crate::adapters::{Adapter, Operation::System};
 use auth_core::storage::system::Op;
+pub mod native;
 pub(crate) mod plan;
 use crate::storage::Source;
 use auth_core::Registry;
@@ -8,15 +9,23 @@ use std::io;
 
 // Pin the installed plugin set to its DDL. Never silently downgrade MFA.
 pub(crate) async fn install(database: &Database, p: &Registry, adapter: Adapter) -> io::Result<()> {
+    install_batches(database, plan::batches(p), adapter, plan::count_guards(p)).await
+}
+
+async fn install_batches(
+    database: &Database,
+    sql: Vec<String>,
+    adapter: Adapter,
+    guards: Option<String>,
+) -> io::Result<()> {
     let db = database.connect().map_err(failed)?;
-    let sql = plan::batches(p);
     let tx = db
         .transaction_with_behavior(TransactionBehavior::Immediate)
         .await
         .map_err(failed)?;
     let result = async {
         check(&tx, &sql, adapter).await?;
-        if let Some(guards) = plan::count_guards(p) {
+        if let Some(guards) = guards {
             tx.execute_batch(&guards).await.map_err(failed)?;
         }
         Ok(())

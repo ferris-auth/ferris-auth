@@ -33,6 +33,7 @@ enum F {
 }
 
 use F::*;
+mod enrollment;
 mod lookup;
 pub fn build(db: DbBackend, op: Op<'_>) -> Statement {
     let owner = |u: &str| Expr::col(UserId).eq(u);
@@ -42,18 +43,13 @@ pub fn build(db: DbBackend, op: Op<'_>) -> Statement {
             user,
             secret,
             codes,
-        } => db.build(
-            Query::insert()
-                .into_table(TwoFactor)
-                .columns([Id, UserId, Secret, BackupCodes])
-                .values_panic([id.into(), user.into(), secret.to_vec().into(), codes.into()])
-                .on_conflict(
-                    OnConflict::column(UserId)
-                        .update_columns([Secret, BackupCodes])
-                        .action_and_where(Expr::col((TwoFactor, Verified)).eq(false))
-                        .to_owned(),
-                ),
-        ),
+        } if db == DbBackend::Sqlite => enrollment::sqlite(id, user, secret, codes),
+        Enroll {
+            id,
+            user,
+            secret,
+            codes,
+        } => enrollment::standard(db, id, user, secret, codes),
         Pending(u, s, t) => db.build(
             Query::insert()
                 .into_table(FactorState)

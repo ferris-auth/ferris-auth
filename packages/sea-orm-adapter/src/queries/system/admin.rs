@@ -12,6 +12,7 @@ pub(super) fn insert(db: DbBackend, id: &str, email: &str, name: &str, now: i64)
             Expr::val(id),
             Expr::val("System administrator"),
             Expr::val(email),
+            Expr::val(false),
             Expr::val("superadmin"),
             Expr::val(now),
             Expr::val(now),
@@ -28,6 +29,7 @@ pub(super) fn insert(db: DbBackend, id: &str, email: &str, name: &str, now: i64)
                 "id",
                 "name",
                 "email",
+                "emailVerified",
                 "role",
                 "createdAt",
                 "updatedAt",
@@ -35,6 +37,6 @@ pub(super) fn insert(db: DbBackend, id: &str, email: &str, name: &str, now: i64)
                 "displayUsername",
             ])
             .select_from(source)
-            .expect("eight fixed user columns"),
+            .expect("nine fixed user columns"),
     )
 }

@@ -42,7 +42,10 @@ pub fn batches(p: &Registry) -> Vec<String> {
     }
     out.push(compile(
         p,
-        include_str!("../plugins/organization/teams.sql"),
+        concat!(
+            include_str!("../plugins/organization/teams.sql"),
+            include_str!("../plugins/organization/team-triggers.sql")
+        ),
     ));
     if strict(p) {
         let factor = if p.has("two-factor") {
@@ -57,7 +60,10 @@ pub fn batches(p: &Registry) -> Vec<String> {
             include_str!("factors.sql"),
             include_str!("state.sql"),
             include_str!("workspace.sql"),
-            include_str!("passkey.sql"),
+            concat!(
+                include_str!("passkey.sql"),
+                include_str!("session-triggers.sql")
+            ),
             include_str!("guards.sql"),
             include_str!("identity.sql"),
         ] {

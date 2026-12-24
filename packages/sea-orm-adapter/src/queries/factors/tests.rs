@@ -14,13 +14,13 @@ fn enrollment_keeps_blob_and_verification_guard() {
             },
         );
         assert!(stmt.sql.contains("ON CONFLICT"));
-        let guard = r#"WHERE "twoFactor"."verified" = "#;
+        let guard = r#""twoFactor"."verified" = "#;
         assert!(stmt.sql.ends_with(&format!(
             "{guard}{}",
             if db == DbBackend::Postgres { "$5" } else { "?" }
         )));
         assert_eq!(
-            stmt.values.as_ref().unwrap().0[4],
+            stmt.values.as_ref().unwrap().0.last().cloned().unwrap(),
             sea_orm::Value::Bool(Some(false))
         );
         assert!(!stmt.sql.contains("fixture"));
@@ -29,10 +29,14 @@ fn enrollment_keeps_blob_and_verification_guard() {
             assert_eq!(
                 args,
                 [
+                    V::Text("person".into()),
                     V::Text("factor".into()),
                     V::Text("person".into()),
                     V::Blob(vec![0, 255]),
                     V::Text("fixture".into()),
+                    V::Integer(0),
+                    V::Integer(0),
+                    V::Text("person".into()),
                     V::Integer(0)
                 ]
             );
