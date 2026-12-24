@@ -9,6 +9,7 @@ use libsql::Connection;
 use libsql::params;
 use uuid::Uuid;
 mod access;
+mod delegated;
 mod sessions;
 mod policy;
 mod listing;

@@ -8,6 +8,7 @@ pub(super) async fn handle(
     State(auth): State<Arc<Auth>>,
     headers: HeaderMap,
     uri: axum::http::Uri,
+    policy: Option<axum::Extension<AdminReadPolicy>>,
     Json(data): Json<Value>,
 ) -> Reply {
     let db = auth.database.connect().map_err(unavailable)?;
@@ -15,7 +16,8 @@ pub(super) async fn handle(
         .transaction_with_behavior(libsql::TransactionBehavior::Immediate)
         .await
         .map_err(unavailable)?;
-    let result = perform(&auth, &tx, &headers, uri.path(), data).await;
+    let policy = policy.as_ref().map(|p| &p.0);
+    let result = perform(&auth, &tx, &headers, uri.path(), data, policy).await;
     if result.as_ref().is_ok_and(|r| r.status().is_success()) {
         tx.commit().await.map_err(unavailable)?;
     } else {
@@ -24,7 +26,7 @@ pub(super) async fn handle(
     result
 }
 
-async fn perform(auth: &Auth, tx: &Connection, headers: &HeaderMap, path: &str, data: Value) -> Reply {
+async fn perform(auth: &Auth, tx: &Connection, headers: &HeaderMap, path: &str, data: Value, policy: Option<&AdminReadPolicy>) -> Reply {
     let listing = path == "/admin/list-user-sessions";
     let Some(current) = session::lookup_on(tx, headers, auth).await? else {
         return Ok(error(S::UNAUTHORIZED, "UNAUTHORIZED", "Authentication required"));
@@ -33,7 +35,7 @@ async fn perform(auth: &Auth, tx: &Connection, headers: &HeaderMap, path: &str, 
         return support::begin(auth, tx, headers, current, path, data).await;
     }
     if path == "/admin/has-permission" {
-        return Ok(permission::check(&current.user.role,data));
+        return Ok(permission::check(auth, &current.user.role, data, policy));
     }
     if path == "/admin/update-user" {
         return profile::update(auth,tx,&current.user,data).await;

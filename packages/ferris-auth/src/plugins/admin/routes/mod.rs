@@ -16,6 +16,7 @@ mod password;
 mod create;
 mod profile;
 mod permission;
+pub use permission::{AdminReadAction, AdminReadPolicy};
 mod query;
 mod sessions;
 use axum::routing::post;
@@ -61,7 +62,8 @@ async fn respond(db: &Connection, req: Request, one: bool, auth: &Auth) -> AuthR
     let Some(current) = session::lookup_on(db, req.headers(), auth).await? else {
         return Ok(error(S::UNAUTHORIZED, "UNAUTHORIZED", "Authentication required"));
     };
-    if current.user.role != "superadmin" {
+    let action = if one { AdminReadAction::Get } else { AdminReadAction::List };
+    if !permission::allows(auth, &current.user.role, action, req.extensions().get()) {
         return Ok(if one {
             error(
                 S::FORBIDDEN,

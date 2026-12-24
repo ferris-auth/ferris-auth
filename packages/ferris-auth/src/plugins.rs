@@ -14,6 +14,8 @@ pub fn username_with_availability(options: UsernameAvailabilityOptions) -> Plugi
 pub fn username() -> Plugin {
     Plugin::Username
 }
+pub use crate::auth::admin::{AdminReadAction, AdminReadPolicy};
+
 pub fn admin() -> Plugin {
     Plugin::Admin
 }
