@@ -51,7 +51,10 @@ impl Jwt {
     /// Public keys only. Mount under the application's auth prefix.
     pub fn router(&self) -> Router {
         let jwt = self.clone();
-        keys(move || async move { jwt.get_jwks() })
+        keys(
+            &self.options.jwks_path,
+            move || async move { jwt.get_jwks() },
+        )
     }
 
     /// Explicit opt-in. Resolve the session digest against live server state on every GET.
@@ -67,13 +70,13 @@ impl Jwt {
     }
 }
 
-pub(super) fn keys<F, Fut>(load: F) -> Router
+pub(super) fn keys<F, Fut>(path: &str, load: F) -> Router
 where
     F: FnOnce() -> Fut + Clone + Send + Sync + 'static,
     Fut: Future<Output = Option<Value>> + Send + 'static,
 {
     Router::new().route(
-        "/jwks",
+        path,
         get(move || async move {
             load()
                 .await

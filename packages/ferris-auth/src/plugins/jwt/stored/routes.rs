@@ -11,7 +11,9 @@ impl StoredJwt {
         F: Fn() -> Option<D> + Clone + Send + Sync + 'static,
     {
         let jwt = self.clone();
-        keys(move || async move { jwt.get_jwks(&connect()?).await })
+        keys(&self.options.jwks_path, move || async move {
+            jwt.get_jwks(&connect()?).await
+        })
     }
 
     /// Enable only with a trusted, live resolver of the browser session digest.

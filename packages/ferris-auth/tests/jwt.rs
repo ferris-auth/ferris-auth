@@ -70,6 +70,8 @@ fn overlap_and_revocation() {
         assert!(jwt.verify_jwt(&next, None).is_some());
     }
 }
+#[path = "jwt/options.rs"]
+mod options;
 #[path = "jwt/routes.rs"]
 mod routes;
 #[path = "jwt/stored.rs"]
