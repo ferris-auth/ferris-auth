@@ -358,7 +358,18 @@ dependencies = [
 name = "ferris-auth-passkey"
 version = "1.7.32"
 dependencies = [
+ "axum",
+ "base64 0.23.1",
+ "chrono",
  "ferris-auth-core",
+ "getrandom 0.4.4",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "tokio",
+ "tower 0.5.3",
+ "uuid",
+ "webauthn-authenticator-rs",
  "webauthn-rs",
 ]
 

@@ -27,6 +27,16 @@ pub(super) async fn check(app: &Router, c: &str) -> String {
     let (_, issued) = send(app, "", finish, proof.clone(), 200).await;
     assert!(!issued.is_empty());
     send(app, "", finish, proof, 401).await;
+    let list = "passkey/list-user-passkeys";
+    let (keys, _) = send(app, c, list, Value::Null, 200).await;
+    assert_eq!(keys.as_array().unwrap().len(), 1);
+    assert!(keys[0].get("publicKey").is_none());
+    let input = json!({"id":keys[0]["id"],"name":"fixture key"});
+    let (named, _) = send(app, c, "passkey/update-passkey", input.clone(), 200).await;
+    assert_eq!(named["passkey"]["name"], "fixture key");
+    send(app, c, "passkey/delete-passkey", input, 200).await;
+    assert_eq!(send(app, c, list, Value::Null, 200).await.0, json!([]));
+    send(app, "", "passkey/login", json!({"username":"fixture"}), 401).await;
     let (enroll, _) = send(app, c, "two-factor/setup", password, 200).await;
     let secret = totp_rs::Secret::try_from_base32(enroll["secret"].as_str().unwrap()).unwrap();
     let code = totp_rs::Builder::new()

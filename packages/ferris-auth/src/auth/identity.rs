@@ -82,10 +82,7 @@ pub(super) fn routes(auth: &Auth) -> Router<Arc<Auth>> {
         }
     }
     if auth.plugins.has("passkey") {
-        router = router.merge(passkeys::routes());
-        if !auth.managed {
-            router = router.merge(passkeys::manage::routes());
-        }
+        router = router.merge(auth_passkey::routes::<Auth>(auth.managed));
     }
     router.layer(axum::extract::DefaultBodyLimit::max(32768))
 }

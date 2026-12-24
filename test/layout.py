@@ -30,3 +30,4 @@ assert workspace["version"] == "1.7.32" and workspace["publish"] is False
 
 import runpy
 runpy.run_path("test/routing.py")
+runpy.run_path("test/passkey.py")
