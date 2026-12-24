@@ -13,14 +13,9 @@ pub(super) async fn consume(
         .transaction_with_behavior(libsql::TransactionBehavior::Immediate)
         .await
         .map_err(unavailable)?;
-    let row = tx
-        .query(
-            "SELECT secret,backupCodes,lastStep FROM twoFactor JOIN factor_state USING(userId) WHERE userId=?1
-        AND (lockedUntil IS NULL OR lockedUntil<=?2)
-        AND ((verified=1 AND ?3 IS NULL) OR (verified=0 AND pendingSession=?3 AND pendingUntil>?2
-        AND EXISTS(SELECT 1 FROM eligible_session WHERE allowedFrom<=?2 AND id=?3 AND userId=?1 AND expiresAt>?2)))",
-            params![user, now, session],
-        )
+    let row = auth
+        .adapter
+        .query(&tx, Operation::Factors(Op::Load(user, now, session)))
         .await
         .map_err(unavailable)?
         .next()
@@ -49,43 +44,37 @@ pub(super) async fn consume(
     if let Some(index) = backup {
         hashes.remove(index);
     } else if step.is_none() {
-        tx.execute(
-            "UPDATE twoFactor SET failedVerificationCount=(failedVerificationCount+1)%5,
-          lockedUntil=CASE WHEN failedVerificationCount>=4 THEN ? ELSE NULL END WHERE userId=?",
-            params![now + 300000, user],
-        )
-        .await
-        .map_err(unavailable)?;
+        auth.adapter
+            .execute(&tx, Operation::Factors(Op::Failure(now + 300000, user)))
+            .await
+            .map_err(unavailable)?;
         tx.commit().await.map_err(unavailable)?;
         return Err(denied());
     }
-    tx.execute(
-        "UPDATE factor_state SET lastStep=?,pendingSession=NULL,pendingUntil=NULL WHERE userId=?",
-        params![step.unwrap_or(last), user],
-    )
-    .await
-    .map_err(unavailable)?;
-    tx.execute(
-        "UPDATE twoFactor SET backupCodes=?,failedVerificationCount=0,
-        lockedUntil=NULL,verified=1 WHERE userId=?",
-        params![json!(hashes).to_string(), user],
-    )
-    .await
-    .map_err(unavailable)?;
+    auth.adapter
+        .execute(
+            &tx,
+            Operation::Factors(Op::Advance(step.unwrap_or(last), user)),
+        )
+        .await
+        .map_err(unavailable)?;
+    auth.adapter
+        .execute(
+            &tx,
+            Operation::Factors(Op::Verify(&json!(hashes).to_string(), user)),
+        )
+        .await
+        .map_err(unavailable)?;
     if let Some(keep) = session {
-        tx.execute(
-            "INSERT INTO factor_session(sessionId,userId) VALUES(?,?)",
-            params![keep, user],
-        )
-        .await
-        .map_err(unavailable)?;
-        tx.execute(
-            "UPDATE user SET twoFactorEnabled=1,updatedAt=? WHERE id=?",
-            params![now, user],
-        )
-        .await
-        .map_err(unavailable)?;
-        use crate::adapters::Operation;
+        auth.adapter
+            .execute(&tx, Operation::Factors(Op::Session(keep, user)))
+            .await
+            .map_err(unavailable)?;
+        auth.adapter
+            .execute(&tx, Operation::Factors(Op::Enable(now, user)))
+            .await
+            .map_err(unavailable)?;
+
         auth.adapter
             .execute(&tx, Operation::RevokeOthers(user, keep))
             .await

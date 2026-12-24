@@ -24,30 +24,40 @@ impl Phone {
         let n = &input.phone_number;
         self.limit(c, ip, n, true).await?;
         let t = begin(c).await?;
-        let Some(user) = eligible(&t, n).await? else {
+        let Some(user) = eligible(self.adapter, &t, n).await? else {
             t.commit().await?;
             return Ok(());
         };
         let id = Uuid::now_v7().to_string();
         let code = pin()?;
         let data = Zeroizing::new(format!("otp/{id}/{user}/{n}/{}", code.as_str()));
-        let tag = hmac::sign(&self.0, data.as_bytes());
-        t.execute(
-            "INSERT OR REPLACE INTO phone_otp(userId,id,digest,expires) VALUES(?,?,?,?)",
-            params![user, id.clone(), tag.as_ref(), now(&t).await? + 300000],
-        )
-        .await?;
+        let tag = hmac::sign(&self.key, data.as_bytes());
+        self.adapter
+            .execute(
+                &t,
+                Operation::Phone(Op::Store {
+                    user: &user,
+                    id: &id,
+                    digest: tag.as_ref(),
+                    expires: now(self.adapter, &t).await? + 300000,
+                }),
+            )
+            .await?;
         t.commit().await?;
         // A pending challenge cannot be redeemed, even on timeout or cancellation.
         if deliver(n, &code).await.is_err() {
-            c.execute("DELETE FROM phone_otp WHERE id=?", [id]).await?;
+            self.adapter
+                .execute(c, Operation::Phone(Op::Delete(&id)))
+                .await?;
             return Err(Error::Unavailable);
         }
-        if c.execute(
-            "UPDATE phone_otp SET sent=1 WHERE id=? AND expires>?",
-            params![id, now(c).await?],
-        )
-        .await?
+        if self
+            .adapter
+            .execute(
+                c,
+                Operation::Phone(Op::Sent(&id, now(self.adapter, c).await?)),
+            )
+            .await?
             != 1
         {
             return Err(Error::Unavailable);

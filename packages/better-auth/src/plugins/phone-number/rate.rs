@@ -8,13 +8,19 @@ impl Phone {
         cap: i64,
         span: i64,
     ) -> Result<bool> {
-        let key = hmac::sign(&self.0, scope.as_bytes());
-        Ok(c.execute(
-            "INSERT INTO phone_rate(bucket,at) SELECT ?1,?2
-     WHERE (SELECT count(*) FROM phone_rate WHERE bucket=?1 AND at>?3)<?4",
-            params![key.as_ref(), at, at - span, cap],
-        )
-        .await?
+        let key = hmac::sign(&self.key, scope.as_bytes());
+        Ok(self
+            .adapter
+            .execute(
+                c,
+                Operation::Phone(Op::Charge {
+                    bucket: key.as_ref(),
+                    at,
+                    since: at - span,
+                    cap,
+                }),
+            )
+            .await?
             == 1)
     }
     pub(super) async fn limit(
@@ -25,10 +31,12 @@ impl Phone {
         send: bool,
     ) -> Result<()> {
         let t = begin(c).await?;
-        let at = now(&t).await?;
-        t.execute("DELETE FROM phone_rate WHERE at<=?", [at - 300000])
+        let at = now(self.adapter, &t).await?;
+        self.adapter
+            .execute(&t, Operation::Phone(Op::PruneRate(at - 300000)))
             .await?;
-        t.execute("DELETE FROM phone_otp WHERE expires<=?", [at - 300000])
+        self.adapter
+            .execute(&t, Operation::Phone(Op::PruneOtp(at - 300000)))
             .await?;
         let ip = ip.to_canonical();
         let allowed = self

@@ -1,4 +1,6 @@
 use super::*;
+use crate::adapters::Operation;
+use auth_core::storage::factors::Op;
 mod verify;
 use super::super::cookie::{digest, random_token};
 pub(super) fn routes() -> Router<Arc<Auth>> {
@@ -52,31 +54,33 @@ async fn setup(
         .transaction_with_behavior(libsql::TransactionBehavior::Immediate)
         .await
         .map_err(unavailable)?;
-    let n = tx
+    let n = auth
+        .adapter
         .execute(
-            "INSERT INTO twoFactor(id,userId,secret,backupCodes)
-        VALUES(?,?,?,?) ON CONFLICT(userId) DO UPDATE SET
-        secret=excluded.secret,backupCodes=excluded.backupCodes WHERE verified=0",
-            params![
-                id(),
-                s.user.id.as_str(),
-                encrypted,
-                json!(hashes).to_string()
-            ],
+            &tx,
+            Operation::Factors(Op::Enroll {
+                id: &id(),
+                user: &s.user.id,
+                secret: &encrypted,
+                codes: &json!(hashes).to_string(),
+            }),
         )
         .await
         .map_err(unavailable)?;
     if n != 1 {
         return Err(bad());
     }
-    tx.execute(
-        "INSERT INTO factor_state(userId,pendingSession,pendingUntil)
-        VALUES(?,?,?) ON CONFLICT(userId) DO UPDATE SET
-        pendingSession=excluded.pendingSession,pendingUntil=excluded.pendingUntil",
-        params![s.user.id, s.session.id, now_millis() + 600000],
-    )
-    .await
-    .map_err(unavailable)?;
+    auth.adapter
+        .execute(
+            &tx,
+            Operation::Factors(Op::Pending(
+                &s.user.id,
+                &s.session.id,
+                now_millis() + 600000,
+            )),
+        )
+        .await
+        .map_err(unavailable)?;
     tx.commit().await.map_err(unavailable)?;
     enrollment["backupCodes"] = json!(codes);
     Ok(Json(enrollment))

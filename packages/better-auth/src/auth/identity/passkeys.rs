@@ -1,4 +1,6 @@
 use super::*;
+use crate::adapters::{Adapter, Operation};
+use auth_core::storage::passkeys::{Op, Registration};
 use webauthn_rs::prelude::*;
 mod ceremony;
 mod finish;
@@ -29,7 +31,7 @@ async fn register(
 ) -> AuthResult<Json<Value>> {
     let s = recheck(&auth, &h, input.password).await?;
     let db = auth.database.connect().map_err(unavailable)?;
-    let keys = store::load(&db, &s.user.id).await?;
+    let keys = store::load(auth.adapter, &db, &s.user.id).await?;
     if keys.len() >= 10 {
         return Err(bad());
     }
@@ -46,6 +48,7 @@ async fn register(
         )
         .map_err(|_| bad())?;
     ceremony::start(
+        auth.adapter,
         &db,
         json!(options),
         json!({"register":state,"user":s.user.id,"session":s.session.id}),
@@ -58,11 +61,9 @@ async fn login(State(auth): State<Arc<Auth>>, Json(input): Json<Login>) -> AuthR
     auth.identity.challenge(input.turnstile).await?;
     let db = auth.database.connect().map_err(unavailable)?;
     let name = super::super::credentials::normalize_username(&input.username).ok_or_else(denied)?;
-    let user: String = db
-        .query(
-            "SELECT id FROM user WHERE username=? AND EXISTS(SELECT 1 FROM human_member WHERE userId=user.id) AND (banned=0 OR banExpires<=?)",
-            params![name, now_millis()],
-        )
+    let user: String = auth
+        .adapter
+        .query(&db, Operation::Passkeys(Op::User(&name, now_millis())))
         .await
         .map_err(unavailable)?
         .next()
@@ -71,7 +72,7 @@ async fn login(State(auth): State<Arc<Auth>>, Json(input): Json<Login>) -> AuthR
         .ok_or_else(denied)?
         .get(0)
         .map_err(unavailable)?;
-    let keys = store::load(&db, &user).await?;
+    let keys = store::load(auth.adapter, &db, &user).await?;
     if keys.is_empty() {
         return Err(denied());
     }
@@ -81,5 +82,11 @@ async fn login(State(auth): State<Arc<Auth>>, Json(input): Json<Login>) -> AuthR
         .web
         .start_passkey_authentication(&keys)
         .map_err(|_| denied())?;
-    ceremony::start(&db, json!(options), json!({"login":state,"user":user})).await
+    ceremony::start(
+        auth.adapter,
+        &db,
+        json!(options),
+        json!({"login":state,"user":user}),
+    )
+    .await
 }

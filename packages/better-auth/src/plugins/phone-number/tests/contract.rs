@@ -59,7 +59,7 @@ async fn failed_issuer_rolls_back() -> Result<()> {
         })
         .await;
     assert_eq!(r, Err(Error::Unavailable));
-    assert!(eligible(&c, N).await?.is_some());
+    assert!(eligible(p.adapter, &c, N).await?.is_some());
     p.verify(&c, ip(), check(&code), async |_, _| Ok(())).await
 }
 #[tokio::test]

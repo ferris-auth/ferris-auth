@@ -2,45 +2,42 @@ use super::*;
 use crate::auth::cookie::{digest, random_token};
 
 pub(super) async fn start(
+    adapter: Adapter,
     db: &Connection,
     options: Value,
     state: Value,
 ) -> AuthResult<Json<Value>> {
     let handle = random_token();
     let now = now_millis();
-    db.execute(
-        "DELETE FROM verification WHERE identifier='auth-passkey' AND expiresAt<=?",
-        [now],
-    )
-    .await
-    .map_err(unavailable)?;
-    db.execute(
-        "INSERT INTO verification(id,identifier,value,expiresAt,createdAt,updatedAt)
-        VALUES(?,'auth-passkey',?,?,?,?)",
-        params![
-            id(),
-            json!({"handle":digest(&handle),"state":state}).to_string(),
-            now + 120000,
-            now,
-            now
-        ],
-    )
-    .await
-    .map_err(unavailable)?;
+    adapter
+        .execute(db, Operation::Passkeys(Op::Prune(now)))
+        .await
+        .map_err(unavailable)?;
+    adapter
+        .execute(
+            db,
+            Operation::Passkeys(Op::Start(
+                &id(),
+                &json!({"handle":digest(&handle),"state":state}).to_string(),
+                now + 120000,
+                now,
+            )),
+        )
+        .await
+        .map_err(unavailable)?;
     Ok(Json(
         json!({"handle":handle,"options":options["publicKey"]}),
     ))
 }
 
-pub(super) async fn take(db: &Connection, handle: &str) -> AuthResult<Value> {
+pub(super) async fn take(adapter: Adapter, db: &Connection, handle: &str) -> AuthResult<Value> {
     if handle.len() != 43 {
         return Err(denied());
     }
-    let row = db
+    let row = adapter
         .query(
-            "DELETE FROM verification WHERE identifier='auth-passkey'
-       AND json_extract(value,'$.handle')=? AND expiresAt>? RETURNING value",
-            params![digest(handle), now_millis()],
+            db,
+            Operation::Passkeys(Op::Take(&digest(handle), now_millis())),
         )
         .await
         .map_err(unavailable)?

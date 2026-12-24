@@ -28,7 +28,10 @@ async fn setup() -> Result<(Phone, Connection)> {
         params![Uuid::now_v7().to_string(), N],
     )
     .await?;
-    Ok((Phone::new(&[7; 32])?, c))
+    let phone = Phone::new(&[7; 32])?;
+    #[cfg(feature = "sea-orm")]
+    let phone = phone.with_adapter(crate::adapters::SeaOrmAdapter.into());
+    Ok((phone, c))
 }
 async fn capture(p: &Phone, c: &Connection) -> Result<String> {
     let mut issued = String::new();
@@ -55,7 +58,7 @@ async fn success_then_replay() -> Result<()> {
         .await?
         .unwrap();
     assert_eq!(row.get::<i64>(0)?, 32);
-    assert!((295000..=300000).contains(&(row.get::<i64>(1)? - now(&c).await?)));
+    assert!((295000..=300000).contains(&(row.get::<i64>(1)? - now(p.adapter, &c).await?)));
     assert_eq!(
         Uuid::parse_str(&row.get::<String>(2)?)
             .unwrap()
@@ -68,7 +71,7 @@ async fn success_then_replay() -> Result<()> {
         Err(Error::Invalid)
     );
     p.verify(&c, ip(), check(&code), async |t, id| {
-        assert_eq!(eligible(t, N).await?.as_deref(), Some(id));
+        assert_eq!(eligible(p.adapter, t, N).await?.as_deref(), Some(id));
         assert!(
             t.query("SELECT id FROM phone_otp", ())
                 .await?

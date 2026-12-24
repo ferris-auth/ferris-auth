@@ -16,13 +16,12 @@ impl Phone {
             return Err(Error::BadBody);
         }
         let t = begin(c).await?;
-        let user = eligible(&t, n).await?.ok_or(Error::Forbidden)?;
-        let row = t
-            .query(
-                "SELECT id,digest,expires,attempts FROM phone_otp
-      WHERE userId=? AND sent=1",
-                [user.clone()],
-            )
+        let user = eligible(self.adapter, &t, n)
+            .await?
+            .ok_or(Error::Forbidden)?;
+        let row = self
+            .adapter
+            .query(&t, Operation::Phone(Op::Load(&user)))
             .await?
             .next()
             .await?
@@ -32,14 +31,20 @@ impl Phone {
         let expires: i64 = row.get(2)?;
         let attempts: i64 = row.get(3)?;
         let data = Zeroizing::new(format!("otp/{id}/{user}/{n}/{}", code.as_str()));
-        let expired = expires <= now(&t).await?;
-        if !expired && attempts < 5 && hmac::verify(&self.0, data.as_bytes(), &digest).is_err() {
-            t.execute("UPDATE phone_otp SET attempts=attempts+1 WHERE id=?", [id])
+        let expired = expires <= now(self.adapter, &t).await?;
+        if !expired && attempts < 5 && hmac::verify(&self.key, data.as_bytes(), &digest).is_err() {
+            self.adapter
+                .execute(&t, Operation::Phone(Op::Attempt(&id)))
                 .await?;
             t.commit().await?;
             return Err(Error::Invalid);
         }
-        if t.execute("DELETE FROM phone_otp WHERE id=?", [id]).await? != 1 {
+        if self
+            .adapter
+            .execute(&t, Operation::Phone(Op::Delete(&id)))
+            .await?
+            != 1
+        {
             return Err(Error::Missing);
         }
         if expired || attempts >= 5 {

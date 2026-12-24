@@ -1,5 +1,9 @@
 //! The two allowed phone-number operations. No public router or issuer.
-use libsql::{Connection, params};
+use crate::adapters::{Adapter, Operation};
+use auth_core::storage::phone::Op;
+use libsql::Connection;
+#[cfg(test)]
+use libsql::params;
 use ring::hmac;
 use std::net::IpAddr;
 use uuid::Uuid;
@@ -12,7 +16,10 @@ mod verify;
 pub mod wire;
 
 pub const SCHEMA: &str = include_str!("schema.sql");
-pub struct Phone(hmac::Key);
+pub struct Phone {
+    key: hmac::Key,
+    adapter: Adapter,
+}
 #[derive(Debug, PartialEq)]
 pub enum Error {
     InvalidNumber,
@@ -43,12 +50,19 @@ pub struct VerifyBody {
 }
 
 impl Phone {
+    pub fn with_adapter(mut self, adapter: Adapter) -> Self {
+        self.adapter = adapter;
+        self
+    }
     // Pass a dedicated, stable, high-entropy key supplied by the host.
     pub fn new(key: &[u8; 32]) -> Result<Self> {
         if *key == [0; 32] {
             return Err(Error::Unavailable);
         }
-        Ok(Self(hmac::Key::new(hmac::HMAC_SHA256, key)))
+        Ok(Self {
+            key: hmac::Key::new(hmac::HMAC_SHA256, key),
+            adapter: Adapter::default(),
+        })
     }
 }
 fn valid(s: &str) -> bool {
@@ -59,15 +73,8 @@ fn valid(s: &str) -> bool {
         && b[2] >= b'2'
         && b[5] >= b'2'
 }
-async fn eligible(c: &Connection, n: &str) -> Result<Option<String>> {
-    let mut rows = c
-        .query(
-            "SELECT id FROM user u WHERE phoneNumber=? AND phoneNumberVerified=1
-   AND role='user' AND banned=0 AND twoFactorEnabled=0
-   AND NOT EXISTS(SELECT 1 FROM member m WHERE m.userId=u.id AND m.role IS NOT 'member')",
-            [n],
-        )
-        .await?;
+async fn eligible(adapter: Adapter, c: &Connection, n: &str) -> Result<Option<String>> {
+    let mut rows = adapter.query(c, Operation::Phone(Op::Eligible(n))).await?;
     let Some(row) = rows.next().await? else {
         return Ok(None);
     };
@@ -87,10 +94,8 @@ async fn begin(c: &Connection) -> Result<libsql::Transaction> {
             .await?,
     )
 }
-async fn now(c: &Connection) -> Result<i64> {
-    let mut rows = c
-        .query("SELECT CAST(unixepoch('subsec')*1000 AS INTEGER)", ())
-        .await?;
+async fn now(adapter: Adapter, c: &Connection) -> Result<i64> {
+    let mut rows = adapter.query(c, Operation::Phone(Op::Now)).await?;
     Ok(rows.next().await?.ok_or(Error::Unavailable)?.get(0)?)
 }
 pub fn phone_number() -> auth_core::Plugin {

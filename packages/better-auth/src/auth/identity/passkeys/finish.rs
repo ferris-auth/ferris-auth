@@ -14,7 +14,7 @@ pub(super) async fn complete(
     Json(input): Json<Finish>,
 ) -> AuthResult<Response> {
     let db = auth.database.connect().map_err(unavailable)?;
-    let state = ceremony::take(&db, &input.handle).await?;
+    let state = ceremony::take(auth.adapter, &db, &input.handle).await?;
     let user = state["user"].as_str().ok_or_else(denied)?;
     let web = &auth.identity.advanced()?.web;
     if !state["register"].is_null() {
@@ -27,7 +27,7 @@ pub(super) async fn complete(
         let key = web
             .finish_passkey_registration(&reg, &challenge)
             .map_err(|_| denied())?;
-        store::add(&db, &s, &key).await?;
+        store::add(auth.adapter, &db, &s, &key).await?;
         return Ok(Code::NO_CONTENT.into_response());
     }
     let assertion = serde_json::from_value(input.credential).map_err(|_| bad())?;
@@ -38,7 +38,7 @@ pub(super) async fn complete(
     if !result.user_verified() {
         return Err(denied());
     }
-    let mut key = store::load(&db, user)
+    let mut key = store::load(auth.adapter, &db, user)
         .await?
         .into_iter()
         .find(|k| k.cred_id() == result.cred_id())
@@ -57,17 +57,17 @@ pub(super) async fn complete(
         .ok_or_else(denied)?;
     factor(&auth, &db, &record, input.code).await?;
     let count = result.counter() as i64;
-    let n = db
+    let n = auth
+        .adapter
         .execute(
-            "UPDATE passkey SET publicKey=?1,counter=?2,backedUp=?3
-        WHERE userId=?4 AND credentialID=?5 AND (counter<?2 OR (counter=0 AND ?2=0))",
-            params![
-                json!(key).to_string(),
-                count,
-                result.backup_state() as i64,
+            &db,
+            Operation::Passkeys(Op::Advance {
+                key: &json!(key).to_string(),
+                counter: count,
+                backed: result.backup_state(),
                 user,
-                store::encoded(&key)
-            ],
+                credential: &store::encoded(&key),
+            }),
         )
         .await
         .map_err(unavailable)?;
