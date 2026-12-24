@@ -42,6 +42,7 @@ pub fn build(db: DbBackend, op: Op<'_>) -> Statement {
             }
             return db.build(&update);
         }
+        Op::ClearExpiredBan(id, now) => return profile::expire_ban(db, id, now),
         Op::Sessions(id, teams) => {
             let mut sessions = Query::select();
             sessions.columns(auth_core::storage::admin::SESSION_FIELDS);

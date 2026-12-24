@@ -20,3 +20,11 @@ pub(super) fn build(op: Action<'_>) -> Result<(String, Vec<Value>)> {
             token,actor,org,now),
     }
 }
+
+pub(super) fn expire_ban(id: &str, now: i64) -> Result<(String, Vec<Value>)> {
+    bind!(
+        "UPDATE user SET banned=0,banReason=NULL,banExpires=NULL
+         WHERE id=? AND role IN ('user','admin','superadmin') AND banned=1 AND banExpires<?",
+        id, now
+    )
+}

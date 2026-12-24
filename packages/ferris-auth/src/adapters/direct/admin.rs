@@ -50,6 +50,7 @@ pub(crate) fn build(op: Op<'_>) -> Result<(String, Vec<Value>)> {
                 id
             );
         }
+        Op::ClearExpiredBan(id, now) => return actions::expire_ban(id, now),
         Op::Sessions(id, teams) => {
             let cols = auth_core::storage::admin::SESSION_FIELDS.join(",");
             let team = if teams { ",activeTeamId" } else { "" };

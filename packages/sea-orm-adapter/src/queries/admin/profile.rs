@@ -24,3 +24,17 @@ pub(super) fn username(
     }
     db.build(&update)
 }
+
+pub(super) fn expire_ban(db: DbBackend, id: &str, now: i64) -> Statement {
+    db.build(
+        Query::update()
+            .table("user")
+            .value("banned", false)
+            .value("banReason", Option::<String>::None)
+            .value("banExpires", Option::<i64>::None)
+            .and_where(Expr::col("id").eq(id))
+            .and_where(Expr::col("role").is_in(["user", "admin", "superadmin"]))
+            .and_where(Expr::col("banned").eq(true))
+            .and_where(Expr::col("banExpires").lt(now)),
+    )
+}

@@ -77,6 +77,7 @@ pub enum Op<'a> {
     Password(&'a str,&'a str,i64),
     SetRole(&'a str, &'a str, i64),
     Ban(&'a str, Option<&'a str>, Option<i64>, i64),
+    ClearExpiredBan(&'a str, i64),
     RevokeUser(&'a str),
     RevokeId(&'a str),
 }

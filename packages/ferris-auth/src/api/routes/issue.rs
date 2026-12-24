@@ -11,6 +11,7 @@ use axum::{
     response::Response,
 };
 use uuid::Uuid;
+#[path = "issue/ban.rs"] mod ban;
 const SESSION_SECONDS: i64 = 8 * 60 * 60;
 pub(super) async fn create_session(
     connection: &Connection,
@@ -32,14 +33,15 @@ pub(super) async fn create_session(
     result
 }
 
-/// Caller must verify all factors, own the transaction and commit before sending cookies.
+/// Call only after factor verification. Commit before sending cookies.
 pub(super) async fn create_session_on(
     transaction: &Connection,
     headers: &HeaderMap,
-    user: User,
+    mut user: User,
     auth: &super::Auth,
     opts: super::sign_in::input::Options,
 ) -> AuthResult<Response> {
+    ban::expire(auth, transaction, &mut user).await?;
     let (org, home) = auth
         .adapter
         .preferred(transaction, &user.id)
