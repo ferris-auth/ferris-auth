@@ -1,4 +1,4 @@
-//! Configuration for standalone username availability checks.
+//! Configuration for standalone username routes.
 use crate::{Plugin, Registry};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -32,3 +32,8 @@ pub struct UsernameWriteOptions {
     pub normalize: fn(&str) -> String,
     pub validation_order: UsernameValidationOrder,
 }
+
+/// Prevent changing an existing username on standalone self-update.
+/// Install with `axum::Extension`. Display-name changes remain allowed.
+#[derive(Clone, Copy, Debug)]
+pub struct ImmutableUsername;

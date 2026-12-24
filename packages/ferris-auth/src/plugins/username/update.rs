@@ -4,7 +4,7 @@ use crate::auth::{admin::routes::support, errors::error, identity, now_millis, s
 use crate::storage::Connection;
 use auth_core::{
     storage::admin::{Field, Op, Plan},
-    username::UsernameWriteOptions,
+    username::{ImmutableUsername, UsernameWriteOptions},
 };
 use axum::{Extension, response::IntoResponse};
 use serde_json::{Value, json};
@@ -15,6 +15,7 @@ pub(super) async fn handle(
     State(auth): State<Arc<Auth>>,
     headers: HeaderMap,
     options: Option<Extension<UsernameWriteOptions>>,
+    immutable: Option<Extension<ImmutableUsername>>,
     Json(value): Json<Value>,
 ) -> AuthResult<Response> {
     if auth.managed.is_some() || support::present(&headers) {
@@ -56,7 +57,15 @@ pub(super) async fn handle(
         .transaction_with_behavior(libsql::TransactionBehavior::Immediate)
         .await
         .map_err(unavailable)?;
-    let reply = write(&auth, &tx, &headers, username.as_deref(), display).await;
+    let reply = write(
+        &auth,
+        &tx,
+        &headers,
+        username.as_deref(),
+        display,
+        immutable.is_some(),
+    )
+    .await;
     if reply.as_ref().is_ok_and(|r| r.status().is_success()) {
         tx.commit().await
     } else {
@@ -72,12 +81,20 @@ async fn write(
     headers: &HeaderMap,
     username: Option<&str>,
     display: Option<&str>,
+    immutable: bool,
 ) -> AuthResult<Response> {
     let current = session::lookup_on(tx, headers, auth)
         .await?
         .ok_or_else(identity::denied)?;
     let id = &current.user.id;
     if let Some(name) = username {
+        if immutable && !current.user.username.is_empty() && current.user.username != name {
+            return Ok(error(
+                StatusCode::BAD_REQUEST,
+                "USERNAME_IS_IMMUTABLE",
+                "Username cannot be updated",
+            ));
+        }
         let plan = Plan {
             filter: Some((Field::Username, false, name.to_owned())),
             limit: 1,
