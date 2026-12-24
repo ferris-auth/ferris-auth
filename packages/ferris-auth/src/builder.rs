@@ -61,8 +61,8 @@ impl Builder {
         let protocol = self.protocol(crate::storage::local(db.clone()), &c.origin)?;
         let p = self.0;
         let app = auth::router(crate::storage::local(db.clone()), c, p.clone(), self.1)?;
-        auth::schema::install(&db, &p, self.1).await?;
-        Ok(app.merge(protocol))
+        let dates = auth::schema::install(&db, &p, self.1).await?;
+        Ok(app.layer(axum::Extension(dates)).merge(protocol))
     }
 }
 

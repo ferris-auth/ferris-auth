@@ -33,6 +33,7 @@ pub enum Op<'a> {
     Team(&'a str, &'a str),
     Teams(&'a str),
     NewTeam(&'a str, &'a str, &'a str, i64),
+    NewTeamWithDate(&'a str, &'a str, &'a str, i64, Option<i64>),
     Add(&'a str, &'a str, &'a str, &'a str, i64),
     Membership(&'a str, &'a str),
     TeamMembers(&'a str, &'a str),

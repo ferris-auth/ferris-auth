@@ -57,7 +57,7 @@ impl Configured {
         }
         match path {
             "/organization/create" => {
-                lifecycle::create(adapter, db, &a.user, session, Some(&a.org), b, self.0).await
+                lifecycle::create(adapter, db, &a.user, session, Some(&a.org), b, self.0, self.1).await
             }
             "/organization/invite-member" | "/organization/cancel-invitation"
             | "/organization/get-invitation" | "/organization/list-user-invitations"

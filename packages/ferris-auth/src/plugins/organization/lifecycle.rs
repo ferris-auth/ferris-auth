@@ -9,6 +9,7 @@ pub(super) async fn create(
     active: Option<&str>,
     b: &Value,
     options: OrganizationOptions,
+    dates: TeamDates,
 ) -> Result<Value> {
     if !options.allow_user_to_create_organization {
         return Err(err(403, "YOU_ARE_NOT_ALLOWED_TO_CREATE_A_NEW_ORGANIZATION"));
@@ -41,7 +42,7 @@ pub(super) async fn create(
         user,
         input(b, "name")?,
         input(b, "slug")?,
-        options.teams && options.default_team,
+        options.teams.then_some(dates).filter(|_| options.default_team),
     )
     .await?;
     made["logo"] = Value::Null;

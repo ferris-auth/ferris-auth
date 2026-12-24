@@ -30,7 +30,14 @@ pub(super) fn owner(db: DbBackend, id: &str, org: &str, user: &str, t: i64) -> S
             .values_panic([id.into(), org.into(), user.into(), "owner".into(), t.into()]),
     )
 }
-pub(super) fn new_team(db: DbBackend, id: &str, org: &str, name: &str, t: i64) -> Statement {
+pub(super) fn new_team(
+    db: DbBackend,
+    id: &str,
+    org: &str,
+    name: &str,
+    t: i64,
+    updated: Option<i64>,
+) -> Statement {
     db.build(
         Query::insert()
             .into_table(Team)
@@ -40,7 +47,7 @@ pub(super) fn new_team(db: DbBackend, id: &str, org: &str, name: &str, t: i64) -
                 org.into(),
                 name.into(),
                 t.into(),
-                t.into(),
+                updated.into(),
                 0i64.into(),
             ]),
     )

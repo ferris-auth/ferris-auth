@@ -9,13 +9,13 @@ pub(in crate::auth::schema) fn uuid(col: &str) -> String {
     )
 }
 
-pub(super) fn rules() -> Vec<String> {
+pub(super) fn rules(nullable_team_date: bool) -> Vec<String> {
     let mut rules = Vec::new();
     // Only fixed, embedded rules enter these triggers. No caller-supplied identifiers.
     // Preserve the exact DDL fingerprint for existing standalone installs.
     let source = format!(
         include_str!("constraints.sql"),
-        team_date = "NEW.updatedAt IS NULL OR ",
+        team_date = if nullable_team_date { "" } else { "NEW.updatedAt IS NULL OR " },
         seat_date = "NEW.createdAt IS NULL OR ",
         passkey_date = " OR NEW.createdAt IS NULL",
     );

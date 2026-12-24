@@ -20,7 +20,7 @@ impl Organization {
         .await
     }
     pub fn configured(options: OrganizationOptions) -> Configured {
-        Configured(options)
+        Configured(options, TeamDates::Legacy)
     }
     pub async fn provision(self, db: &impl Source, owner: &str, name: &str, slug: &str) -> Result<Value> {
         self.provision_with(Adapter::default(), db, owner, name, slug)
@@ -39,6 +39,9 @@ impl Organization {
 }
 
 impl Configured {
+    pub(crate) fn team_dates(self, dates: TeamDates) -> Self {
+        Self(self.0, dates)
+    }
     pub async fn call_with(
         self,
         adapter: Adapter,

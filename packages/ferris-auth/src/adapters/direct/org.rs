@@ -63,6 +63,7 @@ pub(crate) fn build(op: Op<'_>) -> Result<(String, Vec<Value>)> {
         DropMember(team, user) => bind!(sql::DROP_MEMBER, team, user),
         ClearActive(user, team, org) => bind!(sql::CLEAR_ACTIVE, user, team, org),
         NewTeam(id, org, name, t) => bind!(sql::NEW_TEAM, id, org, name, t, t),
+        NewTeamWithDate(id, org, name, t, updated) => bind!(sql::NEW_TEAM, id, org, name, t, updated),
         Add(id, team, user, key, t) => bind!(sql::ADD, id, team, user, key, t),
         Membership(team, user) => bind!(sql::MEMBERSHIP, team, user),
         Teams(org) => bind!(sql::TEAMS, org),

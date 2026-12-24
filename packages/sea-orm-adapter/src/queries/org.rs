@@ -1,7 +1,7 @@
 use auth_core::storage::org::Op;
 use sea_orm::{
     DbBackend, Statement,
-    sea_query::{Expr, ExprTrait, Order, Query},
+    sea_query::{Expr, ExprTrait, Query},
 };
 pub(super) mod columns;
 use columns::Col::*;
@@ -12,6 +12,7 @@ mod invites;
 mod invitations;
 pub(super) mod read;
 mod writes;
+mod team_read;
 
 pub fn build(db: DbBackend, op: Op<'_>) -> Statement {
     match op {
@@ -69,7 +70,8 @@ pub fn build(db: DbBackend, op: Op<'_>) -> Statement {
                 .and_where(Expr::col(UserId).eq(user)),
         ),
         Op::ClearActive(user, team, org) => writes::clear_active(db, user, team, org),
-        Op::NewTeam(id, org, name, t) => writes::new_team(db, id, org, name, t),
+        Op::NewTeam(id, org, name, t) => writes::new_team(db, id, org, name, t, Some(t)),
+        Op::NewTeamWithDate(id, org, name, t, date) => writes::new_team(db, id, org, name, t, date),
         Op::Add(id, team, user, key, t) => writes::add(db, id, team, user, key, t),
         Op::Membership(team, user) => db.build(
             Query::select()
@@ -78,19 +80,7 @@ pub fn build(db: DbBackend, op: Op<'_>) -> Statement {
                 .and_where(Expr::col(TeamId).eq(team))
                 .and_where(Expr::col(UserId).eq(user)),
         ),
-        Op::Teams(org) => db.build(
-            Query::select()
-                .columns([Id, Name, CreatedAt, UpdatedAt, MemberCount])
-                .from(Team)
-                .and_where(Expr::col(OrganizationId).eq(org))
-                .order_by(Id, Order::Asc),
-        ),
-        Op::Team(team, org) => db.build(
-            Query::select()
-                .column(Id)
-                .from(Team)
-                .and_where(Expr::col(Id).eq(team))
-                .and_where(Expr::col(OrganizationId).eq(org)),
-        ),
+        Op::Teams(org) => team_read::list(db, org),
+        Op::Team(team, org) => team_read::one(db, team, org),
     }
 }

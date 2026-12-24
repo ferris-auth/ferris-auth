@@ -11,7 +11,7 @@ pub async fn provision(
     let tx = db
         .transaction_with_behavior(TransactionBehavior::Immediate)
         .await?;
-    let result = create(adapter, &tx, owner_id, name, slug, enabled).await;
+    let result = create(adapter, &tx, owner_id, name, slug, enabled.then_some(TeamDates::Legacy)).await;
     if result.is_ok() {
         tx.commit().await?
     } else {
@@ -34,7 +34,7 @@ pub(super) async fn create(
     user: &str,
     name: &str,
     slug: &str,
-    enabled: bool,
+    team_dates: Option<TeamDates>,
 ) -> Result<Value> {
     if name.trim().is_empty() || name.len() > 128 || !valid_slug(slug) {
         return Err(err(400, "INVALID_INPUT"));
@@ -69,8 +69,8 @@ pub(super) async fn create(
     {
         return Err(err(500, "DATABASE_ERROR"));
     }
-    if enabled {
-        let team = teams::create(adapter, db, &o, name).await?;
+    if let Some(dates) = team_dates {
+        let team = teams::create(adapter, db, &o, name, dates).await?;
         teams::add(adapter, db, team["id"].as_str().unwrap(), user).await?;
     }
     Ok(json!({"id":o,"name":name,"slug":slug,"createdAt":date(t)?,

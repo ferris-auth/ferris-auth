@@ -85,7 +85,8 @@ mod lifecycle;
 use auth_core::storage::org::lifecycle::Change;
 use super::OrganizationOptions;
 #[derive(Clone, Copy)]
-pub struct Configured(OrganizationOptions);
+pub struct Configured(OrganizationOptions, TeamDates);
+use crate::auth::schema::TeamDates;
 pub(super) fn date(t: i64) -> Result<String> {
     chrono::DateTime::from_timestamp_millis(t)
         .map(|d| d.to_rfc3339_opts(chrono::SecondsFormat::Millis, true))
