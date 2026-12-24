@@ -63,12 +63,12 @@ def upload(key, version, bundle):
             request(idx)
             request(dl)
         actual = entry(idx, key, version)
+        if actual == bundle[name][0] and sha256(request(dl, key)).hexdigest() != actual['cksum']:
+            raise ValueError('existing archive checksum conflict ' + name)
         if actual is None:
             missing.append(name)
         elif actual != bundle[name][0]:
             raise ValueError('existing index conflict ' + name)
-        elif sha256(request(dl, key)).hexdigest() != actual['cksum']:
-            raise ValueError('existing archive checksum conflict ' + name)
     lines = []
     for name in NAMES:
         expected, payload = bundle[name]
