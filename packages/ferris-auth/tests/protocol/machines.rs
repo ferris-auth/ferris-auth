@@ -58,13 +58,21 @@ async fn multiple_machine_grants() {
     };
     for (k, r) in [("a", A), ("b", B)] {
         let v = mint(k, r, "read+list").await.value();
+        assert_eq!(v["expires_in"], 300);
+        assert_eq!(v["token_type"], "Bearer");
         assert!(v.get("refresh_token").is_none());
+        assert!(v.get("id_token").is_none());
         let t = v["access_token"].as_str().unwrap();
         let doc = inspect(k, t).await.value();
         assert_eq!(doc["active"], true);
         assert_eq!(doc["scope"], "read list");
         assert_eq!(doc["sub"], k);
         assert_eq!(doc["aud"], r);
+        assert_eq!(doc["exp"], v["expires_at"]);
+        assert_eq!(
+            doc["exp"].as_i64().unwrap() - doc["iat"].as_i64().unwrap(),
+            300
+        );
         assert!(doc.get("sid").is_none());
         call(&app, t, 401).await;
         if k == "a" {

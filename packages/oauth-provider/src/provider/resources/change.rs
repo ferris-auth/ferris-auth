@@ -1,4 +1,5 @@
 use super::*;
+use auth_sea_orm::sea_query::OnConflict;
 use record::{FIELDS, fields};
 
 pub(super) async fn create(ctx: Context<'_>, body: Value) -> Result<Response> {
@@ -21,13 +22,18 @@ pub(super) async fn create(ctx: Context<'_>, body: Value) -> Result<Response> {
                     .into_iter()
                     .chain(["id", "identifier", "createdAt", "updatedAt"]),
             )
-            .values_panic(values.into_iter().map(Into::into));
-        write(tx, &q).await?;
-        Ok((
-            StatusCode::CREATED,
-            Json(read::find(tx, k).await?.ok_or(Denied)?),
-        )
-            .into_response())
+            .values_panic(values.into_iter().map(Into::into))
+            .on_conflict(OnConflict::column("identifier").do_nothing().to_owned());
+        if db::count(tx, &q).await? == 0 {
+            return Ok((
+                StatusCode::BAD_REQUEST,
+                Json(json!({"error":"invalid_request",
+                    "error_description":format!("resource {k} already exists")})),
+            )
+                .into_response());
+        }
+        // The upstream server API projects the successful result as 200.
+        Ok(Json(read::find(tx, k).await?.ok_or(Denied)?).into_response())
     })
     .await
 }

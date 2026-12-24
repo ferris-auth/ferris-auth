@@ -50,10 +50,11 @@ pub async fn token(s: &Server, h: &HeaderMap, b: &[u8]) -> Result<Response> {
         }
         let binding = g.current(s, tx, &scopes).await?;
         let t = now_millis() / 1000;
+        let expires = t + 300;
         let key = id();
         let scope = scopes.join(" ");
         let v = json!({"sub":g.client,"azp":g.client,"client_id":g.client,"scope":scope,
-            "iat":t,"exp":t+300,"iss":s.issuer,"aud":g.resource,"jti":key,"binding":binding});
+            "iat":t,"exp":expires,"iss":s.issuer,"aud":g.resource,"jti":key,"binding":binding});
         let raw = s.key.issue("at+jwt", &v).ok_or(Denied)?;
         ensure(raw.len() <= 4096)?;
         let mut q = Query::insert();
@@ -76,13 +77,14 @@ pub async fn token(s: &Server, h: &HeaderMap, b: &[u8]) -> Result<Response> {
                 provision::list(&g.resource).into(),
                 json!(scopes).to_string().into(),
                 (t * 1000).into(),
-                ((t + 300) * 1000).into(),
+                (expires * 1000).into(),
             ]);
         write(tx, &q).await?;
-        Ok(
-            Json(json!({"access_token":raw,"token_type":"Bearer","expires_in":300,"scope":scope}))
-                .into_response(),
+        Ok(Json(
+            json!({"access_token":raw,"token_type":"Bearer","expires_in":300,
+                "expires_at":expires,"scope":scope}),
         )
+        .into_response())
     })
     .await
 }
