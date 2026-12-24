@@ -18,24 +18,24 @@ pub(super) async fn endpoint(
     machine(&h)?;
     let r: RequestBody = form(&h, &b)?;
     let policy = s.private.ok_or(Denied)?;
+    let Some((key, password)) =
+        posted_credentials(r.client_id.as_deref(), r.client_secret.as_deref())
+    else {
+        return Ok((
+            StatusCode::UNAUTHORIZED,
+            [("www-authenticate", r#"Basic realm="oauth""#)],
+            Json(json!({"error":"invalid_client",
+                "error_description":"missing required credentials"})),
+        )
+            .into_response());
+    };
     let c = s.connection()?;
     db::run(&c, async |tx| {
-        let deny = || {
-            (
-                StatusCode::UNAUTHORIZED,
-                [("www-authenticate", "Basic")],
-                Json(json!({"error":"invalid_client"})),
-            )
-                .into_response()
+        let Ok(org) = owner(&s, tx, key, Some(password)).await else {
+            return Ok(invalid_posted_client());
         };
-        let (Some(key), Some(password)) = (r.client_id, r.client_secret) else {
-            return Ok(deny());
-        };
-        let Ok(org) = owner(&s, tx, &key, Some(&password)).await else {
-            return Ok(deny());
-        };
-        if !policy(ConfidentialAction::Introspect, &key, &org) {
-            return Ok(deny());
+        if !policy(ConfidentialAction::Introspect, key, &org) {
+            return Ok(invalid_posted_client());
         }
         let raw = r.token.as_deref().ok_or(Denied)?;
         let raw = raw.strip_prefix("Bearer ").unwrap_or(raw);
@@ -46,7 +46,7 @@ pub(super) async fn endpoint(
         }
         let Ok(v) = s.verify_access(raw) else {
             if !s.grants.is_empty() {
-                return Ok(grants::inspect(&s, tx, raw, &key, &org)
+                return Ok(grants::inspect(&s, tx, raw, key, &org)
                     .await
                     .unwrap_or_else(|_| inactive()));
             }

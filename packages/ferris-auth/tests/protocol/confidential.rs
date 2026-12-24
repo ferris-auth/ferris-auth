@@ -27,9 +27,8 @@ async fn confidential_isolation() {
         SELECT ?,'observer','[]','client_secret_post','unusable',0,id FROM organization",
         [uuid::Uuid::now_v7().to_string()]).await.unwrap();
     let data = || Some(json!({"client_id":"observer"}).to_string());
-    send(&app, INSPECT, "", "", Some("token=x".into()))
-        .await
-        .check(401);
+    let missing = send(&app, INSPECT, "", "", Some("token=x".into())).await;
+    missing_posted_credentials(&missing);
     send(&app, ROTATE, "", "", data()).await.check(400);
     let r = send(&app, ROTATE, &cookie, "", data()).await;
     r.check(200);
@@ -61,7 +60,7 @@ async fn confidential_isolation() {
     assert!(svc.verify_session_token(&c, &token).await.is_none());
     let v = send(&app, ROTATE, &cookie, "", data()).await.value();
     let next = v["client_secret"].as_str().unwrap();
-    inspect(secret, &token).await.check(401);
+    rejected_posted_credentials(&inspect(secret, &token).await);
     assert_eq!(inspect(next, &token).await.value()["active"], true);
     c.execute("DELETE FROM oauthConsent", ()).await.unwrap();
     assert_eq!(inspect(next, &token).await.value(), inactive);
@@ -71,6 +70,24 @@ async fn confidential_isolation() {
     )
     .await
     .unwrap();
-    inspect(next, &token).await.check(401);
+    rejected_posted_credentials(&inspect(next, &token).await);
     send(&app, ROTATE, &cookie, "", data()).await.check(400);
+}
+
+pub(super) fn missing_posted_credentials(r: &Reply) {
+    r.check(401);
+    assert_eq!(r.1["www-authenticate"], r#"Basic realm="oauth""#);
+    assert_eq!(
+        r.value(),
+        json!({"error":"invalid_client","error_description":"missing required credentials"})
+    );
+}
+
+pub(super) fn rejected_posted_credentials(r: &Reply) {
+    r.check(400);
+    assert!(!r.1.contains_key("www-authenticate"));
+    assert_eq!(
+        r.value(),
+        json!({"error":"invalid_client","error_description":"invalid client_secret"})
+    );
 }

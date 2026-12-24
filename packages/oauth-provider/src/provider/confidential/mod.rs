@@ -32,6 +32,26 @@ pub(super) fn routes(r: Router<Arc<Server>>) -> Router<Arc<Server>> {
         )
 }
 
+fn posted_credentials<'a>(
+    id: Option<&'a str>,
+    secret: Option<&'a str>,
+) -> Option<(&'a str, &'a str)> {
+    Some((
+        id.filter(|v| !v.is_empty())?,
+        secret.filter(|v| !v.is_empty())?,
+    ))
+}
+
+fn invalid_posted_client() -> Response {
+    // A single response covers unknown, disabled, unapproved and incorrect clients.
+    (
+        StatusCode::BAD_REQUEST,
+        Json(json!({"error":"invalid_client",
+        "error_description":"invalid client_secret"})),
+    )
+        .into_response()
+}
+
 async fn owner(s: &Service, c: &Connection, key: &str, secret: Option<&str>) -> Result<String> {
     ensure(s.client.as_ref().ok_or(Denied)?.id != key)?;
     let mut q = Query::select();
