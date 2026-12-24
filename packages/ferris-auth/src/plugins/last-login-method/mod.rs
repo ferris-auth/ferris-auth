@@ -26,15 +26,28 @@ pub fn resolve_method(path: &str) -> Option<&str> {
     }
 }
 
+pub(crate) fn issued_cookie(r: &Response) -> Option<&str> {
+    if !r.status().is_success() {
+        return None;
+    }
+    let mut values = r.headers().get_all(header::SET_COOKIE).iter().filter_map(|h| {
+        let cookie = h.to_str().ok()?;
+        let value = cookie.strip_prefix("__Host-better-auth.session_token=")?;
+        (!cookie.contains("Max-Age=0")).then_some(value.split(';').next()?)
+    });
+    let value = values.next()?;
+    (!value.is_empty() && values.next().is_none()).then_some(value)
+}
+pub(crate) fn method<'a>(path: &'a str, opts: &LastLoginOptions) -> Option<&'a str> {
+    let value = (opts.custom_resolve_method)(path).or_else(|| resolve_method(path))?;
+    ((1..=64).contains(&value.len())
+        && value.bytes().all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b)))
+    .then_some(value)
+}
+
 // Only after the session issuer has committed and set a fresh cookie.
 pub(crate) fn after(path: &str, r: &mut Response, opts: Option<&LastLoginOptions>) {
-    if !r.status().is_success()
-        || !r.headers().get_all(header::SET_COOKIE).iter().any(|h| {
-            h.to_str().is_ok_and(|s| {
-                s.starts_with("__Host-better-auth.session_token=") && !s.contains("Max-Age=0")
-            })
-        })
-    {
+    if issued_cookie(r).is_none() {
         return;
     }
     let default;
@@ -45,17 +58,9 @@ pub(crate) fn after(path: &str, r: &mut Response, opts: Option<&LastLoginOptions
             &default
         }
     };
-    let Some(method) = (o.custom_resolve_method)(path).or_else(|| resolve_method(path)) else {
+    let Some(method) = method(path, o).filter(|m| (o.before_store_cookie)(path, m)) else {
         return;
     };
-    if !(1..=64).contains(&method.len())
-        || !method
-            .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b))
-        || !(o.before_store_cookie)(path, method)
-    {
-        return;
-    }
     let value = format!(
         "{}={method}; Max-Age={}; Path=/; Secure; SameSite=Lax",
         o.cookie_name, o.max_age

@@ -8,6 +8,17 @@ use sea_orm::{
 pub fn build(db: DbBackend, op: Op<'_>) -> Statement {
     use Op::*;
     match op {
+        LastLogin { method, digest, now } => db.build(
+            Query::update().table("user").value("lastLoginMethod", method).and_where(
+                Expr::col("id").in_subquery(
+                    Query::select().column("userId").from("eligible_session")
+                        .and_where(Expr::col("token").eq(digest))
+                        .and_where(Expr::col("expiresAt").gt(now))
+                        .and_where(Expr::col("allowedFrom").lte(now))
+                        .to_owned(),
+                ),
+            ),
+        ),
         Marker(v) => db.build(
             Query::select()
                 .column("version")

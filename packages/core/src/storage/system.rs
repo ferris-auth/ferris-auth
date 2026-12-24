@@ -24,6 +24,7 @@ pub enum Op<'a> {
     Home(&'a str),
     Proof(&'a str, &'a str),
     Probe(Probe),
+    LastLogin { method: &'a str, digest: &'a str, now: i64 },
 }
 
 #[derive(Clone, Copy)]

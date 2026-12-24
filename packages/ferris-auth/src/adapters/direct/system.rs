@@ -4,6 +4,12 @@ use libsql::{Result, Value, params};
 pub(crate) fn build(op: Op<'_>) -> Result<(String, Vec<Value>)> {
     use Op::*;
     match op {
+        LastLogin { method, digest, now } => bind!(
+            "UPDATE user SET lastLoginMethod=?1 WHERE id IN
+             (SELECT userId FROM eligible_session
+              WHERE token=?2 AND expiresAt>?3 AND allowedFrom<=?3)",
+            method, digest, now
+        ),
         Marker(v) => bind!("SELECT version FROM auth_schema WHERE version=?", v),
         SaveMarker(v) => bind!("INSERT INTO auth_schema(version) VALUES(?)", v),
         Admin {

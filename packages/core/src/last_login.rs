@@ -4,6 +4,7 @@
 pub struct LastLoginOptions {
     pub cookie_name: String,
     pub max_age: u32,
+    pub store_in_database: bool,
     pub custom_resolve_method: fn(&str) -> Option<&'static str>,
     pub before_store_cookie: fn(&str, &str) -> bool,
 }
@@ -12,6 +13,7 @@ impl Default for LastLoginOptions {
         Self {
             cookie_name: "__Host-better-auth.last_used_login_method".into(),
             max_age: 2_592_000,
+            store_in_database: false,
             custom_resolve_method: |_| None,
             before_store_cookie: |_, _| true,
         }
@@ -30,6 +32,9 @@ impl LastLoginOptions {
     }
 }
 impl crate::Registry {
+    pub fn stores_last_login(&self) -> bool {
+        self.last_login_options().is_some_and(|options| options.store_in_database)
+    }
     pub fn last_login_options(&self) -> Option<&LastLoginOptions> {
         self.0.iter().find_map(|p| match p {
             crate::Plugin::LastLoginConfigured(o) => Some(o),

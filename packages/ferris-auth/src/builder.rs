@@ -34,6 +34,9 @@ impl Builder {
     pub(crate) fn validate(&self, c: &Config) -> io::Result<()> {
         let p = &self.0;
         let strict = auth::schema::plan::strict(&p);
+        if p.stores_last_login() && !strict {
+            return Err(io::Error::other("Last login storage requires the interactive profile"));
+        }
         if p.active_teams() && (!strict || !p.teams()){
             return Err(io::Error::other("Active team selection requires the standalone Teams profile"));
         }
@@ -74,7 +77,7 @@ impl Builder {
         factor_context: &'static str,
     ) -> io::Result<Router> {
         let p = self.0;
-        if p.has("jwt") || p.active_teams()
+        if p.has("jwt") || p.active_teams() || p.stores_last_login()
             || !auth::schema::plan::strict(&p)
             || factor_context.is_empty()
             || p.has("two-factor") != c.factor_keyring.is_some()

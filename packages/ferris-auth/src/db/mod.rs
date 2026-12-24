@@ -1,6 +1,7 @@
 use crate::adapters::{Adapter, Operation::System};
 use auth_core::storage::system::Op;
 pub mod native;
+const LAST_LOGIN_COLUMN: &str = "ALTER TABLE \"user\" ADD COLUMN \"lastLoginMethod\" text;\n";
 pub(crate) mod selection;
 pub(crate) mod protocol;
 pub(crate) mod plan;

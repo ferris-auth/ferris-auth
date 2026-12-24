@@ -9,6 +9,7 @@ use axum::{
 use tokio::time::timeout;
 
 use super::{Auth, unavailable};
+mod last_login;
 
 pub(super) async fn browser_origin(
     State(auth): State<Arc<Auth>>,
@@ -30,7 +31,13 @@ pub(super) async fn browser_origin(
     };
     response = super::errors::normalize(response, login);
     if auth.plugins.has("last-login-method") {
-        crate::plugins::last_login_method::after(&path, &mut response,auth.plugins.last_login_options())
+        let options = auth.plugins.last_login_options();
+        if let Some(options) = options.filter(|o| o.store_in_database && !auth.managed) {
+            // This optional hint must never fail a committed sign-in.
+            let write = last_login::remember(&auth, &path, &response, options);
+            let _ = timeout(Duration::from_secs(2), write).await;
+        }
+        crate::plugins::last_login_method::after(&path, &mut response, options);
     }
     let headers = response.headers_mut();
     headers.insert(

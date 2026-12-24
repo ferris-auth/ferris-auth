@@ -34,6 +34,9 @@ pub fn batches(p: &Registry) -> Vec<String> {
         compile(p, include_str!("core.sql")),
         compile(p, include_str!("session.sql")),
     ];
+    if p.stores_last_login() {
+        out.push(super::LAST_LOGIN_COLUMN.into());
+    }
     if p.has("organization") {
         out.push(compile(
             p,

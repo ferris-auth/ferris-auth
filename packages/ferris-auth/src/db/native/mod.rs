@@ -74,6 +74,9 @@ impl crate::Builder {
             ));
         }
         let mut sql = batches();
+        if p.stores_last_login() {
+            sql.push(super::LAST_LOGIN_COLUMN.into());
+        }
         super::protocol::extend(&mut sql, &p, false);
         let workspace=super::selection::sqlite(&p);
         let router = crate::auth::router(crate::storage::local(db.clone()), config, p, adapter)?;

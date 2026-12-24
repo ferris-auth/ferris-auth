@@ -42,6 +42,9 @@ pub fn batches(p: &Registry) -> Vec<String> {
     let mut out = Vec::new();
     let mut add = |sql| append(&mut out, p, sql);
     add(include_str!("core.sql"));
+    if p.stores_last_login() {
+        add(super::super::LAST_LOGIN_COLUMN);
+    }
     if p.has("organization") {
         add(include_str!("organization.sql"));
     }
