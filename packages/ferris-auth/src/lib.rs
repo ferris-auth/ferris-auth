@@ -5,6 +5,7 @@ mod builder;
 pub mod provider;
 mod secrets;
 pub use auth::{bootstrap, bootstrap_with};
+pub use auth::managed::SessionProjection;
 pub use builder::Builder;
 pub use auth::schema::native as native_sqlite;
 

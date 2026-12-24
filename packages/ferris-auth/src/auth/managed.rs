@@ -27,15 +27,25 @@ pub(crate) async fn validate(db: &Database, adapter: crate::adapters::Adapter) -
     Ok(())
 }
 
-pub(super) fn body(user: &User, s: &Session) -> serde_json::Value {
-    serde_json::json!({"user": {
-        "id":user.id,"name":user.name,"email":user.email,"emailVerified":user.email_verified,
-        "role":user.role,"username":user.username,"displayUsername":user.display_username,
-        "twoFactorEnabled":user.two_factor_enabled
-    },"session":{
-        "id":s.id,"userId":s.user_id,"expiresAt":s.expires_at,"home":s.home,
-        "activeOrganizationId":s.active_organization_id,"impersonatedBy":s.impersonated_by
-    }})
+/// Produces a consumer wire response from an already-authorized session.
+/// The callback receives serialized public user and session fields and
+/// the session expiration in Unix milliseconds. It cannot grant access.
+pub type SessionProjection = fn(
+    user: serde_json::Value,
+    session: serde_json::Value,
+    expires_at_ms: i64,
+) -> serde_json::Value;
+
+pub(super) fn body(
+    project: SessionProjection,
+    user: &User,
+    session: &Session,
+) -> serde_json::Value {
+    project(
+        serde_json::json!(user),
+        serde_json::json!(session),
+        session.expires_at,
+    )
 }
 
 pub(crate) fn routes(
@@ -43,11 +53,12 @@ pub(crate) fn routes(
     c: crate::Config,
     p: auth_core::Registry,
     context: &'static str,
+    projection: SessionProjection,
     adapter: crate::adapters::Adapter,
 ) -> io::Result<Router> {
     origin::validate(&c.origin)?;
     let h = HeaderValue::from_str(&c.origin).map_err(io::Error::other)?;
     let mut identity = identity::configure(c, &p)?;
     identity.set_context(context);
-    Ok(build(db, h, identity, p, true, adapter))
+    Ok(build(db, h, identity, p, Some(projection), adapter))
 }

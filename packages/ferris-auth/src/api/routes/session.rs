@@ -14,15 +14,15 @@ use axum::{
 
 use std::sync::Arc;
 pub(super) async fn get_session(State(auth): State<Arc<Auth>>, headers: HeaderMap) -> AuthResult<Response> {
-    if !auth.managed && auth.plugins.has("admin") && super::admin::routes::support::present(&headers) {
+    if auth.managed.is_none() && auth.plugins.has("admin") && super::admin::routes::support::present(&headers) {
         return super::admin::routes::support::read(&auth, &headers).await;
     }
     let found = session_for_headers(&auth, &headers).await?;
     if found.is_none() && session_digest(&headers).is_some() {
         return Ok(with_session_cookie(Json(found), "", 0));
     }
-    if auth.managed {
-        return Ok(Json(found.map(|f| super::managed::body(&f.user, &f.session))).into_response());
+    if let Some(project) = auth.managed {
+        return Ok(Json(found.map(|f| super::managed::body(project, &f.user, &f.session))).into_response());
     }
     Ok(Json(found).into_response())
 }
@@ -47,7 +47,7 @@ pub(super) async fn lookup_on(
         .adapter
         .one(
             connection,
-            Operation::Lookup(auth.managed, &token, now_millis()),
+            Operation::Lookup(auth.managed.is_some(), &token, now_millis()),
             super::users::read_session,
         )
         .await
@@ -74,7 +74,7 @@ pub(super) async fn lookup_on(
 }
 
 pub(super) async fn sign_out(State(auth): State<Arc<Auth>>, headers: HeaderMap) -> AuthResult<Response> {
-    if !auth.managed && auth.plugins.has("admin") && super::admin::routes::support::present(&headers) {
+    if auth.managed.is_none() && auth.plugins.has("admin") && super::admin::routes::support::present(&headers) {
         return super::admin::routes::support::logout(&auth, &headers).await;
     }
     if let Some(token) = session_digest(&headers) {

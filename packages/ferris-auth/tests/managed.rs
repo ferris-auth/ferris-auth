@@ -24,7 +24,16 @@ async fn managed_never_installs_on_an_empty_store() {
         factor_keyring: None,
         turnstile: None,
     };
-    assert!(b.managed_routes(db.clone(), config, "test").await.is_err());
+    assert!(
+        b.managed_routes(
+            db.clone(),
+            config,
+            "test",
+            |user, session, _| serde_json::json!({ "user":user,"session":session })
+        )
+        .await
+        .is_err()
+    );
     assert!(
         db.connect()
             .unwrap()
@@ -37,3 +46,6 @@ async fn managed_never_installs_on_an_empty_store() {
             .is_none()
     );
 }
+
+#[path = "managed/projection.rs"]
+mod projection;

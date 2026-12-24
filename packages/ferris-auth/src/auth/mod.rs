@@ -43,7 +43,7 @@ pub use admin::{bootstrap, bootstrap_with};
 
 struct Auth {
     adapter: crate::adapters::Adapter,
-    managed: bool,
+    managed: Option<managed::SessionProjection>,
     plugins: auth_core::Registry,
     identity: identity::Settings,
     database: Arc<Database>,
@@ -107,7 +107,7 @@ fn build(
     origin: HeaderValue,
     identity: identity::Settings,
     plugins: auth_core::Registry,
-    managed: bool,
+    managed: Option<managed::SessionProjection>,
     adapter: crate::adapters::Adapter,
 ) -> Router {
     let auth = Arc::new(Auth {
@@ -123,9 +123,9 @@ fn build(
         .route("/get-session", get(session::get_session))
         .route("/sign-out", post(session::sign_out));
     if auth.plugins.has("username") {
-        r = sign_in::mount(r, managed);
+        r = sign_in::mount(r, managed.is_some());
     }
-    if !managed {
+    if managed.is_none() {
         r = r
             .merge(api::routes(&auth.plugins))
             .merge(admin::routes::router(&auth.plugins));
@@ -154,5 +154,5 @@ pub(crate) fn router(
     origin::validate(&config.origin)?;
     let h = HeaderValue::from_str(&config.origin).map_err(io::Error::other)?;
     let identity = identity::configure(config, &p)?;
-    Ok(Router::new().nest("/api/auth", build(db, h, identity, p, false, adapter)))
+    Ok(Router::new().nest("/api/auth", build(db, h, identity, p, None, adapter)))
 }
