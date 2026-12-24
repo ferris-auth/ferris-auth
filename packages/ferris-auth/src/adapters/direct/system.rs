@@ -8,6 +8,7 @@ pub(crate) fn build(op: Op<'_>) -> Result<(String, Vec<Value>)> {
         ReadUnselected { digest, now, teams, factors } => {
             unselected::query(digest, now, teams, factors)
         }
+        ChangeSelection { session,user,target,at } => unselected::change(session,user,target,at),
         LastLogin { method, digest, now } => bind!(
             "UPDATE user SET lastLoginMethod=?1 WHERE id IN
              (SELECT userId FROM eligible_session

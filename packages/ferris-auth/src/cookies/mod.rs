@@ -23,6 +23,10 @@ pub(super) fn with_session_cookie(body: impl IntoResponse, token: &str, max_age:
 }
 
 pub(crate) fn session_digest(headers: &HeaderMap) -> Option<String> {
+    session_token(headers).map(digest)
+}
+
+pub(super) fn session_token(headers: &HeaderMap) -> Option<&str> {
     headers
         .get_all(header::COOKIE)
         .iter()
@@ -37,7 +41,6 @@ pub(crate) fn session_digest(headers: &HeaderMap) -> Option<String> {
                     .bytes()
                     .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-' || byte == b'_')
         })
-        .map(digest)
 }
 
 pub(crate) fn digest(token: &str) -> String {

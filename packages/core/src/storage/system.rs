@@ -8,6 +8,12 @@ pub enum Op<'a> {
         teams: bool,
         factors: bool,
     },
+    ChangeSelection {
+        session: &'a str,
+        user: &'a str,
+        target: Option<&'a str>,
+        at: i64,
+    },
     SaveMarker(&'a str),
     Admin {
         id: &'a str,

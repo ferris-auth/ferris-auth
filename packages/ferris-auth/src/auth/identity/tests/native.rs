@@ -32,64 +32,9 @@ fn config() -> Config {
     }
 }
 
-pub(super) async fn setup() -> (tempfile::TempDir, Router, Connection, String) {
-    configured(OrganizationOptions {
-        teams: true,
-        ..Default::default()
-    })
-    .await
-}
-pub(super) async fn configured(
-    options: OrganizationOptions,
-) -> (tempfile::TempDir, Router, Connection, String) {
-    let dir = tempfile::tempdir().unwrap();
-    let db = Arc::new(
-        libsql::Builder::new_local(dir.path().join("test.db"))
-            .build()
-            .await
-            .unwrap(),
-    );
-    let _router = profile(options)
-        .build_native_sqlite(db.clone(), config())
-        .await
-        .unwrap();
-    insert_admin(
-        selected(),
-        &db,
-        "fixture".into(),
-        "test@example.test".into(),
-        hash_password(PASSWORD).unwrap(),
-    )
-    .await
-    .unwrap();
-    let conn = db.connect().unwrap();
-    assert!(full().build(db.clone(), config()).await.is_err());
-    let different = OrganizationOptions { active_teams: !options.active_teams, ..options };
-    assert!(profile(different).build_native_sqlite(db.clone(), config()).await.is_err());
-    let app = profile(options)
-        .build_native_sqlite(db.clone(), config())
-        .await
-        .unwrap();
-    // Shared HTTP fixtures use relative paths. Exercise the actual public router.
-    let app = Router::new()
-        .fallback_service(app)
-        .layer(axum::middleware::map_request(
-            |mut request: axum::extract::Request| async move {
-                *request.uri_mut() = format!("/api/auth{}", request.uri()).parse().unwrap();
-                request
-            },
-        ));
-    let r = post(&app, "", LOGIN, json!({"username":"FIXTURE","password":PASSWORD})).await;
-    assert_eq!(r.status(), 200);
-    let cookie = r.headers()["set-cookie"]
-        .to_str()
-        .unwrap()
-        .split(';')
-        .next()
-        .unwrap()
-        .to_owned();
-    (dir, app, conn, cookie)
-}
+#[path = "native/setup.rs"]
+mod fixtures;
+pub(super) use fixtures::{configured, setup};
 
 #[tokio::test]
 async fn explicit_native_profile_does_not_convert_existing_installations() {

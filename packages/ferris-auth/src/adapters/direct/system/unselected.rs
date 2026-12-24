@@ -31,3 +31,19 @@ pub(super) fn query(
         now
     )
 }
+
+pub(super) fn change(
+    session: &str,
+    user: &str,
+    target: Option<&str>,
+    at: i64,
+) -> Result<(String, Vec<Value>)> {
+    bind!(
+        "UPDATE session SET activeOrganizationId=?1,activeTeamId=NULL,updatedAt=?2
+         WHERE id=?3 AND userId=?4 AND expiresAt>?2 AND impersonatedBy IS NULL",
+        target,
+        at,
+        session,
+        user
+    )
+}

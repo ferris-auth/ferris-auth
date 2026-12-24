@@ -1,11 +1,20 @@
 use super::*;
 use crate::{auth::users, plugins::organization::Organization, storage::Source};
-use axum::http::{HeaderMap, header::COOKIE};
+use axum::http::{
+    HeaderMap,
+    header::{COOKIE, SET_COOKIE},
+};
 use libsql::params;
+#[path = "unselected_guards.rs"]
+mod guards;
 
 #[tokio::test]
 async fn unselected_read_cannot_authorize_organization_scope() {
-    let (_dir, app, db, owner) = setup().await;
+    let options = OrganizationOptions {
+        teams: true,
+        ..Default::default()
+    };
+    let (_dir, app, db, owner) = fixtures::install_fixture(options, true).await;
     let added = post(
         &app,
         &owner,
@@ -57,16 +66,10 @@ async fn unselected_read_cannot_authorize_organization_scope() {
     let read = || users::unselected::read(selected(), &connection, &profile, &headers);
     assert!(read().await.unwrap().is_none());
 
-    // Only the disposable fixture makes a row representable for this read test.
-    db.execute_batch("DROP TRIGGER policy_session_UPDATE; DROP TRIGGER session_scope;")
-        .await
+    let org = selected_session["session"]["activeOrganizationId"]
+        .as_str()
         .unwrap();
-    db.execute(
-        "UPDATE session SET activeOrganizationId=NULL WHERE id=?",
-        [sid],
-    )
-    .await
-    .unwrap();
+    guards::transitions(&app, jar, org).await;
     let projected = read().await.unwrap().unwrap();
     assert_eq!(projected["session"]["id"], sid);
     assert_eq!(projected["user"]["id"], user);
@@ -76,7 +79,7 @@ async fn unselected_read_cannot_authorize_organization_scope() {
     );
     assert_eq!(projected["session"].get("activeTeamId"), Some(&Value::Null));
     assert!(projected["session"].get("token").is_none());
-    assert!(get(&app, jar, "/get-session").await.is_null());
+    assert_eq!(get(&app, jar, "/get-session").await, projected);
     assert_eq!(
         request(&app, Method::GET, "/organization/list-members", jar, None)
             .await
@@ -84,28 +87,5 @@ async fn unselected_read_cannot_authorize_organization_scope() {
         401
     );
 
-    db.execute("UPDATE user SET twoFactorEnabled=1 WHERE id=?", [user])
-        .await
-        .unwrap();
-    assert!(read().await.unwrap().is_none());
-    db.execute(
-        "INSERT INTO factor_session(sessionId,userId) VALUES(?,?)",
-        params![sid, user],
-    )
-    .await
-    .unwrap();
-    assert!(read().await.unwrap().is_some());
-
-    db.execute("DELETE FROM member WHERE userId=?", [user])
-        .await
-        .unwrap();
-    let row = db
-        .query("SELECT id FROM session WHERE id=?", [sid])
-        .await
-        .unwrap()
-        .next()
-        .await
-        .unwrap();
-    assert!(row.is_some());
-    assert!(read().await.unwrap().is_none());
+    guards::mfa_and_revocation(&db, &connection, &profile, &headers, sid, user).await;
 }

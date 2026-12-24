@@ -41,3 +41,23 @@ pub(super) fn lookup(
     }
     selected.filter(proof).build(db)
 }
+
+pub(super) fn change(
+    db: DbBackend,
+    session: &str,
+    user: &str,
+    target: Option<&str>,
+    at: i64,
+) -> Statement {
+    db.build(
+        Query::update()
+            .table("session")
+            .value("activeOrganizationId", target)
+            .value("activeTeamId", Option::<String>::None)
+            .value("updatedAt", at)
+            .and_where(Expr::col("id").eq(session))
+            .and_where(Expr::col("userId").eq(user))
+            .and_where(Expr::col("expiresAt").gt(at))
+            .and_where(Expr::col("impersonatedBy").is_null()),
+    )
+}

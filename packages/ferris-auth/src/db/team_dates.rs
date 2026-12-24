@@ -13,12 +13,14 @@ pub(crate) enum TeamDates {
 pub(crate) struct StandaloneSchema {
     pub dates: TeamDates,
     pub manual_key_disable: bool,
+    pub unselected: bool,
 }
 
 pub(super) struct SchemaVersions {
     pub fresh: String,
     legacy: String,
     previous: Option<String>,
+    unselected: Option<String>,
 }
 
 pub(super) fn unknown() -> io::Error {
@@ -31,6 +33,7 @@ impl SchemaVersions {
             fresh: schema_marker(fresh),
             legacy: schema_marker(legacy),
             previous: None,
+            unselected: None,
         }
     }
 
@@ -49,17 +52,28 @@ impl SchemaVersions {
         (versions, fresh)
     }
 
+    pub fn append_unselected(&mut self, batches: &mut Vec<String>, ddl: String) {
+        batches.push(ddl);
+        let marker = schema_marker(batches);
+        self.unselected = Some(std::mem::replace(&mut self.fresh, marker));
+    }
+
     pub fn capability(&self, marker: &str) -> io::Result<StandaloneSchema> {
         Ok(StandaloneSchema {
             dates: self.dates(marker)?,
-            manual_key_disable: self.previous.is_some() && marker == self.fresh,
+            manual_key_disable: self.previous.is_some()
+                && (marker == self.fresh || self.unselected.as_deref() == Some(marker)),
+            unselected: self.unselected.is_some() && marker == self.fresh,
         })
     }
 
     pub fn dates(&self, marker: &str) -> io::Result<TeamDates> {
         if marker == self.legacy {
             Ok(TeamDates::Legacy)
-        } else if marker == self.fresh || self.previous.as_deref() == Some(marker) {
+        } else if marker == self.fresh
+            || self.previous.as_deref() == Some(marker)
+            || self.unselected.as_deref() == Some(marker)
+        {
             Ok(TeamDates::Nullable)
         } else {
             Err(unknown())
@@ -95,3 +109,6 @@ pub(super) fn nullable_postgres(batches: &[String]) -> Vec<String> {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod selection_markers;

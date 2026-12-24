@@ -8,12 +8,7 @@ use auth_core::{Registry, storage::system::Op};
 use axum::http::HeaderMap;
 use serde_json::{Value, json};
 
-// This read never returns a scoped principal. A standalone layout has to
-// enable it explicitly before a route may use it.
-#[allow(
-    dead_code,
-    reason = "unselected standalone layout is a separate change"
-)]
+// The standalone route may display this identity. Scoped reads still use eligible_session.
 pub(in crate::auth) async fn read(
     adapter: Adapter,
     db: &Connection,
