@@ -10,7 +10,7 @@ async fn deleting_last_seat_revokes_the_nullable_caller() {
         &owner,
         "/admin/create-user",
         json!({"name":"Single seat owner","email":"one-seat@example.test","password":PASSWORD,
-               "data":{"username":"single-seat"}}),
+               "data":{"username":"single_seat"}}),
     )
     .await;
     assert_eq!(added.status(), 200);
@@ -25,7 +25,7 @@ async fn deleting_last_seat_revokes_the_nullable_caller() {
         )
         .await
         .unwrap();
-    let single = sign_in(&app, "single-seat").await;
+    let single = sign_in(&app, "single_seat").await;
     let listed = get(&app, &single, "/organization/list").await;
     assert_eq!(listed.as_array().unwrap().len(), 1);
     assert_eq!(listed[0]["id"], target);

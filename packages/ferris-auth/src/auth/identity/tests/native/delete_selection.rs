@@ -8,6 +8,7 @@ fn options() -> OrganizationOptions {
     OrganizationOptions {
         teams: true,
         allow_user_to_create_organization: true,
+        disable_organization_deletion: false,
         ..Default::default()
     }
 }
