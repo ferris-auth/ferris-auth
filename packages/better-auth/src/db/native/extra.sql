@@ -1,15 +1,3 @@
--- Native SQLite has no composite team name or case-insensitive login keys.
-CREATE TRIGGER team_name_create BEFORE INSERT ON team
- WHEN EXISTS(SELECT 1 FROM team WHERE organizationId=NEW.organizationId
-             AND name=NEW.name COLLATE NOCASE)
-BEGIN SELECT RAISE(IGNORE); END;
-CREATE TRIGGER team_name_change BEFORE UPDATE OF name ON team
- WHEN EXISTS(SELECT 1 FROM team WHERE organizationId=NEW.organizationId
-             AND name=NEW.name COLLATE NOCASE AND id<>OLD.id)
-BEGIN SELECT RAISE(IGNORE); END;
-CREATE TRIGGER protect_inviter BEFORE DELETE ON user
- WHEN EXISTS(SELECT 1 FROM invitation WHERE inviterId=OLD.id)
-BEGIN SELECT RAISE(ABORT,'Resolve invitations first'); END;
 CREATE TRIGGER user_flags AFTER INSERT ON user
  WHEN NEW.banned IS NULL OR NEW.twoFactorEnabled IS NULL
 BEGIN

@@ -12,6 +12,17 @@ pub const TABLES: &str = concat!(
 /// No transaction statements. Run inside the host's guarded, empty-database
 /// installer and supply its workspace views before accepting any writes.
 pub fn batches() -> Vec<String> {
+    profile(false)
+}
+
+/// For a fresh host-managed installation following native optional dates
+/// and inviter deletion. The host must enforce cascading child cleanup
+/// when the connection cannot guarantee enabled foreign keys.
+pub fn host_batches() -> Vec<String> {
+    profile(true)
+}
+
+fn profile(host: bool) -> Vec<String> {
     let mut sql = vec![
         TABLES.to_owned(),
         include_str!("state.sql").to_owned(),
@@ -19,9 +30,18 @@ pub fn batches() -> Vec<String> {
         include_str!("../session-triggers.sql").to_owned(),
         include_str!("../guards.sql").to_owned(),
         include_str!("../identity.sql").to_owned(),
-        include_str!("extra.sql").to_owned(),
+        if host {
+            concat!(include_str!("host-names.sql"), include_str!("extra.sql"))
+        } else {
+            concat!(
+                include_str!("names.sql"),
+                include_str!("restrict-inviter.sql"),
+                include_str!("extra.sql")
+            )
+        }
+        .to_owned(),
     ];
-    sql.push(policy::rules().concat());
+    sql.push(policy::rules(host).concat());
     sql
 }
 

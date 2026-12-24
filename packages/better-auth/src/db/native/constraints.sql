@@ -20,16 +20,16 @@ NEW.role NOT IN ('owner','admin','member')
 
 -- table team organizationId
 length(trim(NEW.name)) NOT BETWEEN 1 AND 64
-            OR NEW.updatedAt IS NULL OR NEW.memberCount<0
+            OR {team_date}NEW.memberCount<0
 -- table teamMember teamId userId
-NEW.createdAt IS NULL OR EXISTS(
+{seat_date}EXISTS(
             SELECT 1 FROM teamMember WHERE teamId=NEW.teamId AND userId=NEW.userId
             AND id<>NEW.id AND (membershipKey IS NULL OR membershipKey IS NOT NEW.membershipKey))
 -- table twoFactor userId
 NEW.verified IS NULL OR NEW.failedVerificationCount IS NULL
             OR EXISTS(SELECT 1 FROM twoFactor WHERE id<>NEW.id AND userId=NEW.userId)
 -- table passkey userId
-NEW.counter NOT BETWEEN 0 AND 4294967295 OR NEW.createdAt IS NULL
+NEW.counter NOT BETWEEN 0 AND 4294967295{passkey_date}
             OR EXISTS(SELECT 1 FROM passkey WHERE id<>NEW.id AND credentialID=NEW.credentialID)
 -- table apikey referenceId
 NEW.enabled IS NULL OR NEW.rateLimitEnabled IS NULL
