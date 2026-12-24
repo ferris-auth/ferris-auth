@@ -60,7 +60,7 @@ async fn cookie_hint_is_written_only_for_successful_sign_in() {
 }
 
 #[tokio::test]
-async fn database_opt_in_records_success_without_cookie_hook() {
+async fn database_opt_in_records_success_despite_async_cookie_veto() {
     let dir = tempfile::tempdir().unwrap();
     let db = Arc::new(
         libsql::Builder::new_local(dir.path().join("method.db"))
@@ -70,7 +70,7 @@ async fn database_opt_in_records_success_without_cookie_hook() {
     );
     let options = LastLoginOptions {
         store_in_database: true,
-        before_store_cookie: |_, _| false,
+        before_store_cookie_async: Some(|_, _| Box::pin(async { false })),
         ..Default::default()
     };
     let app = [
