@@ -2,6 +2,12 @@
 pub enum Op<'a> {
     Marker(&'a str),
     ReadMarkers,
+    ReadUnselected {
+        digest: &'a str,
+        now: i64,
+        teams: bool,
+        factors: bool,
+    },
     SaveMarker(&'a str),
     Admin {
         id: &'a str,

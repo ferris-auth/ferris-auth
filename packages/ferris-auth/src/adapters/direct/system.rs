@@ -1,9 +1,13 @@
 use auth_core::storage::system::Op;
 use libsql::{Result, Value, params};
+mod unselected;
 
 pub(crate) fn build(op: Op<'_>) -> Result<(String, Vec<Value>)> {
     use Op::*;
     match op {
+        ReadUnselected { digest, now, teams, factors } => {
+            unselected::query(digest, now, teams, factors)
+        }
         LastLogin { method, digest, now } => bind!(
             "UPDATE user SET lastLoginMethod=?1 WHERE id IN
              (SELECT userId FROM eligible_session
