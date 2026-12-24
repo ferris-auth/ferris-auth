@@ -41,11 +41,7 @@ pub fn build(db: DbBackend, op: Op<'_>) -> Statement {
                     .from(user::Entity)
                     .and_where(Expr::col(U::Username).eq(n))
                     .and_where(Expr::col(U::Id).in_subquery(members))
-                    .and_where(
-                        Expr::col(U::Banned)
-                            .eq(false)
-                            .or(Expr::col(U::BanExpires).lte(t)),
-                    ),
+                    .and_where(Expr::col(U::Banned).eq(false).or(Expr::col(U::BanExpires).lte(t))),
             )
         }
         Load(u) => db.build(
@@ -56,6 +52,31 @@ pub fn build(db: DbBackend, op: Op<'_>) -> Statement {
                 .limit(10),
         ),
         Add(r) => register::add(db, r),
+        Metadata(u) => db.build(
+            Query::select()
+                .columns([
+                    "id",
+                    "name",
+                    "credentialID",
+                    "counter",
+                    "deviceType",
+                    "backedUp",
+                    "transports",
+                    "aaguid",
+                    "createdAt",
+                ])
+                .from(Passkey)
+                .and_where(owner(u))
+                .order_by(CreatedAt, Order::Asc)
+                .order_by(Id, Order::Asc),
+        ),
+        Rename(u, id, name) => db.build(
+            Query::update()
+                .table(Passkey)
+                .value("name", name)
+                .and_where(owner(u))
+                .and_where(Expr::col(Id).eq(id)),
+        ),
         List(u) => db.build(
             Query::select()
                 .columns([Id, CreatedAt])

@@ -5,6 +5,8 @@ use webauthn_rs::prelude::*;
 mod ceremony;
 mod finish;
 mod store;
+pub(super) mod manage;
+mod metadata;
 pub(super) fn routes() -> Router<Arc<Auth>> {
     Router::new()
         .route("/passkey/register", post(register))

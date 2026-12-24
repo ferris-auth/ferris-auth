@@ -17,6 +17,7 @@ mod username;
 mod directory;
 mod factors;
 mod passkeys;
+mod passkey_manage;
 
 const ORIGIN: &str = "https://console.example.test";
 const PASSWORD: &str = "synthetic password for identity";
