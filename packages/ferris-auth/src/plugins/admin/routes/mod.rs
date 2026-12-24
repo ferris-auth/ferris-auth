@@ -12,6 +12,7 @@ use serde_json::{Value, json};
 use std::sync::Arc;
 mod policy;
 mod password;
+mod create;
 mod profile;
 mod permission;
 mod query;
@@ -31,6 +32,7 @@ pub(in crate::auth) fn router(registry: &auth_core::Registry) -> Router<Arc<Auth
         .route("/admin/has-permission", post(sessions::handle))
         .route("/admin/update-user", post(sessions::handle))
         .route("/admin/set-user-password", post(password::handle))
+        .route("/admin/create-user",post(create::handle))
         .route("/admin/set-role", post(sessions::handle))
         .route("/admin/ban-user", post(sessions::handle))
         .route("/admin/unban-user", post(sessions::handle))

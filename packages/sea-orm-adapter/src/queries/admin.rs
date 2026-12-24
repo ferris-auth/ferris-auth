@@ -4,10 +4,12 @@ use sea_orm::{
     sea_query::{Expr, ExprTrait, Func, LikeExpr, Order, Query},
 };
 
+mod create;
 pub fn build(db: DbBackend, op: Op<'_>) -> Statement {
     let mut q = Query::select();
     q.from("auth_user");
     let p = match op {
+        Op::Create(row) => return create::insert(db,row),
         Op::Password(id, hash, now) => {
             return db.build(Query::update().table("account")
                 .value("password",hash).value("updatedAt",now)

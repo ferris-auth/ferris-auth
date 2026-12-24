@@ -23,7 +23,7 @@ pub(super) fn check(role: &str, input: Value) -> Response {
                 (domain.as_str(), verb),
                 (
                     "user",
-                    "get" | "list" | "update" | "ban" | "set-role" | "set-password"
+                    "create" | "get" | "list" | "update" | "ban" | "set-role" | "set-password"
                 ) | ("session", "list" | "revoke")
             );
         }

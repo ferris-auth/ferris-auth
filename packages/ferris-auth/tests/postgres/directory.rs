@@ -14,6 +14,17 @@ pub(super) async fn check(app: &Router, c: &str) {
     let edit=json!({"userId":id,"data":{"name":"Synthetic Profile"}});
     let user=send(app,c,"admin/update-user",edit,200).await.0;
     assert_eq!(user["name"],"Synthetic Profile");
+    let create=json!({"name":"Test Reader","email":"test2@example.test","data":{"username":"NEW.READER"}});
+    let out=send(app,c,"admin/create-user",create.clone(),200).await.0;
+    assert_eq!(out["user"]["username"],"new.reader");
+    send(app,c,"admin/create-user",create,400).await;
+    for secret in ["example password 00001","example password 00002"] {
+        let body=json!({"userId":out["user"]["id"],"newPassword":secret});
+        let ok=send(app,c,"admin/set-user-password",body,200).await.0;
+        assert_eq!(ok["status"],true);
+        let login=json!({"username":"new.reader","password":secret});
+        send(app,"","sign-in/username",login,401).await;
+    }
     let sessions = send(app, c, "admin/list-user-sessions", json!({"userId":id}), 200)
         .await
         .0;

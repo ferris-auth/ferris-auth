@@ -13,6 +13,9 @@ test does not imply complete plugin parity.
 * Superadmin session listing and revocation, ban and unban, explicit human
   role changes. Session IDs can be used for revocation. Never export token
   digests or bearer tokens in account listings.
+* Administrator human provisioning with optional credentials, normalized
+  email and username, case-preserving display name, user or admin role only.
+  No automatic membership, sign-in or privilege assignment.
 * Administrator updates for name and HTTPS image. Credential insert or
   replacement for another human below superadmin revokes all their sessions
   atomically. Current actor permission checks ignore client identity claims.
@@ -36,7 +39,7 @@ virtual-to-human changes are refused. Limit callbacks to the trusted origin.
 ## Remaining conformance work
 
 1. Username write hooks, custom normalization and email verification policy.
-2. Admin provisioning, email and username updates, deletion,
+2. Administrator provisioning options, email and username updates, deletion,
    permission hooks, role options, impersonation and restoration semantics.
 3. Organization lifecycle, authorized switching, invitations and acceptance,
    member updates, team selection, role limits, full and filtered projections.

@@ -3,6 +3,13 @@ use libsql::{Result, Value, params};
 
 pub(crate) fn build(op: Op<'_>) -> Result<(String, Vec<Value>)> {
     let (plan, fields) = match op {
+        Op::Create(r) => {
+            return bind!(
+                "INSERT INTO user(id,name,email,emailVerified,role,createdAt,updatedAt,username,displayUsername)
+                VALUES(?,?,?,0,?,?,?,?,?)",
+                r.id,r.name,r.email,r.role,r.now,r.now,r.username,r.display
+            );
+        }
         Op::Profile(id,name,image,now) => {
             return bind!(
                 "UPDATE user SET name=?,image=?,updatedAt=? WHERE id=? AND role IN ('user','admin','superadmin')",

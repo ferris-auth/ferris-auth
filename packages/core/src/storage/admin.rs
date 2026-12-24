@@ -55,7 +55,18 @@ pub struct Plan {
     pub limit: usize,
     pub offset: usize,
 }
+pub struct NewUser<'a> {
+    pub id: &'a str,
+    pub name: &'a str,
+    pub email: &'a str,
+    pub role: &'a str,
+    pub username: Option<&'a str>,
+    pub display: Option<&'a str>,
+    pub now: i64,
+}
+
 pub enum Op<'a> {
+    Create(NewUser<'a>),
     Users(&'a Plan),
     Count(&'a Plan),
     Sessions(&'a str, bool),

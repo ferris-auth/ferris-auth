@@ -4,7 +4,7 @@ use auth_core::storage::admin::{Field, Op, Plan};
 use axum::{http::HeaderValue, response::IntoResponse};
 use serde_json::{Value, json};
 
-pub(super) fn validate(name: &str) -> Result<String, Response> {
+pub(in crate::auth) fn validate(name: &str) -> Result<String, Response> {
     let invalid = ("INVALID_USERNAME", "Username is invalid");
     let (code, msg) = match name.encode_utf16().count() {
         0 => invalid,
