@@ -4,6 +4,7 @@ use ferris_auth::{
 };
 use serde_json::{Value, json};
 use std::sync::Arc;
+#[path = "fixture/http.rs"]
 mod http;
 pub use http::get;
 use http::{body, send};
