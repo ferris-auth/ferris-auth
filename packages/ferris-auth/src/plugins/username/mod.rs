@@ -1,5 +1,6 @@
 mod availability;
 mod update;
+mod write;
 pub(super) mod input;
 mod route;
 pub(super) use route::mount;

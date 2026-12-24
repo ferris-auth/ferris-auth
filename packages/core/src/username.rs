@@ -37,3 +37,12 @@ pub struct UsernameWriteOptions {
 /// Install with `axum::Extension`. Display-name changes remain allowed.
 #[derive(Clone, Copy, Debug)]
 pub struct ImmutableUsername;
+
+/// Optional standalone display-name normalization and validation.
+/// Install with `axum::Extension`; the server still bounds stored data.
+#[derive(Clone, Copy)]
+pub struct UsernameDisplayOptions {
+    pub normalize: fn(&str) -> String,
+    pub validate: fn(&str) -> bool,
+    pub validation_order: UsernameValidationOrder,
+}
