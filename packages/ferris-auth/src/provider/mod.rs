@@ -28,6 +28,8 @@ mod authorize;
 mod browser;
 mod claims;
 mod client;
+mod clients;
+pub use clients::{ClientAction, ClientPolicy, ManagedClient};
 mod config;
 mod db;
 mod discovery;
