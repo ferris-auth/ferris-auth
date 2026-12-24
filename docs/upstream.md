@@ -4,7 +4,10 @@ The [upstream watch](../.github/workflows/upstream.yml) checks the official
 Better Auth releases at 00:17, 06:17, 12:17 and 18:17 UTC. Each stable core
 version above the Cargo workspace baseline gets a separate review. Drafts,
 prereleases, plugin tags and older versions are excluded. A scan without
-the baseline at GitHub's 1,000-result limit fails for review.
+the baseline at GitHub's 1,000-result limit fails for review. When the
+anonymous API returns 403 or 429, check the public release listing from
+page one. Require matching repository, headers and release index, and
+stop without opening tickets unless the baseline appears within ten pages.
 
 The [daily review](../.github/workflows/dependency-watch.yml) at 02:07 UTC
 groups new public dependency updates. The same marker follows each version

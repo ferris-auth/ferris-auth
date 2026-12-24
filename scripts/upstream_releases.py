@@ -24,6 +24,10 @@ def baseline():
     return base
 
 
+class Limited(RuntimeError):
+    pass
+
+
 def page(number):
     conn = http.client.HTTPSConnection('api.github.com', timeout=30)
     try:
@@ -31,6 +35,8 @@ def page(number):
         conn.request('GET', path, headers={'User-Agent': 'ferris-auth-release-watch',
                                           'Accept': 'application/vnd.github+json'})
         res = conn.getresponse()
+        if res.status in (403, 429):
+            raise Limited()
         if res.status != 200:
             raise RuntimeError(f'GitHub releases page {number} returned HTTP {res.status}')
         return json.load(res), 'rel="next"' in (res.getheader('Link') or '')
@@ -43,7 +49,11 @@ def candidates(base):
     seen = set()
     covered = False
     for n in range(1, 11):
-        rows, more = page(n)
+        try:
+            rows, more = page(n)
+        except Limited:
+            from gh_public import listing
+            return listing(base)
         if not isinstance(rows, list) or not rows:
             raise ValueError('empty or invalid GitHub releases page')
         if all(row['id'] in seen for row in rows):
