@@ -80,7 +80,7 @@ pub fn build(db: DbBackend, op: Op<'_>) -> Statement {
         ),
         Op::Teams(org) => db.build(
             Query::select()
-                .columns([Id, Name, CreatedAt, UpdatedAt])
+                .columns([Id, Name, CreatedAt, UpdatedAt, MemberCount])
                 .from(Team)
                 .and_where(Expr::col(OrganizationId).eq(org))
                 .order_by(Id, Order::Asc),

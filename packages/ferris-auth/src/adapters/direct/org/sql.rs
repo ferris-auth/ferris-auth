@@ -25,5 +25,5 @@ pub(super) const ADD: &str = "INSERT INTO teamMember(id,teamId,userId,membership
 pub(super) const MEMBERSHIP: &str =
     "SELECT id,createdAt FROM teamMember WHERE teamId=? AND userId=?";
 pub(super) const TEAMS: &str =
-    "SELECT id,name,createdAt,updatedAt FROM team WHERE organizationId=? ORDER BY id";
+    "SELECT id,name,createdAt,updatedAt,memberCount FROM team WHERE organizationId=? ORDER BY id";
 pub(super) const TEAM: &str = "SELECT id FROM team WHERE id=? AND organizationId=?";

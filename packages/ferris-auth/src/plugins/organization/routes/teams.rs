@@ -1,4 +1,26 @@
 use super::*;
+
+pub(super) async fn list(
+    adapter: Adapter, db: &Connection, org: &str, include_count: bool,
+) -> Result<Value> {
+    let mut rows = adapter.query(db, Operation::Org(Op::Teams(org))).await?;
+    let mut teams = Vec::new();
+    while let Some(row) = rows.next().await? {
+        let mut team = json!({
+            "id": row.get::<String>(0)?,
+            "name": row.get::<String>(1)?,
+            "organizationId": org,
+            "createdAt": date(row.get::<i64>(2)?)?,
+            "updatedAt": row.get::<Option<i64>>(3)?.map(date).transpose()?,
+        });
+        if include_count {
+            team["memberCount"] = json!(row.get::<i64>(4)?);
+        }
+        teams.push(team);
+    }
+    Ok(json!(teams))
+}
+
 pub(super) async fn create(adapter: Adapter, db: &Connection, o: &str, name: &str) -> Result<Value> {
     let (team, t) = (id(), now());
     if adapter
@@ -53,16 +75,7 @@ pub(super) async fn route(
                 .ok_or(err(400, "TEAM_NOT_FOUND"))?;
             return members::team(adapter, db, a, team).await;
         }
-        "/organization/list-teams" => {
-            let mut rows = adapter.query(db, Operation::Org(Op::Teams(o))).await?;
-            let mut teams = vec![];
-            while let Some(row) = rows.next().await? {
-                teams.push(json!({"id":row.get::<String>(0)?,"name":row.get::<String>(1)?,
-                    "organizationId":o,"createdAt":date(row.get::<i64>(2)?)?,
-                    "updatedAt":row.get::<Option<i64>>(3)?.map(date).transpose()?}));
-            }
-            return Ok(json!(teams));
-        }
+        "/organization/list-teams" => return list(adapter, db, o, false).await,
         "/organization/create-team" => {
             a.require_admin("YOU_ARE_NOT_ALLOWED_TO_CREATE_TEAMS_IN_THIS_ORGANIZATION")?;
             let name = input(b, "name")?;

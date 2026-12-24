@@ -56,6 +56,13 @@ async fn directory_contract() {
     let full=read("/organization/get-full-organization?membersLimit=1").await;
     assert_eq!(full["members"][0]["id"],who["id"]);
     assert_eq!(full["teams"].as_array().unwrap().len(),2);
+    let basic = read("/organization/list-teams").await;
+    for (list, detail) in basic.as_array().unwrap().iter().zip(full["teams"].as_array().unwrap()) {
+        assert!(list.get("memberCount").is_none());
+        let count = if list["id"] == tid { 1 } else { 0 };
+        assert_eq!(detail["id"], list["id"]);
+        assert_eq!(detail["memberCount"], count);
+    }
     let listed=read("/organization/list-invitations").await;
     assert_eq!(listed[0]["teamId"],tid);
     assert_eq!(full["invitations"],listed);

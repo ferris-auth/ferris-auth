@@ -41,6 +41,10 @@ async fn switch_requires_current_membership() {
     assert_eq!(role["role"], "member");
     let deny = post(&app, &cookie, "/organization/create-team", json!({"name":"No"})).await;
     assert_eq!(deny.status(), 403);
+    assert_eq!(body(deny).await, json!({
+        "code": "YOU_ARE_NOT_ALLOWED_TO_CREATE_TEAMS_IN_THIS_ORGANIZATION",
+        "message": "You are not allowed to create teams in this organization"
+    }));
     let result = body(change(json!({"organizationId":home})).await).await;
     assert_eq!(result["id"], *home);
     db.execute("DELETE FROM member WHERE id=?", [member])
