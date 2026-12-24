@@ -18,6 +18,34 @@ pub(super) async fn install_fixture(
     options: OrganizationOptions,
     unselected: bool,
 ) -> (tempfile::TempDir, Router, Connection, String) {
+    install(
+        options,
+        if unselected {
+            Profile::Nullable
+        } else {
+            Profile::Strict
+        },
+    )
+    .await
+}
+
+pub(super) async fn advisory_fixture(
+    options: OrganizationOptions,
+) -> (tempfile::TempDir, Router, Connection, String) {
+    install(options, Profile::AdvisoryTeam).await
+}
+
+#[derive(Clone, Copy)]
+enum Profile {
+    Strict,
+    Nullable,
+    AdvisoryTeam,
+}
+
+async fn install(
+    options: OrganizationOptions,
+    layout: Profile,
+) -> (tempfile::TempDir, Router, Connection, String) {
     let dir = tempfile::tempdir().unwrap();
     let db = Arc::new(
         libsql::Builder::new_local(dir.path().join("test.db"))
@@ -25,7 +53,7 @@ pub(super) async fn install_fixture(
             .await
             .unwrap(),
     );
-    build(options, &db, unselected).await;
+    build(options, &db, layout).await;
     insert_admin(
         selected(),
         &db,
@@ -47,7 +75,7 @@ pub(super) async fn install_fixture(
             .await
             .is_err()
     );
-    let app = build(options, &db, unselected).await;
+    let app = build(options, &db, layout).await;
     // Shared HTTP fixtures use relative paths. Exercise the actual public router.
     let app = Router::new()
         .fallback_service(app)
@@ -78,18 +106,19 @@ pub(super) async fn install_fixture(
 async fn build(
     options: OrganizationOptions,
     db: &Arc<libsql::Database>,
-    unselected: bool,
+    layout: Profile,
 ) -> Router {
     let builder = profile(options);
-    if unselected {
-        builder
-            .build_native_sqlite_allow_unselected(db.clone(), config())
-            .await
-            .unwrap()
-    } else {
-        builder
-            .build_native_sqlite(db.clone(), config())
-            .await
-            .unwrap()
+    let db = db.clone();
+    let config = config();
+    match layout {
+        Profile::Strict => builder.build_native_sqlite(db, config).await,
+        Profile::Nullable => {
+            builder
+                .build_native_sqlite_allow_unselected(db, config)
+                .await
+        }
+        Profile::AdvisoryTeam => builder.build_native_sqlite_advisory_team(db, config).await,
     }
+    .unwrap()
 }

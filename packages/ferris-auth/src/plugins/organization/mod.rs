@@ -105,5 +105,7 @@ mod lookups;
 mod invites;
 #[path = "routes/active.rs"]
 mod active;
+mod advisory_team;
+pub(crate) use advisory_team::team_hint;
 #[path = "routes/limits.rs"]
 mod limits;

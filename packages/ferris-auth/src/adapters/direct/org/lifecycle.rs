@@ -10,6 +10,13 @@ pub(super) fn build(change: Change<'_>) -> Result<(String, Vec<Value>)> {
             o,
             t
         ),
+        TeamHint(s, u, o, t) => bind!(
+            "SELECT h.teamId FROM session_team_hint h JOIN eligible_session s ON h.sessionId=s.id
+             WHERE s.id=?1 AND s.userId=?2 AND s.activeOrganizationId=?3
+             AND h.organizationId=?3 AND s.activeTeamId IS NULL AND s.expiresAt>?4 AND s.allowedFrom<=?4",
+            s, u, o, t
+        ),
+        ClearTeamHint(s) => bind!("DELETE FROM session_team_hint WHERE sessionId=?", s),
         Choose(s, u, o, team, t) => bind!(
             "UPDATE session SET activeTeamId=?, updatedAt=? WHERE id=? AND userId=? AND activeOrganizationId=?",
             team,
