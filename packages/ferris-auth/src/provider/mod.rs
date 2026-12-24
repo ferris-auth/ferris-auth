@@ -30,6 +30,8 @@ mod claims;
 mod client;
 mod clients;
 pub use clients::{ClientAction, ClientPolicy, ManagedClient};
+mod confidential;
+pub use confidential::{ConfidentialAction, ConfidentialPolicy};
 mod config;
 mod db;
 mod discovery;

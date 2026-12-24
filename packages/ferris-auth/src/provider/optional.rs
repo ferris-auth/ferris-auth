@@ -9,6 +9,9 @@ pub(super) fn optional(s: &Service, mut r: Router<Arc<Server>>) -> Router<Arc<Se
     if s.self_service {
         r = self_service::routes(r);
     }
+    if s.private.is_some() {
+        r = confidential::routes(r);
+    }
     if s.oidc {
         r = oidc::routes(r);
     }

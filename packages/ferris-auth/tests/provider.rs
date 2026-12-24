@@ -6,12 +6,16 @@ use serde_json::json;
 mod authorize_post;
 #[path = "protocol/clients.rs"]
 mod clients;
+#[path = "protocol/confidential.rs"]
+mod confidential;
 #[path = "protocol/consents.rs"]
 mod consents;
 #[path = "protocol/continuation.rs"]
 mod continuation;
 #[path = "protocol/handler.rs"]
 mod handler;
+#[path = "protocol/host.rs"]
+mod host;
 #[path = "protocol/negative.rs"]
 mod negative;
 #[path = "protocol/oidc.rs"]
@@ -23,6 +27,8 @@ mod postgres;
 mod register;
 #[path = "protocol/resources.rs"]
 mod resources;
+#[path = "protocol/rotation.rs"]
+mod rotation;
 
 #[tokio::test]
 async fn current_authority_and_grant_lifetime() {
@@ -69,8 +75,10 @@ async fn contract(app: &axum::Router, cookie: &str) {
     );
     let s = send(app, "/api/auth/token", cookie, "", None).await.value();
     let session = s["token"].as_str().unwrap();
-    let r = send(app, "/api/auth/verify", "", "", Some(s.to_string())).await;
-    r.check(200);
+    for path in ["/api/auth/verify", "/api/auth/sign"] {
+        let r = send(app, path, "", "", Some(s.to_string())).await;
+        assert_eq!(r.0, 404);
+    }
     call(app, session, 401).await;
     consent(app, cookie, false).await;
     let raw = issue(app, cookie).await;

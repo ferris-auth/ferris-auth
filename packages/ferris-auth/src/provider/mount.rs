@@ -30,6 +30,7 @@ impl Builder {
             || self.adapter_name() != "sea-orm"
             || ((config.self_service || config.resources.is_some() || config.clients.is_some())
                 && config.client.is_none())
+            || (config.private.is_some() && config.client.is_none())
             || (config.dynamic && config.clients.is_none())
             || (config.query_key.is_some() && config.client.is_none())
             || config.client.is_some() != p.has("oauth-provider")
@@ -44,8 +45,7 @@ impl Builder {
         });
         let mut r = Router::new()
             .route("/api/auth/jwks", get(discovery::jwks))
-            .route("/api/auth/token", get(session::token))
-            .route("/api/auth/verify", post(session::verify));
+            .route("/api/auth/token", get(session::token));
         if let Some(c) = &state.config.client {
             r = r
                 .route(
