@@ -71,3 +71,6 @@ mod unselected;
 
 #[path = "native/key_provenance.rs"]
 mod key_provenance;
+
+#[path = "native/delete_selection.rs"]
+mod delete_selection;

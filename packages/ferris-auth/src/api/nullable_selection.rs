@@ -3,15 +3,17 @@ use super::*;
 use crate::plugins::organization::user_organizations;
 use libsql::TransactionBehavior;
 mod current;
+mod delete;
 use current::Current;
 mod selector;
 use selector::choose;
 
 const LIST: &str = "/organization/list";
 const ACTIVE: &str = "/organization/set-active";
+const DELETE: &str = "/organization/delete";
 
 pub(super) fn matches(path: &str) -> bool {
-    matches!(path, LIST | ACTIVE)
+    matches!(path, LIST | ACTIVE | DELETE)
 }
 
 pub(super) async fn dispatch(auth: &Auth, request: Request) -> AuthResult<Response> {
@@ -43,6 +45,9 @@ pub(super) async fn dispatch(auth: &Auth, request: Request) -> AuthResult<Respon
     let current = Current::read(auth, &tx, &parts.headers)
         .await?
         .ok_or_else(identity::denied)?;
+    if parts.uri.path() == DELETE {
+        return delete::respond(auth, tx, current, &parts.headers, &input).await;
+    }
     let orgs = user_organizations(auth.adapter, &tx, &current.user)
         .await
         .map_err(|error| unavailable(error.code))?;

@@ -1,5 +1,7 @@
 use super::*;
 mod edit;
+mod deletion;
+pub(crate) use deletion::PreparedDeletion;
 
 pub(super) async fn create(
     adapter: Adapter,
@@ -80,19 +82,9 @@ pub(super) async fn manage(
         let row = members::select(adapter, db, a, &selected).await?;
         return edit::apply(adapter, db, row, &b["data"]).await;
     }
-    if options.disable_organization_deletion {
-        return Err(err(404, "ORGANIZATION_DELETION_DISABLED"));
-    }
-    input(b, "organizationId")?;
-    if a.role != "owner" {
-        return Err(err(403, "YOU_ARE_NOT_ALLOWED_TO_DELETE_THIS_ORGANIZATION"));
-    }
-    let row = members::select(adapter, db, a, &selected).await?;
-    // The bootstrap organization anchors the strict membership profile.
-    let delete = Operation::Org(Op::Lifecycle(Change::Delete(&a.org)));
-    if adapter.execute(db, delete).await? != 1 {
-        return Err(err(403, "YOU_ARE_NOT_ALLOWED_TO_DELETE_THIS_ORGANIZATION"));
-    }
-    Ok(row)
+    PreparedDeletion::prepare(adapter, db, a, b, options)
+        .await?
+        .execute(adapter, db)
+        .await
 }
 pub(super) mod member;
