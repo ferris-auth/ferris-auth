@@ -90,7 +90,13 @@ async fn availability_can_validate_before_or_after_normalization() {
     }
     assert_eq!(availability(&after, " ALICE ").await, ok(false));
     assert_eq!(availability(&after, " NEW.TEST ").await, ok(true));
-    assert_eq!(availability(&after, " ! ").await, invalid);
+    assert_eq!(
+        availability(&after, " ! ").await,
+        (
+            StatusCode::UNPROCESSABLE_ENTITY,
+            json!({"code":"USERNAME_TOO_SHORT","message":"Username is too short"})
+        )
+    );
     // Ordinary mixed-case lookups retain the default namespace in all profiles.
     for router in [&default, &before, &after] {
         assert_eq!(availability(router, "aLiCe").await, ok(false));
