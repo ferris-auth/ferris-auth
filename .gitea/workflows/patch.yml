@@ -41,7 +41,13 @@ jobs:
           python3 -B -m unittest discover -s scripts -p 'test_*.py'
           python3 -B test/layout.py
           sh test/commit-msg.sh
+          has_postgres=$(python3 -I -B -c '
+          import tomllib
+          with open("packages/better-auth/Cargo.toml", "rb") as f:
+              print(int("postgres" in tomllib.load(f).get("features", {})))
+          ')
           git archive HEAD | docker run --rm -i -w /build \
+            -e HAS_POSTGRES="$has_postgres" \
             -e CARGO_PROFILE_TEST_DEBUG=0 -e CARGO_PROFILE_DEV_DEBUG=0 \
             -e CARGO_BUILD_JOBS=2 rust:1.100.1-trixie sh -ec '
               tar xf -
@@ -49,6 +55,9 @@ jobs:
               cargo run --quiet --locked --example quickstart
               cargo test --quiet --workspace --all-targets --locked --features sea-orm
               cargo run --quiet --locked -p better-auth-sea-orm-adapter --example dialects
+              if [ "$HAS_POSTGRES" = 1 ]; then
+                cargo test --quiet --workspace --all-targets --locked --features better-auth/postgres
+              fi
             '
           python3 -B scripts/patch.py
   publish:
