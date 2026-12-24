@@ -86,27 +86,27 @@ pub(super) async fn check(
     a: &Auth,
     h: &HeaderMap,
     cfg: &TwoFactorOptions,
-    i: Confirm,
-    backup: bool,
+    proof: proof::Proof<'_>,
 ) -> AuthResult<Response> {
     let tx = access::begin(a).await?;
     let Some((user, ticket)) = pending(a, &tx, h, cfg).await? else {
         return Ok(otp::invalid_session());
     };
-    let valid = if backup {
-        matches!(i.code.len(), 11 | 43)
-    } else {
-        i.code.len() == 6
-    };
-    let code = if valid { &i.code } else { "" };
-    if !verify::check_on(a, &tx, &user.id, code, None).await? {
+    if !verify::check_on(a, &tx, &user.id, proof.code, None)
+        .await?
+        .accepted()
+    {
         tx.commit().await.map_err(unavailable)?;
-        let (name, msg) = if backup {
-            ("INVALID_BACKUP_CODE", "Invalid backup code")
-        } else {
-            ("INVALID_CODE", "Invalid code")
-        };
-        return Ok(crate::auth::errors::error(Code::UNAUTHORIZED, name, msg));
+        return Ok(proof.invalid());
     }
-    complete(a, tx, h, cfg, user, ticket, i.trust).await
+    if proof.suppress {
+        // A successful proof consumes both the code and the pending login.
+        // No credential, session or trusted device can be issued in this path.
+        record::take(a, &tx, &ticket).await?;
+        tx.commit().await.map_err(unavailable)?;
+        let mut r = Json(json!({"user":user})).into_response();
+        expire(h, &mut r, LOGIN);
+        return Ok(r);
+    }
+    complete(a, tx, h, cfg, user, ticket, proof.trust).await
 }

@@ -13,13 +13,11 @@ pub(super) fn uri(secret: &[u8], issuer: &str, email: &str) -> AuthResult<String
 
 pub(super) async fn start(
     auth: &Auth,
-    h: &HeaderMap,
-    password: String,
+    (tx, s): (crate::storage::Transaction, SessionResponse),
     issuer: Option<&str>,
     legacy: bool,
     recoverable: bool,
 ) -> AuthResult<Json<Value>> {
-    let (tx, s) = access::setup(auth, h, password).await?;
     if s.user.two_factor_enabled {
         return Err(bad());
     }

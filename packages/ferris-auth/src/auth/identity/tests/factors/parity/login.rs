@@ -1,5 +1,10 @@
 use super::*;
 mod proofs;
+mod suppress;
+
+fn hint(r: &Response) -> bool {
+    find(r, "__Host-better-auth.last_used_login_method=").is_some()
+}
 const TRUST: &str = "__Host-better-auth.trust_device=";
 const PENDING: &str = "__Host-better-auth.two_factor=";
 const SESSION: &str = "__Host-better-auth.session_token=";
@@ -34,6 +39,7 @@ async fn login(app: &Router, c: &str) -> Response {
 async fn pending(app: &Router, c: &str, otp: bool) -> String {
     let r = login(app, c).await;
     assert_eq!(r.status(), 200);
+    assert!(!hint(&r));
     let p = token(&r, PENDING, 600);
     assert!(find(&r, SESSION).unwrap().contains("Max-Age=0;"));
     let methods = if otp {
@@ -100,6 +106,7 @@ async fn otp_prelogin_withholds_session_and_rotates_trust() {
     assert_eq!(post(&app, &first, LOGIN, bad).await.status(), 401);
     let r = login(&app, &first).await;
     assert_eq!(r.status(), 200);
+    assert!(hint(&r));
     let next = token(&r, TRUST, 2592000);
     assert!(first != next);
     assert!(body(r).await["user"].is_object());

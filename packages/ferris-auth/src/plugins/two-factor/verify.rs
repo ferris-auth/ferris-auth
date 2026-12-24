@@ -1,5 +1,18 @@
 use super::*;
 
+#[must_use]
+pub(super) enum Verdict {
+    Accepted,
+    Invalid,
+    MissingSetup,
+}
+
+impl Verdict {
+    pub fn accepted(self) -> bool {
+        matches!(self, Self::Accepted)
+    }
+}
+
 pub(super) async fn consume(
     auth: &Auth,
     db: &Connection,
@@ -7,7 +20,7 @@ pub(super) async fn consume(
     code: &str,
     session: Option<&str>,
     headers: Option<&HeaderMap>,
-) -> AuthResult<()> {
+) -> AuthResult<Verdict> {
     let tx = db
         .transaction_with_behavior(libsql::TransactionBehavior::Immediate)
         .await
@@ -34,7 +47,7 @@ pub(super) async fn consume(
         }
         Ok(ok) => {
             tx.commit().await.map_err(unavailable)?;
-            if ok { Ok(()) } else { Err(denied()) }
+            Ok(ok)
         }
     }
 }
@@ -58,9 +71,12 @@ pub(super) async fn check_on(
     user: &str,
     code: &str,
     session: Option<&str>,
-) -> AuthResult<bool> {
+) -> AuthResult<Verdict> {
     let now = now_millis();
-    let (secret, saved, last) = load::load(auth, tx, user, now, session).await?;
+    let (secret, saved, last) = match load::load(auth, tx, user, now, session).await {
+        Err((Code::UNAUTHORIZED, _)) if session.is_some() => return Ok(Verdict::MissingSetup),
+        other => other?,
+    };
     let otp = totp_rs::Builder::new()
         .with_secret(secret.to_vec())
         .with_skew(1)
@@ -77,7 +93,7 @@ pub(super) async fn check_on(
     };
     if step.is_none() && backup.is_none() {
         once(auth, tx, Op::Failure(now + 300000, user)).await?;
-        return Ok(false);
+        return Ok(Verdict::Invalid);
     }
     once(auth, tx, Op::Advance(step.unwrap_or(last), user)).await?;
     once(
@@ -94,5 +110,5 @@ pub(super) async fn check_on(
             .await
             .map_err(unavailable)?;
     }
-    Ok(true)
+    Ok(Verdict::Accepted)
 }

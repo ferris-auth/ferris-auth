@@ -3,10 +3,11 @@ use crate::plugins::{TwoFactorOptions, generate_totp};
 use axum::{Extension, http::header};
 use tokio::sync::mpsc::{UnboundedReceiver, unbounded_channel};
 mod delivery;
-mod login;
 mod disable;
+mod login;
 mod pending;
 mod recovery;
+mod responses;
 
 const SEND: &str = "/two-factor/send-otp";
 const VERIFY: &str = "/two-factor/verify-otp";

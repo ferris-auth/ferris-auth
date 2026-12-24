@@ -11,9 +11,13 @@ async fn disable_rechecks_rolls_back_and_revokes() {
     let _ = issue(&app, &c, &mut rx).await;
     let disable = |v| post(&app, &c, DISABLE, v);
     assert_eq!(post(&app, "", DISABLE, password()).await.status(), 401);
-    for v in [json!({}), json!({"password":"wrong"})] {
-        expect(disable(v).await, 400, "INVALID_PASSWORD").await;
-    }
+    expect(disable(json!({})).await, 400, "VALIDATION_ERROR").await;
+    expect(
+        disable(json!({"password":"wrong"})).await,
+        400,
+        "INVALID_PASSWORD",
+    )
+    .await;
     db.execute(
         "CREATE TRIGGER skip_issue BEFORE INSERT ON session BEGIN SELECT RAISE(IGNORE); END",
         (),
@@ -60,7 +64,7 @@ async fn disable_rechecks_rolls_back_and_revokes() {
         );
     }
     let r = post(&app, &new, BACKUP, json!({"code":codes[1]})).await;
-    assert_eq!(r.status(), 401);
+    expect(r, 400, "BACKUP_CODES_NOT_ENABLED").await;
     let login = json!({"username":"fixture","password":PASSWORD});
     assert_eq!(post(&app, "", LOGIN, login).await.status(), 200);
     enable(&app, &new).await;

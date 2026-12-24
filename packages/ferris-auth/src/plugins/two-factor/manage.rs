@@ -1,5 +1,6 @@
 use super::*;
-use axum::response::{IntoResponse, Response};
+use axum::response::Result;
+use input::{authorize, reject, string};
 
 pub(in crate::auth::identity) fn routes() -> Router<Arc<Auth>> {
     Router::new()
@@ -9,45 +10,44 @@ pub(in crate::auth::identity) fn routes() -> Router<Arc<Auth>> {
         .route("/two-factor/verify-otp", post(otp::verify))
         .route("/two-factor/get-totp-uri", post(manage))
         .route("/two-factor/generate-backup-codes", post(manage))
-        .route("/two-factor/verify-totp", post(check))
-        .route("/two-factor/verify-backup-code", post(check))
-}
-
-#[derive(Deserialize)]
-struct Enable {
-    password: String,
-    issuer: Option<String>,
-    method: Option<String>,
+        .route("/two-factor/verify-totp", post(proof::check))
+        .route("/two-factor/verify-backup-code", post(proof::check))
 }
 
 async fn enable(
     State(a): State<Arc<Auth>>,
     h: HeaderMap,
     opts: Option<Extension<TwoFactorOptions>>,
-    Json(i): Json<Enable>,
-) -> AuthResult<Json<Value>> {
-    if !matches!(i.method.as_deref(), None | Some("totp")) {
-        return Err(bad());
+    Json(i): Json<Value>,
+) -> Result<Json<Value>> {
+    let password = string(&i, "password")?;
+    let method = match i.get("method").map(Value::as_str) {
+        None | Some(Some("totp")) => "totp",
+        Some(Some("otp")) => "otp",
+        _ => {
+            return Err(reject(
+                "VALIDATION_ERROR",
+                r#"[body.method] Invalid option: expected one of "otp"|"totp""#,
+            ));
+        }
+    };
+    let custom = i.get("issuer").map(|_| string(&i, "issuer")).transpose()?;
+    let authorized = authorize(&a, &h, password).await?;
+    // Delivery is an extra proof method, never an enrollment shortcut.
+    if method == "otp" {
+        return Err(reject("OTP_NOT_CONFIGURED", "OTP is not available"));
     }
-    if let Some(label) = &i.issuer {
+    if authorized.1.user.two_factor_enabled {
+        return Err(reject("TOTP_ALREADY_ENABLED", "TOTP is already enabled"));
+    }
+    if let Some(label) = custom {
         auth_core::Registry::default()
             .register(crate::plugins::two_factor_with_issuer(label))
             .map_err(|_| bad())?;
     }
-    let issuer = i
-        .issuer
-        .as_deref()
-        .or(a.plugins.totp_issuer())
-        .unwrap_or("Better Auth");
-    enroll::start(
-        &a,
-        &h,
-        i.password,
-        Some(issuer),
-        false,
-        opts.is_some_and(|o| o.recoverable),
-    )
-    .await
+    let issuer = custom.or(a.plugins.totp_issuer()).unwrap_or("Better Auth");
+    let recoverable = opts.is_some_and(|o| o.recoverable);
+    Ok(enroll::start(&a, authorized, Some(issuer), false, recoverable).await?)
 }
 
 async fn manage(
@@ -55,61 +55,28 @@ async fn manage(
     h: HeaderMap,
     uri: axum::http::Uri,
     opts: Option<Extension<TwoFactorOptions>>,
-    Json(i): Json<Setup>,
-) -> AuthResult<Json<Value>> {
-    let (tx, fresh) = access::setup(&a, &h, i.password).await?;
-    let result = async {
-        let u = &fresh.user;
-        let pending = (!u.two_factor_enabled).then_some(fresh.session.id.as_str());
-        let (seed, _, _) = load::load(&a, &tx, &u.id, now_millis(), pending).await?;
-        if uri.path().ends_with("/get-totp-uri") {
-            let issuer = a.plugins.totp_issuer().unwrap_or("Better Auth");
-            return Ok(Json(
-                json!({"totpURI":format!("{}&digits=6&period=30",enroll::uri(&seed,issuer,&u.email)?)}),
-            ));
-        }
-        if pending.is_some() {
-            return Err(bad());
-        }
+    Json(i): Json<Value>,
+) -> Result<Json<Value>> {
+    let (tx, fresh) = authorize(&a, &h, string(&i, "password")?).await?;
+    let u = &fresh.user;
+    let pending = (!u.two_factor_enabled).then_some(fresh.session.id.as_str());
+    let read = uri.path().ends_with("/get-totp-uri");
+    if !read && pending.is_some() {
+        return Err(reject("TWO_FACTOR_NOT_ENABLED", "Two factor isn't enabled"));
+    }
+    let seed = match load::load(&a, &tx, &u.id, now_millis(), pending).await {
+        Err((Code::UNAUTHORIZED, _)) if pending.is_some() => return Err(input::no_totp()),
+        result => result?.0,
+    };
+    let data = if read {
+        let issuer = a.plugins.totp_issuer().unwrap_or("Better Auth");
+        let label = enroll::uri(&seed, issuer, &u.email)?;
+        json!({"totpURI":format!("{label}&digits=6&period=30")})
+    } else {
         let (codes, stored) = recovery::issue(&a, &u.id, opts.is_some_and(|o| o.recoverable))?;
         verify::once(&a, &tx, Op::Rotate(&stored, &u.id)).await?;
-        Ok(Json(json!({"status":true,"backupCodes":codes})))
-    }
-    .await;
-    if result.is_ok() {
-        tx.commit().await
-    } else {
-        tx.rollback().await
-    }
-    .map_err(unavailable)?;
-    result
-}
-
-async fn check(
-    State(a): State<Arc<Auth>>,
-    h: HeaderMap,
-    uri: axum::http::Uri,
-    opts: Option<Extension<TwoFactorOptions>>,
-    Json(i): Json<Confirm>,
-) -> AuthResult<Response> {
-    let backup = uri.path().ends_with("/verify-backup-code");
-    let Some(s) = session_for_headers(&a, &h).await? else {
-        let Some(Extension(cfg)) = opts else {
-            return Err(denied());
-        };
-        return flow::check(&a, &h, &cfg, i, backup).await;
+        json!({"status":true,"backupCodes":codes})
     };
-    let valid = if backup {
-        s.user.two_factor_enabled && matches!(i.code.len(), 11 | 43)
-    } else {
-        i.code.len() == 6 && i.code.bytes().all(|c| c.is_ascii_digit())
-    };
-    if !valid {
-        return Err(denied());
-    }
-    let db = a.database.connect().map_err(unavailable)?;
-    let pending = (!s.user.two_factor_enabled).then_some(s.session.id.as_str());
-    verify::consume(&a, &db, &s.user.id, &i.code, pending, Some(&h)).await?;
-    let fresh = current(&a, &h).await?;
-    Ok(Json(json!({"user":fresh.user})).into_response())
+    tx.commit().await.map_err(unavailable)?;
+    Ok(Json(data))
 }

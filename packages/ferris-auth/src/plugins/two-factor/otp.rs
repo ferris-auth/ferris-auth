@@ -27,12 +27,13 @@ pub(super) async fn send(
     h: HeaderMap,
     opts: Option<Extension<TwoFactorOptions>>,
     body: axum::body::Bytes,
-) -> AuthResult<Response> {
+) -> axum::response::Result<Response> {
     if !body.is_empty() {
         let input: Value = serde_json::from_slice(&body).map_err(|_| bad())?;
-        if !input.is_object() || input.get("trustDevice").is_some_and(|v| !v.is_boolean()) {
-            return Err(bad());
+        if !input.is_object() {
+            return Err(bad().into());
         }
+        input::flag(&input, "trustDevice")?;
     }
     let cfg = opts.map(|o| o.0).unwrap_or_default();
     let Some((mac, deliver)) = &cfg.otp else {

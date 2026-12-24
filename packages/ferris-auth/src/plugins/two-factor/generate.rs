@@ -16,7 +16,11 @@ type Delivery = Pin<Box<dyn Future<Output = io::Result<()>> + Send>>;
 type Sender = dyn Fn(String, Zeroizing<String>) -> Delivery + Send + Sync;
 
 /// Add with `router.layer(axum::Extension(options))` on a standalone router.
-/// No delivery or recoverable storage is enabled by default.
+/// No delivery or recoverable storage is enabled by default. Enrollment always
+/// requires an authenticator proof. TOTP steps and backup codes are single-use.
+/// Successful verification keeps session tokens in HttpOnly cookies and returns
+/// the current user. Viewing encrypted backup codes is internal and requires
+/// the eligible session owner to supply their current password.
 #[derive(Clone, Default)]
 pub struct TwoFactorOptions {
     pub(crate) otp: Option<(hmac::Key, Arc<Sender>)>,
@@ -46,7 +50,14 @@ impl TwoFactorOptions {
 
     /// Require a separate challenge after password authentication on the
     /// standalone username route. Pass an independent stable random key.
-    /// Trusted devices remain off unless explicitly allowed by the host.
+    /// Pending challenges expire in ten minutes and require a current eligible
+    /// account with the same credential. Five failed pending proofs lock the
+    /// factor for five minutes. Trust requires host permission and an explicit
+    /// request, lasts 30 days and rotates after trusted password sign-in.
+    ///
+    /// For backup verification, disableSession=true consumes the pending
+    /// challenge and valid backup code without issuing a session or trust.
+    /// Existing authenticated sessions remain active on verification.
     pub fn with_login_challenges(
         mut self,
         key: &[u8; 32],

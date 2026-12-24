@@ -1,6 +1,6 @@
 use super::*;
 use crate::adapters::NewSession;
-use crate::auth::{cookie::with_session_cookie, errors::error};
+use crate::auth::cookie::with_session_cookie;
 use auth_core::storage::factors::Challenge;
 use axum::response::Response;
 
@@ -8,18 +8,8 @@ pub(super) async fn disable(
     State(a): State<Arc<Auth>>,
     h: HeaderMap,
     Json(input): Json<Value>,
-) -> AuthResult<Response> {
-    let password = input["password"].as_str().unwrap_or_default();
-    let (tx, s) = match access::checked(&a, &h, password.into()).await {
-        Err((Code::BAD_REQUEST, _)) => {
-            return Ok(error(
-                Code::BAD_REQUEST,
-                "INVALID_PASSWORD",
-                "Invalid password",
-            ));
-        }
-        other => other?,
-    };
+) -> axum::response::Result<Response> {
+    let (tx, s) = input::authorize(&a, &h, input::string(&input, "password")?).await?;
     let user = &s.user.id;
     let token = Zeroizing::new(random_token());
     let sid = id();
@@ -74,7 +64,7 @@ pub(super) async fn disable(
     .await;
     if let Err(err) = result {
         tx.rollback().await.map_err(unavailable)?;
-        return Err(err);
+        return Err(err.into());
     }
     tx.commit().await.map_err(unavailable)?;
     let mut response = with_session_cookie(Json(json!({"status":true})), &token, -1);

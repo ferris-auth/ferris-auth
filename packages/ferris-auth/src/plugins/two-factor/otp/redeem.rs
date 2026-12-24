@@ -9,11 +9,9 @@ pub(in crate::auth::identity::factors) async fn verify(
     h: HeaderMap,
     opts: Option<Extension<TwoFactorOptions>>,
     Json(body): Json<Value>,
-) -> AuthResult<Response> {
-    if body.get("trustDevice").is_some_and(|v| !v.is_boolean()) {
-        return Err(bad());
-    }
-    let code = body["code"].as_str().ok_or_else(bad)?;
+) -> axum::response::Result<Response> {
+    let code = input::string(&body, "code")?;
+    let trust = input::flag(&body, "trustDevice")?;
     let cfg = opts.map(|o| o.0).unwrap_or_default();
     let tx = access::begin(&a).await?;
     let Some(s) = eligible(&a, &tx, &h, &cfg).await? else {
@@ -50,16 +48,7 @@ pub(in crate::auth::identity::factors) async fn verify(
         if let Some(ticket) = s.ticket {
             let (_, saved, _) = load::record(&a, &tx, &s.user.id, now, None).await?;
             once(&a, &tx, Op::Verify(&saved, &s.user.id)).await?;
-            return flow::complete(
-                &a,
-                tx,
-                &h,
-                &cfg,
-                s.user,
-                ticket,
-                body["trustDevice"] == true,
-            )
-            .await;
+            return Ok(flow::complete(&a, tx, &h, &cfg, s.user, ticket, trust).await?);
         }
         // As with verify-totp, keep the session bearer in its HttpOnly cookie.
         Json(json!({"user":s.user})).into_response()
