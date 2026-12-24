@@ -3,7 +3,7 @@ import http.client
 import json
 import os
 import re
-from crate_stage import NAMES, OLD_NAMES
+from crate_stage import manifest_names, OLD_NAMES
 from release_policy import ANCHORS
 from urllib.parse import quote
 from patch_gate import REPO, SERVER
@@ -41,7 +41,7 @@ def release(tag, sha, base, *, create=True, checksums=None):
         request("/releases", data)
     actual = request(path)
     if not create and actual:
-        names = OLD_NAMES if tag in ANCHORS else NAMES
+        names = OLD_NAMES if tag in ANCHORS else manifest_names(tag[1:])
         lines = [r"[0-9a-f]{64}  " + re.escape(f"{n}-{tag[1:]}.crate") for n in names]
         pattern = re.escape(data['body']) + "\n\nSHA256\n\n```\n" + "\n".join(lines) + "\n```"
         if not re.fullmatch(pattern, actual['body']):
