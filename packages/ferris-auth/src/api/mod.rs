@@ -1,6 +1,7 @@
 use super::*;
 mod messages;
 use crate::adapters::Adapter;
+use crate::auth::schema::TeamDates;
 use axum::{
     Json,
     extract::{Request, State},
@@ -15,6 +16,7 @@ async fn dispatch(State(auth): State<Arc<Auth>>, req: Request) -> AuthResult<Res
         .await?
         .ok_or_else(identity::denied)?
         .session;
+    let dates = req.extensions().get::<TeamDates>().copied().unwrap_or_default();
     let path = req.uri().path().to_owned();
     let invalid = || (StatusCode::BAD_REQUEST, "Invalid request");
     let input: Value = if req.method() == axum::http::Method::GET {
@@ -43,6 +45,7 @@ async fn dispatch(State(auth): State<Arc<Auth>>, req: Request) -> AuthResult<Res
             &path,
             input,
             auth.plugins.organization_options().unwrap_or_default(),
+            dates,
         )
         .await
         {
@@ -62,6 +65,7 @@ async fn execute(
     path: &str,
     body: Value,
     options: crate::plugins::OrganizationOptions,
+    dates: TeamDates,
 ) -> Result<Value, ApiError> {
     if path.starts_with("/api-key/") {
         return auth_api_key::call_with(adapter.key_compiler(), db, session, path, body)
@@ -72,6 +76,7 @@ async fn execute(
             });
     }
     Organization::configured(options)
+        .team_dates(dates)
         .call_with(adapter, db, session, path, body)
         .await
 }

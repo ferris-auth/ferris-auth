@@ -21,16 +21,17 @@ pub(super) async fn list(
     Ok(json!(teams))
 }
 
-pub(super) async fn create(adapter: Adapter, db: &Connection, o: &str, name: &str) -> Result<Value> {
+pub(super) async fn create(adapter: Adapter, db: &Connection, o: &str, name: &str, dates: TeamDates) -> Result<Value> {
     let (team, t) = (id(), now());
+    let updated = (dates == TeamDates::Legacy).then_some(t);
     if adapter
-        .execute(db, Operation::Org(Op::NewTeam(&team, o, name, t)))
+        .execute(db, Operation::Org(Op::NewTeamWithDate(&team, o, name, t, updated)))
         .await?
         != 1
     {
         return Err(err(500, "DATABASE_ERROR"));
     }
-    Ok(json!({"id":team,"organizationId":o,"name":name,"createdAt":date(t)?,"updatedAt":date(t)?}))
+    Ok(json!({"id":team,"organizationId":o,"name":name,"createdAt":date(t)?,"updatedAt":updated.map(date).transpose()?}))
 }
 pub(super) async fn add(adapter: Adapter, db: &Connection, team: &str, user: &str) -> Result<Value> {
     let key = hash(&json!([team, user]).to_string());
@@ -80,7 +81,7 @@ pub(super) async fn route(
             a.require_admin("YOU_ARE_NOT_ALLOWED_TO_CREATE_TEAMS_IN_THIS_ORGANIZATION")?;
             let name = input(b, "name")?;
             limits::name(adapter, db, o, name, None, options).await?;
-            return create(adapter, db, o, name).await;
+            return create(adapter, db, o, name, TeamDates::Legacy).await;
         }
         "/organization/update-team" => a.require_admin("YOU_ARE_NOT_ALLOWED_TO_UPDATE_THIS_TEAM")?,
         "/organization/add-team-member" => {

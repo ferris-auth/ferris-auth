@@ -19,6 +19,9 @@ pub fn build(db: DbBackend, op: Op<'_>) -> Statement {
                 ),
             ),
         ),
+        ReadMarkers => db.build(
+            Query::select().column("version").from("auth_schema").limit(2),
+        ),
         Marker(v) => db.build(
             Query::select()
                 .column("version")

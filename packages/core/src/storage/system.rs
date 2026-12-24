@@ -1,6 +1,7 @@
 /// Operations shared by standalone bootstrap and managed identity checks.
 pub enum Op<'a> {
     Marker(&'a str),
+    ReadMarkers,
     SaveMarker(&'a str),
     Admin {
         id: &'a str,

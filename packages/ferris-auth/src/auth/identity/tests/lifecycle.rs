@@ -53,6 +53,17 @@ async fn lifecycle_options_and_rollback() {
         get(&app, &c, "/organization/list-user-teams").await[0]["name"],
         "Example"
     );
+    let listed = get(&app, &c, "/organization/list-teams").await;
+    let detail = get(&app, &c, "/organization/get-full-organization").await;
+    let team = &listed[0];
+    assert_eq!(team.get("updatedAt"), Some(&Value::Null));
+    assert!(team.get("memberCount").is_none());
+    assert_eq!(detail["teams"][0]["id"], team["id"]);
+    assert_eq!(detail["teams"][0]["memberCount"], 1);
+    assert_eq!(detail["teams"][0].get("updatedAt"), Some(&Value::Null));
+    let edit = json!({"teamId":team["id"],"data":{"name":"Updated Team"}});
+    let changed = body(write("/organization/update-team", edit).await).await;
+    assert!(changed["updatedAt"].is_string());
     let limit = body(write(NEW, create).await).await;
     assert_eq!(
         limit["code"],

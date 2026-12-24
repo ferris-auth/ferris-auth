@@ -10,6 +10,7 @@ pub(crate) fn build(op: Op<'_>) -> Result<(String, Vec<Value>)> {
               WHERE token=?2 AND expiresAt>?3 AND allowedFrom<=?3)",
             method, digest, now
         ),
+        ReadMarkers => Ok(("SELECT version FROM auth_schema LIMIT 2".into(), Vec::new())),
         Marker(v) => bind!("SELECT version FROM auth_schema WHERE version=?", v),
         SaveMarker(v) => bind!("INSERT INTO auth_schema(version) VALUES(?)", v),
         Admin {

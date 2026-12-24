@@ -47,7 +47,7 @@ impl Builder {
             return Err(io::Error::other("PostgreSQL requires the SeaORM adapter"));
         }
         let app = auth::router(db.source.clone(), c, p.clone(), adapter)?;
-        auth::schema::postgres::install(&db.db, &p).await?;
-        Ok(app.merge(protocol))
+        let dates = auth::schema::postgres::install(&db.db, &p).await?;
+        Ok(app.layer(axum::Extension(dates)).merge(protocol))
     }
 }

@@ -12,14 +12,14 @@ pub const TABLES: &str = concat!(
 /// No transaction statements. Run inside the host's guarded, empty-database
 /// installer and supply its workspace views before accepting any writes.
 pub fn batches() -> Vec<String> {
-    profile(false)
+    profile(false, false)
 }
 
 /// For a fresh host-managed installation following native optional dates
 /// and inviter deletion. The host must enforce cascading child cleanup
 /// when the connection cannot guarantee enabled foreign keys.
 pub fn host_batches() -> Vec<String> {
-    profile(true)
+    profile(true, true)
 }
 
 /// Append the selected protocol tables to a host-owned native profile.
@@ -29,7 +29,7 @@ pub fn protocol_batches(p: &auth_core::Registry) -> Vec<String> {
     out
 }
 
-fn profile(host: bool) -> Vec<String> {
+fn profile(host: bool, nullable_team_date: bool) -> Vec<String> {
     let mut sql = vec![
         TABLES.to_owned(),
         include_str!("state.sql").to_owned(),
@@ -48,7 +48,7 @@ fn profile(host: bool) -> Vec<String> {
         }
         .to_owned(),
     ];
-    sql.push(policy::rules(host).concat());
+    sql.push(policy::rules(host, nullable_team_date).concat());
     sql
 }
 
@@ -73,18 +73,23 @@ impl crate::Builder {
                 "Native SQLite requires the full interactive profile",
             ));
         }
-        let mut sql = batches();
-        if p.stores_last_login() {
-            sql.push(super::LAST_LOGIN_COLUMN.into());
-        }
-        super::protocol::extend(&mut sql, &p, false);
-        let workspace=super::selection::sqlite(&p);
+        let sql = standalone_batches(&p, true);
+        let legacy = standalone_batches(&p, false);
         let router = crate::auth::router(crate::storage::local(db.clone()), config, p, adapter)?;
-        sql.push(include_str!("auth-user.sql").to_owned());
-        sql.push(workspace);
-        super::install_batches(&db, sql, adapter, None).await?;
-        Ok(router.merge(protocol))
+        let dates = super::install_batches(&db, sql, legacy, adapter, None).await?;
+        Ok(router.layer(axum::Extension(dates)).merge(protocol))
     }
+}
+
+fn standalone_batches(p: &Registry, nullable_team_date: bool) -> Vec<String> {
+    let mut sql = profile(false, nullable_team_date);
+    if p.stores_last_login() {
+        sql.push(super::LAST_LOGIN_COLUMN.into());
+    }
+    super::protocol::extend(&mut sql, p, false);
+    sql.push(include_str!("auth-user.sql").to_owned());
+    sql.push(super::selection::sqlite(p));
+    sql
 }
 
 /// Decode the hex representation of an encrypted envelope. This does

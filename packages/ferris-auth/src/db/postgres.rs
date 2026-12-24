@@ -1,6 +1,7 @@
 //! Install into a dedicated PostgreSQL database, in one transaction.
 mod plan;
 use crate::adapters::SeaOrmAdapter;
+use super::team_dates::{self, SchemaVersions, TeamDates};
 use auth_core::{
     Registry,
     storage::{Operation::System, system::Op},
@@ -11,22 +12,28 @@ use sea_orm::{
 };
 use std::io;
 
-pub(crate) async fn install(db: &DatabaseConnection, p: &Registry) -> io::Result<()> {
+pub(crate) async fn install(db: &DatabaseConnection, p: &Registry) -> io::Result<TeamDates> {
     let failed = |_: DbErr| io::Error::other("Cannot initialize or verify authentication schema");
     let tx = db
         .begin_with_config(Some(IsolationLevel::Serializable), None)
         .await
         .map_err(failed)?;
-    if let Err(e) = check(&tx, p).await {
-        tx.rollback().await.map_err(failed)?;
-        return Err(failed(e));
+    match check(&tx, p).await {
+        Ok(dates) => {
+            tx.commit().await.map_err(failed)?;
+            Ok(dates)
+        }
+        Err(error) => {
+            tx.rollback().await.map_err(failed)?;
+            Err(failed(error))
+        }
     }
-    tx.commit().await.map_err(failed)
 }
 
-async fn check(tx: &sea_orm::DatabaseTransaction, p: &Registry) -> Result<(), DbErr> {
-    let batches = plan::batches(p);
-    let marker = super::schema_marker(&batches);
+async fn check(tx: &sea_orm::DatabaseTransaction, p: &Registry) -> Result<TeamDates, DbErr> {
+    let legacy = plan::batches(p);
+    let batches = team_dates::nullable_postgres(&legacy);
+    let versions = SchemaVersions::new(&batches, &legacy);
     let pg = DbBackend::Postgres;
     let catalog = Query::select()
         .column("relname")
@@ -48,12 +55,16 @@ async fn check(tx: &sea_orm::DatabaseTransaction, p: &Registry) -> Result<(), Db
         }
         tx.execute_unprepared("CREATE TABLE auth_schema(version TEXT PRIMARY KEY NOT NULL)")
             .await?;
-        tx.execute_raw(SeaOrmAdapter.statement(pg, System(Op::SaveMarker(&marker))))
+        tx.execute_raw(SeaOrmAdapter.statement(pg, System(Op::SaveMarker(&versions.fresh))))
             .await?;
     }
-    let find = SeaOrmAdapter.statement(pg, System(Op::Marker(&marker)));
-    if tx.query_one_raw(find).await?.is_none() {
-        return Err(DbErr::Custom("Incompatible plugin schema".into()));
-    }
-    Ok(())
+    let rows = tx
+        .query_all_raw(SeaOrmAdapter.statement(pg, System(Op::ReadMarkers)))
+        .await?;
+    let [marker] = rows.as_slice() else {
+        return Err(DbErr::Custom(team_dates::unknown().to_string()));
+    };
+    versions
+        .dates(&marker.try_get::<String>("", "version")?)
+        .map_err(|error| DbErr::Custom(error.to_string()))
 }

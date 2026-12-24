@@ -27,6 +27,13 @@ pub(super) async fn check(app: &Router, c: &str, home: &str, db: &Postgres) {
     send(app, &other, "organization/create", create, 400).await;
     let target = json!({"organizationId":made["id"]});
     send(app, &other, "organization/set-active", target.clone(), 200).await;
+    let listed = send(app, &other, "organization/list-teams", Value::Null, 200).await.0;
+    assert_eq!(listed[0].get("updatedAt"), Some(&Value::Null));
+    assert!(listed[0].get("memberCount").is_none());
+    let full = send(app, &other, "organization/get-full-organization", Value::Null, 200).await.0;
+    assert_eq!(full["teams"][0]["id"], listed[0]["id"]);
+    assert_eq!(full["teams"][0]["memberCount"], 1);
+    assert_eq!(full["teams"][0].get("updatedAt"), Some(&Value::Null));
     let change = json!({"data":{"name":"Updated","logo":"https://example.test/logo"}});
     let edited = send(app, &other, "organization/update", change, 200).await.0;
     assert_eq!(edited["name"], "Updated");
