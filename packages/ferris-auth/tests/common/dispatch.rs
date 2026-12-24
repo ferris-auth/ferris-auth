@@ -1,9 +1,9 @@
 use super::{Connection, Value};
-use better_auth::adapters::Adapter;
+use ferris_auth::adapters::Adapter;
 
 pub(super) fn selected() -> Adapter {
     #[cfg(feature = "sea-orm")]
-    return better_auth::adapters::SeaOrmAdapter.into();
+    return ferris_auth::adapters::SeaOrmAdapter.into();
     #[cfg(not(feature = "sea-orm"))]
     return Adapter::default();
 }

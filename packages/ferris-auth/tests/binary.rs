@@ -1,5 +1,5 @@
 #![cfg(feature = "sea-orm")]
-use better_auth::adapters::sea_orm_adapter::{
+use ferris_auth::adapters::sea_orm_adapter::{
     SeaOrmAdapter,
     sea_query::{Expr, Query},
 };

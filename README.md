@@ -1,11 +1,11 @@
-# Better Auth Rust
+# Ferris Auth
 
 [JWT](docs/content/docs/plugins/jwt.md) and [OAuth with MCP](docs/content/docs/plugins/mcp.md) are opt-in SeaORM profiles.
 
 **[Read the Rust documentation](docs/README.md)** · [Quickstart](docs/content/docs/installation.md) · [SeaORM adapter](docs/content/docs/adapters/sea-orm.md)
 
 [v1.7.32 pre-release scope and limitations](docs/v1.7.32.md)
-See the [package map](docs/layout.md), [test progress](PROGRESS.md) and [main library](packages/better-auth/src/lib.rs).
+See the [package map](docs/layout.md), [test progress](PROGRESS.md) and [main library](packages/ferris-auth/src/lib.rs).
 Work in progress targeting Better Auth 1.7.32. Independent Rust authentication on Axum with libSQL or optional [PostgreSQL](docs/content/docs/adapters/postgres.md). See [Cargo installation and prereleases](docs/patch.md) for the public Gitea registry. See PROGRESS.md before use.
 
 Run cargo test --workspace --locked and cargo run --locked --example parity. The example reads one JSON request per stdin line against a temporary synthetic database. For example
@@ -18,7 +18,7 @@ For comparison use Node 26, Python 3.11+ and the exact versions in test/referenc
 
 Derived from MIT-licensed Rust components and Better Auth plugin contracts. See LICENSE and LICENSE-BETTER-AUTH.md. The TypeScript implementation is only an offline differential reference.
 
-Use Builder::default().plugin(...) to register the desired plugins in order, then call build with a dedicated database and Config. See [the runnable example](packages/better-auth/examples/parity.rs). No plugins are registered by default. Enabling two-factor requires an application-specific keyring. Never share databases, session cookies or encryption keys between applications.
+Use Builder::default().plugin(...) to register the desired plugins in order, then call build with a dedicated database and Config. See [the runnable example](packages/ferris-auth/examples/parity.rs). No plugins are registered by default. Enabling two-factor requires an application-specific keyring. Never share databases, session cookies or encryption keys between applications.
 
 ### Upgrading libSQL consumers
 

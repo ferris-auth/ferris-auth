@@ -1,5 +1,5 @@
 #![cfg(feature = "postgres")]
-use better_auth_core::transport::{Connection, Database, Row};
+use ferris_auth_core::transport::{Connection, Database, Row};
 use sea_orm::{ConnectOptions, DbBackend, Statement};
 
 fn sql(s: &str) -> Statement {

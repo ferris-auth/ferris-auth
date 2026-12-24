@@ -28,7 +28,7 @@ def page(number):
     conn = http.client.HTTPSConnection('api.github.com', timeout=30)
     try:
         path = f'/repos/better-auth/better-auth/releases?per_page=100&page={number}'
-        conn.request('GET', path, headers={'User-Agent': 'better-auth-rust-release-watch',
+        conn.request('GET', path, headers={'User-Agent': 'ferris-auth-release-watch',
                                           'Accept': 'application/vnd.github+json'})
         res = conn.getresponse()
         if res.status != 200:

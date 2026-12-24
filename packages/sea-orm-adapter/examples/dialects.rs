@@ -1,6 +1,6 @@
 //! Synthetic inputs only. Print actual production statements and typed binds.
 use auth_core::storage::{NewSession, Operation::*};
-use better_auth_sea_orm_adapter::SeaOrmAdapter;
+use ferris_auth_sea_orm_adapter::SeaOrmAdapter;
 use sea_orm::{DbBackend, Statement, Value};
 use serde_json::{Value as Json, json};
 

@@ -1,6 +1,6 @@
 # API guide
 
-The [quickstart](../../../../packages/better-auth/examples/quickstart.rs) uses tower ServiceExt to exercise the real Axum router. Send requests from the configured origin. Use JSON for POST bodies and retain cookies in a cookie jar.
+The [quickstart](../../../../packages/ferris-auth/examples/quickstart.rs) uses tower ServiceExt to exercise the real Axum router. Send requests from the configured origin. Use JSON for POST bodies and retain cookies in a cookie jar.
 
 | Method and route | Input | Result in the username example |
 | --- | --- | --- |

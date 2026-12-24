@@ -1,4 +1,4 @@
-use better_auth::{Builder, Config, plugins::*};
+use ferris_auth::{Builder, Config, plugins::*};
 use std::sync::Arc;
 
 #[tokio::test]
@@ -18,7 +18,7 @@ async fn managed_never_installs_on_an_empty_store() {
         .plugin(organization(true))
         .unwrap();
     #[cfg(feature = "sea-orm")]
-    let b = b.adapter(better_auth::adapters::SeaOrmAdapter);
+    let b = b.adapter(ferris_auth::adapters::SeaOrmAdapter);
     let config = Config {
         origin: "https://console.example.test".into(),
         factor_keyring: None,

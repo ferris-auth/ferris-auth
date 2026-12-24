@@ -28,9 +28,17 @@ class Anonymous(TestCase):
                              for n in c.NAMES]
         c.check()
         self.assertEqual(index.call_count, 14)
+        self.assertTrue(all(i.args[0].startswith('/be/tt/') for i in index.call_args_list))
+        index.reset_mock()
+        version = "1.7.32-rust.8"
+        sums.return_value = [f'{sha256(n.encode()).hexdigest()}  {n}-{version}.crate'
+                             for n in c.CURRENT]
+        c.check(version, "a"*40)
+        self.assertEqual(index.call_count, 14)
+        self.assertTrue(all(i.args[0].startswith('/fe/rr/') for i in index.call_args_list))
         sums.return_value.pop()
         with self.assertRaises(ValueError):
-            c.check()
+            c.check(version, "a"*40)
 
     @patch('registry_check.PUBLIC_READS', False)
     @patch('registry_check.request')

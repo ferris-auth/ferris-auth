@@ -3,7 +3,7 @@ use common::*;
 #[tokio::test]
 async fn teams_are_optional() {
     let f = setup().await;
-    let plugin = better_auth::plugins::organization::Organization::default();
+    let plugin = ferris_auth::plugins::organization::Organization::default();
     let org = plugin
         .provision(&f.db, &f.user, "Second", "second")
         .await

@@ -12,7 +12,7 @@ The host supplies its own policy and read implementation. For example,
 a synthetic tool could return the number of items in a test account.
 
 ```rust
-use better_auth::provider::{Service, Tool};
+use ferris_auth::provider::{Service, Tool};
 fn resource(key: Service) -> std::io::Result<Service> {
     key.client("fixture-client", "https://client.example.test/callback",
         "https://issuer.example.test/mcp", "mcp:read",

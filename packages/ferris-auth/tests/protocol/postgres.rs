@@ -1,5 +1,5 @@
 use super::*;
-use better_auth::Postgres;
+use ferris_auth::Postgres;
 
 #[tokio::test]
 #[ignore = "requires empty disposable database mcp_fixture on TEST_PG Unix socket"]

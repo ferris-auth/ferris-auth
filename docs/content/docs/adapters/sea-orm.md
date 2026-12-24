@@ -6,11 +6,11 @@ to build bound statements. The default Axum builder takes a shared libSQL databa
 
 ## Select it in an application
 
-Enable the `sea-orm` Cargo feature on `better-auth`. Then choose the adapter
+Enable the `sea-orm` Cargo feature on `ferris-auth`. Then choose the adapter
 on the builder before calling `build` or `managed_routes`.
 
 ```rust
-use better_auth::{Builder, adapters::SeaOrmAdapter};
+use ferris_auth::{Builder, adapters::SeaOrmAdapter};
 let builder = Builder::default().adapter(SeaOrmAdapter);
 assert_eq!(builder.adapter_name(), "sea-orm");
 ```
@@ -52,9 +52,9 @@ libSQL build requires no SQLx driver.
 ```sh
 python3 -B test/layout.py
 cargo test --locked --workspace --all-targets
-cargo test --locked --workspace --all-targets --features better-auth/sea-orm
+cargo test --locked --workspace --all-targets --features ferris-auth/sea-orm
 ```
 
-See the [switch test](../../../../packages/better-auth/tests/adapter.rs),
-[binary round trip](../../../../packages/better-auth/tests/binary.rs)
+See the [switch test](../../../../packages/ferris-auth/tests/adapter.rs),
+[binary round trip](../../../../packages/ferris-auth/tests/binary.rs)
 and [adapter package](../../../../packages/sea-orm-adapter/README.md).

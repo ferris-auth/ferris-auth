@@ -11,12 +11,19 @@ BASELINE = 'v1.7.31-rust.3'
 ANCHORS = {
     WITHDRAWN: '6ee9e31c72f8061c9d7ecd94d9ce2aab7cb1a180',
     BASELINE: '90e1820099904396a5c6b08934841b0a71de496e',
+    'v1.7.32-rust.1': 'bb55727461ef1e9db0874c9934bd3390e98056a1',
+    'v1.7.32-rust.2': '67c8630ef2d28b1eceae217cbf2f34a92f2c9d7c',
+    'v1.7.32-rust.3': '0b2fd165d3d250f369b40b4f53a18f83b37d6843',
+    'v1.7.32-rust.4': '0e64da626d24fa2327661553fd613c45ae8106fe',
+    'v1.7.32-rust.5': 'ad61e769e95053b1ffa65ca590d734fa2263ac6f',
+    'v1.7.32-rust.6': '451eea57731402049205960cb89f69762553e78b',
+    'v1.7.32-rust.7': 'f7c525df766da38af0b83c01287f1c67109afbdd',
 }
 
 
 def allowed(version):
-    base, number = parts('v' + version)
-    if base != BASE or (base == LEGACY and number < 3):
+    base, _ = parts('v' + version)
+    if base != BASE or base == LEGACY or "v"+version in ANCHORS:
         raise ValueError('withdrawn or inactive Cargo version')
 
 

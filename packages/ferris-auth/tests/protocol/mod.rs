@@ -5,7 +5,7 @@ use axum::{
     http::Request,
 };
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD as B64};
-use better_auth::{Builder, Config, adapters::SeaOrmAdapter, plugins::*, provider::*};
+use ferris_auth::{Builder, Config, adapters::SeaOrmAdapter, plugins::*, provider::*};
 use serde_json::{Value, json};
 use std::sync::Arc;
 use tower::ServiceExt;
@@ -90,7 +90,7 @@ pub async fn local() -> (tempfile::TempDir, libsql::Connection, Router) {
         .unwrap();
     let c = db.connect().unwrap();
     service.provision(&c).await.unwrap();
-    better_auth::bootstrap_with(
+    ferris_auth::bootstrap_with(
         SeaOrmAdapter,
         &db,
         "sample",

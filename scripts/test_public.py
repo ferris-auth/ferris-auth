@@ -7,6 +7,7 @@ from unittest.mock import patch
 import crate_registry as reg
 from crate_stage import NAMES
 from patch import BASE, plan
+from release_policy import ANCHORS
 import publish_patch as pub
 
 
@@ -16,7 +17,7 @@ class Public(TestCase):
         self.mock = self.enterContext(patch('crate_registry.http.client.HTTPSConnection'))
         self.conn = self.mock.return_value
         self.conn.request.side_effect = self.serve
-        self.version = plan({'v1.7.31-rust.2': 'b'}, 'a')[1:]
+        self.version = plan(ANCHORS, 'a')[1:]
         self.data = {n: (dict(vers=self.version, cksum=sha256(n.encode()).hexdigest()),
                          n.encode()) for n in NAMES}
         self.sent = []

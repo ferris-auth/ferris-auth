@@ -1,4 +1,4 @@
-# Better Auth Rust reader
+# Ferris Auth reader
 
 **1.7.32 pre-release.** The [expanded SeaORM adapter](content/docs/adapters/sea-orm.md) covers plugin queries and native PostgreSQL statements. Standalone routers support [PostgreSQL](content/docs/adapters/postgres.md) and libSQL. See [native field checks](content/docs/adapters/schema.md).
 
@@ -9,7 +9,7 @@ Start with [a local sign-in](content/docs/basic-usage.md) to see the session lif
 | Goal | Read |
 | --- | --- |
 | Decide whether the port fits | [Introduction](content/docs/introduction.md) · [Release limits](v1.7.32.md) |
-| Build and run Rust | [Installation](content/docs/installation.md) · [Router example](../packages/better-auth/examples/quickstart.rs) |
+| Build and run Rust | [Installation](content/docs/installation.md) · [Router example](../packages/ferris-auth/examples/quickstart.rs) |
 | Choose a database adapter | [SeaORM](content/docs/adapters/sea-orm.md) |
 | Understand registration and storage | [Architecture and database](content/docs/concepts/database.md) · [Source map](layout.md) |
 | Exercise an API | [Basic usage](content/docs/basic-usage.md) · [API guide](content/docs/concepts/api.md) |

@@ -35,8 +35,8 @@ for (const page of pages) {
   if (dir!=='dist') mkdirSync(dir)
   writeFileSync(dir+'/index.html',`<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${page.title} · Better Auth Rust</title><link rel="stylesheet" href="${prefix}style.css">
-<header><a href="${prefix}"><b aria-hidden="true">br</b> Better Auth Rust</a><span>1.7.32</span></header>
+<title>${page.title} · Ferris Auth</title><link rel="stylesheet" href="${prefix}style.css">
+<header><a href="${prefix}"><b aria-hidden="true">fa</b> Ferris Auth</a><span>1.7.32</span></header>
 <div><nav aria-label="Guides">${nav}</nav><main>
 <small>Rust guide / ${page.id==='index'?'Overview':page.title}</small>
 <h1>${page.title}</h1>${page.body.split(/\n\n+/).map(render).join('\n')}

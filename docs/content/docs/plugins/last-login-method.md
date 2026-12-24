@@ -7,7 +7,7 @@ The hint uses Path /, Secure, SameSite=Lax and a 30-day lifetime. It is readable
 The public `resolve_method` helper recognizes username and phone-number sign-in paths. Resolving a name does not activate phone routes or set cookies.
 
 ```rust
-use better_auth::{Builder, plugins::{last_login_method}};
+use ferris_auth::{Builder, plugins::{last_login_method}};
 let builder = Builder::default().plugin(last_login_method()).unwrap();
 assert!(builder.plugins().has("last-login-method"));
 ```

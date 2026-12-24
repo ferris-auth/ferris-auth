@@ -1,6 +1,6 @@
 use auth_core::Registry;
 use axum::{body::Body, http::Request};
-use better_auth::{Builder, Config, plugins::*};
+use ferris_auth::{Builder, Config, plugins::*};
 use serde_json::json;
 use std::sync::Arc;
 use tower::ServiceExt;

@@ -3,7 +3,7 @@ from pathlib import Path
 import tomllib
 
 root = Path("packages")
-expected = {"better-auth", "core", "api-key", "mcp", "oauth-provider", "passkey", "sea-orm-adapter"}
+expected = {"ferris-auth", "core", "api-key", "mcp", "oauth-provider", "passkey", "sea-orm-adapter"}
 assert {p.name for p in root.iterdir() if p.is_dir()} == expected
 assert "package" not in tomllib.loads(Path("Cargo.toml").read_text())
 for name in expected:
@@ -15,7 +15,7 @@ for name in expected:
     assert (root/name/"src/lib.rs").stat().st_size
 for path in ["api/routes", "auth", "db", "cookies", "crypto", "plugins/username",
              "plugins/organization/routes", "plugins/admin", "plugins/two-factor","plugins/phone-number","plugins/last-login-method","plugins/jwt"]:
-    assert any((root/"better-auth/src"/path).glob("*.rs")), path
+    assert any((root/"ferris-auth/src"/path).glob("*.rs")), path
 assert any((root/"api-key/src/routes").glob("*.rs"))
 for folder in [root, Path("test")]:
     for path in folder.rglob("*"):

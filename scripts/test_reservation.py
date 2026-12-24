@@ -48,7 +48,7 @@ class Reservation(TestCase):
         git('remote', 'set-url', 'origin', str(dest))
         git('push', '--quiet', 'origin', commit + ':refs/heads/main',
             'refs/tags/v1.7.31', 'refs/tags/v1.7.31+rust.1',
-            'refs/tags/'+WITHDRAWN, 'refs/tags/'+BASELINE)
+            *('refs/tags/'+t for t in ANCHORS))
         if BASE == LEGACY:
             os.environ['RETRY'] = ANCHORS[WITHDRAWN]
             with self.assertRaisesRegex(ValueError, 'withdrawn'):
@@ -68,6 +68,6 @@ class Reservation(TestCase):
             pub.publish(commit)
         pub.publish(commit)
         pub.publish(commit)
-        tag = PREFIX + ('4' if BASE == LEGACY else '1')
+        tag = pub.plan(ANCHORS, commit)
         self.assertEqual(pub.remote(), (commit, ANCHORS | {tag: commit}))
         self.assertEqual(git('--git-dir='+str(dest), 'cat-file', '-t', tag), 'commit')

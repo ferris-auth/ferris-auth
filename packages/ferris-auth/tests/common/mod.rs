@@ -1,6 +1,6 @@
 #![allow(dead_code, unused_imports)]
 mod dispatch;
-use better_auth::plugins::organization::{ApiError, Organization};
+use ferris_auth::plugins::organization::{ApiError, Organization};
 use dispatch::selected;
 pub use dispatch::verify_key;
 pub use libsql::{Connection, params};

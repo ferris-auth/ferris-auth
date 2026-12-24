@@ -7,8 +7,8 @@ disposable fixtures. Reproduce with the following commands.
 
 ```sh
 node test/reference/protocol.mjs
-cargo test --locked -p better-auth --features sea-orm --test provider
-cargo test --locked -p better-auth --features postgres --test provider postgres::postgres_flow -- --ignored --exact
+cargo test --locked -p ferris-auth --features sea-orm --test provider
+cargo test --locked -p ferris-auth --features postgres --test provider postgres::postgres_flow -- --ignored --exact
 ```
 
 The JavaScript comparison needs the pinned test/reference dependencies.

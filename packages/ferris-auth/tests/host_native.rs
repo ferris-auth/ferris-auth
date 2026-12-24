@@ -1,4 +1,4 @@
-use better_auth::native_sqlite::{batches, host_batches};
+use ferris_auth::native_sqlite::{batches, host_batches};
 
 #[tokio::test]
 async fn managed_dates_and_invites_follow_native_ddl() {

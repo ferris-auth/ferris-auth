@@ -1,4 +1,4 @@
-# Better Auth Rust
+# Ferris Auth
 
 **1.7.32 · Pre-release**
 

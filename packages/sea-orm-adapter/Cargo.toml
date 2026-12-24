@@ -1,12 +1,12 @@
 [package]
-name = "better-auth-sea-orm-adapter"
+name = "ferris-auth-sea-orm-adapter"
 version.workspace = true
 license.workspace = true
 publish.workspace = true
 edition = "2024"
 
 [dependencies]
-auth-core = { package = "better-auth-core", path = "../core" }
+auth-core = { package = "ferris-auth-core", path = "../core" }
 sea-orm = { version = "=2.0.4", default-features = false, features = ["macros"] }
 libsql = { version = "0.10.0", default-features = false, features = ["remote", "tls"] }
 
