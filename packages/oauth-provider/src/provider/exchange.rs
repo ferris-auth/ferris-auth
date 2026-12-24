@@ -16,7 +16,8 @@ pub async fn token(State(s): State<Arc<Server>>, h: HeaderMap, b: Bytes) -> Resu
     if grant.grant_type != "authorization_code" {
         return Ok((
             StatusCode::BAD_REQUEST,
-            Json(json!({"error":"unsupported_grant_type"})),
+            Json(json!({"error":"unsupported_grant_type",
+                "error_description":"grant type is unavailable for this profile"})),
         )
             .into_response());
     }
@@ -25,7 +26,7 @@ pub async fn token(State(s): State<Arc<Server>>, h: HeaderMap, b: Bytes) -> Resu
         Ok(body) => Json(body).into_response(),
         Err(_) => (
             StatusCode::BAD_REQUEST,
-            Json(json!({"error":"invalid_grant"})),
+            Json(json!({"error":"invalid_grant","error_description":"invalid code"})),
         )
             .into_response(),
     })
@@ -44,7 +45,7 @@ async fn issue(s: &Server, t: Token) -> Result<Value> {
         let key = id();
         let raw = s.sign(&account, &key, &grant.binding, now)?;
         let mut data = json!({"access_token":raw,"token_type":"Bearer",
-            "expires_in":300,"scope":cl.scope});
+            "expires_in":300,"expires_at":now+300,"scope":cl.scope});
         if s.oidc {
             data["id_token"] = json!(oidc::identity(
                 s,
