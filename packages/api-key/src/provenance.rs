@@ -1,7 +1,7 @@
 //! Optional schema fragment for standalone manual-disable provenance.
 //!
-//! Install only in a recognized standalone schema. No runtime route uses
-//! this fragment until the schema capability and owner checks are wired.
+//! Install only in a fresh standalone schema. The runtime must check the
+//! recognized schema capability and the current owner before using it.
 pub const SQLITE: &str = include_str!("provenance/sqlite.sql");
 
 /// Separate statements at the same boundary used by the PostgreSQL installer.
