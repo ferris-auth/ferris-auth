@@ -1,3 +1,4 @@
+import hashlib
 import json
 import subprocess
 from pathlib import Path
@@ -32,7 +33,11 @@ def render(tag, sha, pages, licenses):
     groups = {0: 'Getting started', 3: 'Identity', 7: 'Access control',
               10: 'Tokens and tools', 12: 'Limitations'}
     guides = ''.join(f'<a href="{url(s)}">{labels[s]}{ICONS["arrow"]}</a>' for s in SLUGS[3:12])
-    greeting = '<script type="module" src="/assets/ferris/ferris.js"></script>'
+    module = out/'assets/ferris/ferris.js'
+    digest = hashlib.sha256(module.read_bytes()).hexdigest()[:16]
+    versioned = module.with_name(f'ferris.{digest}.js')
+    shutil.copyfile(module, versioned)
+    greeting = f'<script type="module" src="/assets/ferris/{versioned.name}"></script>'
     home = template('home', **base, guides=guides)
     (out/'index.html').write_text(template('frame', **base, title='Ferris Auth · Authentication for Rust',
                                            greeting=greeting, content=home))

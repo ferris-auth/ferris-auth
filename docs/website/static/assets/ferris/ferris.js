@@ -16,13 +16,13 @@ class Greeting extends HTMLElement {
       aria-description="Hover for a preview. Press to toggle. Escape resets.">${art(0,true)}</button>`
     const button = root.querySelector('button')
     const parts = [...root.querySelectorAll('[data-part]')].map(el =>
-      [el,el.hasAttribute('d')?'d':'transform',el.dataset.part])
+      [el,el.dataset.part])
     const motion = matchMedia('(prefers-reduced-motion: reduce)')
     let locked=false, hover=false, pos=0, target=0, raf=0, prev=0
     const paint = value => {
       pos=value
       const t=rig(pos)
-      for (const [el,key,id] of parts) el.setAttribute(key,t[id])
+      for (const [el,id] of parts) el.setAttribute('transform',t[id])
     }
     const step = now => {
       const dt=Math.min(36,Math.max(0,now-prev))
