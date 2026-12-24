@@ -4,52 +4,45 @@ use crate::auth::{admin::routes::support, errors::error, identity, now_millis, s
 use crate::storage::Connection;
 use auth_core::{
     storage::admin::{Field, Op, Plan},
-    username::{ImmutableUsername, UsernameWriteOptions},
+    username::{ImmutableUsername, UsernameDisplayOptions, UsernameWriteOptions},
 };
 use axum::{Extension, response::IntoResponse};
 use serde_json::{Value, json};
-
-mod name;
 
 pub(super) async fn handle(
     State(auth): State<Arc<Auth>>,
     headers: HeaderMap,
     options: Option<Extension<UsernameWriteOptions>>,
     immutable: Option<Extension<ImmutableUsername>>,
+    display_options: Option<Extension<UsernameDisplayOptions>>,
     Json(value): Json<Value>,
 ) -> AuthResult<Response> {
     if auth.managed.is_some() || support::present(&headers) {
         return Err(identity::denied());
     }
-    let invalid = || {
-        error(
-            StatusCode::BAD_REQUEST,
-            "VALIDATION_ERROR",
-            "Invalid request",
-        )
-    };
     let Some(fields) = value.as_object().filter(|f| {
         !f.is_empty()
             && f.keys()
                 .all(|k| matches!(k.as_str(), "username" | "displayUsername"))
     }) else {
-        return Ok(invalid());
+        return Ok(super::write::invalid());
     };
     let username = match fields.get("username") {
-        Some(Value::String(value)) => match name::validate(value, options.map(|e| e.0)) {
+        Some(Value::String(value)) => match super::write::username(value, options.map(|e| e.0)) {
             Ok(name) => Some(name),
             Err(reply) => return Ok(reply),
         },
-        Some(_) => return Ok(invalid()),
+        Some(_) => return Ok(super::write::invalid()),
         None => None,
     };
     let display = match fields.get("displayUsername") {
-        Some(Value::String(value))
-            if value.len() <= 256 && !value.chars().any(char::is_control) =>
-        {
-            Some(value.as_str())
+        Some(Value::String(value)) => {
+            match super::write::display(value, display_options.map(|e| e.0)) {
+                Ok(name) => Some(name),
+                Err(reply) => return Ok(reply),
+            }
         }
-        Some(_) => return Ok(invalid()),
+        Some(_) => return Ok(super::write::invalid()),
         None => None,
     };
     let db = auth.database.connect().map_err(unavailable)?;
@@ -57,12 +50,12 @@ pub(super) async fn handle(
         .transaction_with_behavior(libsql::TransactionBehavior::Immediate)
         .await
         .map_err(unavailable)?;
-    let reply = write(
+    let reply = apply(
         &auth,
         &tx,
         &headers,
         username.as_deref(),
-        display,
+        display.as_deref(),
         immutable.is_some(),
     )
     .await;
@@ -75,7 +68,7 @@ pub(super) async fn handle(
     reply
 }
 
-async fn write(
+async fn apply(
     auth: &Auth,
     tx: &Connection,
     headers: &HeaderMap,

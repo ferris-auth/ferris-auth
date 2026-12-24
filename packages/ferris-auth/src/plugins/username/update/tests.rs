@@ -2,6 +2,7 @@ use super::*;
 use crate::auth::tests::{body, request};
 use crate::plugins::*;
 use axum::http::Method;
+mod display;
 mod fixture;
 mod immutable;
 
