@@ -44,10 +44,9 @@ pub(super) async fn create(
         options.teams && options.default_team,
     )
     .await?;
+    made["logo"] = Value::Null;
     if b.get("metadata").is_some() || b.get("logo").is_some() {
         made = edit::apply(adapter, db, made, b).await?;
-    } else {
-        made["logo"] = Value::Null;
     }
     if !keep {
         let from = active.ok_or(err(400, "NO_ACTIVE_ORGANIZATION"))?;

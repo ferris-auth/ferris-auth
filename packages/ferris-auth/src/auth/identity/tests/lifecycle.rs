@@ -45,6 +45,7 @@ async fn lifecycle_options_and_rollback() {
     let made = body(write(NEW, create.clone()).await).await;
     assert_eq!(made["members"][0]["role"], "owner");
     assert_eq!(made["metadata"], create["metadata"]);
+    assert_eq!(made.get("logo"), Some(&Value::Null));
     let active = get(&app, &c, "/organization/get-active-member").await;
     assert_eq!(active["organizationId"], made["id"]);
     assert_eq!(active["userId"], made["members"][0]["userId"]);
