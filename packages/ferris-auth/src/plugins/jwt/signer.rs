@@ -8,7 +8,7 @@ pub(crate) struct Key {
     pub id: String,
     pub jwk: Value,
     secret: Zeroizing<Vec<u8>>,
-    public: DecodingKey,
+    pub(super) public: DecodingKey,
 }
 
 impl Key {

@@ -3,7 +3,7 @@ from hashlib import sha256
 import http.client
 import json
 
-from crate_stage import API, NAMES
+from crate_stage import API, NAMES, manifest_names
 from patch_gate import SERVER
 from release_policy import allowed
 
@@ -69,7 +69,7 @@ def upload(key, version, bundle):
             missing.append(name)
         elif actual != bundle[name][0]:
             raise ValueError('existing index conflict ' + name)
-    lines = []
+    lines = {}
     for name in NAMES:
         expected, payload = bundle[name]
         idx = '/fe/rr/' + name
@@ -89,6 +89,6 @@ def upload(key, version, bundle):
         else:
             request(idx)
             request(dl)
-        lines.append(f"{expected['cksum']}  {name}-{version}.crate")
-        print(lines[-1], flush=True)
-    return '\n'.join(lines)
+        lines[name] = f"{expected['cksum']}  {name}-{version}.crate"
+        print(lines[name], flush=True)
+    return '\n'.join(lines[n] for n in manifest_names(version))

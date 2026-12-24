@@ -11,10 +11,20 @@ from patch_gate import SERVER
 
 API = SERVER + '/api/packages/ferris-auth/cargo'
 INDEX = 'sparse+' + API + '/'
-NAMES = ('ferris-auth-core', 'ferris-auth-api-key', 'ferris-auth-oauth-provider',
-         'ferris-auth-mcp', 'ferris-auth-passkey', 'ferris-auth-sea-orm-adapter',
+FIRST_FERRIS = ('ferris-auth-core', 'ferris-auth-api-key', 'ferris-auth-oauth-provider',
+                'ferris-auth-mcp', 'ferris-auth-passkey', 'ferris-auth-sea-orm-adapter',
+                'ferris-auth')
+OLD_NAMES = tuple(n.replace("ferris-auth", "better-auth", 1) for n in FIRST_FERRIS)
+NAMES = ('ferris-auth-core', 'ferris-auth-api-key', 'ferris-auth-sea-orm-adapter',
+         'ferris-auth-oauth-provider', 'ferris-auth-mcp', 'ferris-auth-passkey',
          'ferris-auth')
-OLD_NAMES = tuple(n.replace("ferris-auth", "better-auth", 1) for n in NAMES)
+
+
+def manifest_names(version):
+    # A retry must reproduce the original release body byte for byte.
+    return FIRST_FERRIS if version == '1.7.32-rust.8' else NAMES
+
+
 CARGO = ['cargo', 'package', '--workspace', '--registry', 'ferris-auth',
          '--frozen', '--no-verify', '--exclude-lockfile']
 
