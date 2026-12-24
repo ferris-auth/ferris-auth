@@ -33,6 +33,7 @@ async fn immutable_username_allows_normalized_same_name_and_display_changes() {
         .unwrap()
         .unwrap();
     assert_eq!(row.get::<String>(0).unwrap(), "chief");
+    drop(row); // Release the SQLite statement before the next write.
 
     for input in [
         json!({"username":" CHIEF "}),
@@ -55,6 +56,7 @@ async fn immutable_username_allows_normalized_same_name_and_display_changes() {
         .unwrap()
         .unwrap();
     assert_eq!(row.get::<String>(0).unwrap(), "other");
+    drop(row); // Release the SQLite statement before the next write.
 
     let reply = request(
         &app,
