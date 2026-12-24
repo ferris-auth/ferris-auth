@@ -2,8 +2,8 @@
 
 Gitea checks the official better-auth/better-auth GitHub releases at minute
 17 of 00, 06, 12 and 18 UTC. Each stable core tag above the upstream version
-in the workspace Cargo.toml gets a separate review issue mentioning
-@muncherelli. Drafts, prereleases, plugin tags and older versions are excluded.
+in the workspace Cargo.toml gets a separate, unassigned issue without mentions.
+Drafts, prereleases, plugin tags and older versions are excluded.
 
 Use **Actions → Better Auth upstream releases → Run Workflow** on main.
 Leave `dry-run` to preview or enter `create` to open missing reviews.

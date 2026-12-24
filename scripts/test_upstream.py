@@ -58,7 +58,9 @@ class Upstream(TestCase):
         issues.track(versions, False)
         issues.track(versions, False)
         self.assertEqual(len(posts), 2)
-        self.assertIn('@muncherelli', posts[0]['body'])
+        for payload in posts:
+            self.assertEqual(set(payload), {'title', 'body'})
+            self.assertNotIn('@', payload['title'] + payload['body'])
         self.assertIn(releases.URL+'1.9.0', posts[0]['body'])
         api.side_effect = [[], TimeoutError]
         with self.assertRaises(TimeoutError):

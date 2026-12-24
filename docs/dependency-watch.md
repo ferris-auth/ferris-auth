@@ -3,6 +3,7 @@
 Gitea checks `main` daily at 02:07 UTC and on manual dispatch.
 Preview locally with `python3 -I -B scripts/depwatch/run.py` on Python 3.11+.
 Only the workflow writes issues using a temporary same-repository token.
+Issues have no assignee or personal mentions. Repository subscriptions still apply.
 Public feeds receive anonymous requests. No packages are installed or upgraded.
 
 Keep the hidden dependency and version markers when editing or closing issues.

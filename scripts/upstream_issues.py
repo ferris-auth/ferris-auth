@@ -58,7 +58,7 @@ def track(versions, dry):
             print('Would create', title)
             continue
         body = f"""{marker}
-@muncherelli The Rust workspace targets v{base}. Review [Better Auth v{v}]({URL}{v}) for the next port update.
+The Rust workspace targets v{base}. Review [Better Auth v{v}]({URL}{v}) for the next port update.
 
 - [ ] Review the changelog and compare changes since v{base}.
 - [ ] Check API, plugin and adapter parity. Record remaining gaps.
