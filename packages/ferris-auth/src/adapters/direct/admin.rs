@@ -12,6 +12,14 @@ pub(crate) fn build(op: Op<'_>) -> Result<(String, Vec<Value>)> {
                 r.id,r.name,r.email,r.role,r.now,r.now,r.username,r.display
             );
         }
+        Op::Username(id, name, display, now) => {
+            return bind!(
+                "UPDATE user SET username=coalesce(?,username),
+                 displayUsername=coalesce(?,displayUsername),updatedAt=?
+                 WHERE id=? AND role IN ('user','admin','superadmin')",
+                name, display, now, id
+            );
+        }
         Op::Profile(id,name,image,now) => {
             return bind!(
                 "UPDATE user SET name=?,image=?,updatedAt=? WHERE id=? AND role IN ('user','admin','superadmin')",

@@ -6,6 +6,7 @@ use sea_orm::{
 };
 
 mod create;
+mod profile;
 pub fn build(db: DbBackend, op: Op<'_>) -> Statement {
     let mut q = Query::select();
     q.from("auth_user");
@@ -18,6 +19,9 @@ pub fn build(db: DbBackend, op: Op<'_>) -> Statement {
                 .and_where(Expr::col("userId").eq(id))
                 .and_where(Expr::col("accountId").eq(id))
                 .and_where(Expr::col("providerId").eq("credential")));
+        }
+        Op::Username(id, name, display, now) => {
+            return profile::username(db, id, name, display, now);
         }
         Op::Profile(id, _, _, _) | Op::SetRole(id, _, _) | Op::Ban(id, _, _, _) => {
             let mut update = Query::update();
