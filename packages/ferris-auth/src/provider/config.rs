@@ -51,6 +51,12 @@ impl Service {
         self.inner = self.inner.signed_queries(secret)?;
         Ok(self)
     }
+    /// Choose a same-origin consent continuation page. Requires signed queries.
+    pub fn continuation_consent_page(mut self, page: &str) -> io::Result<Self> {
+        self.inner = self.inner.continuation_consent_page(page)?;
+        Ok(self)
+    }
+
     pub fn organization_claim(mut self, name: &str) -> io::Result<Self> {
         self.inner = self.inner.organization_claim(name)?;
         Ok(self)
