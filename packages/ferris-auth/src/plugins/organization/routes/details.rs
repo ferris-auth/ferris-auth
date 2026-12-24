@@ -12,10 +12,21 @@ pub(super) async fn read(
         a.require_admin("YOU_ARE_NOT_ALLOWED_TO_LIST_INVITATIONS")?;
         return invitations(adapter, db, a, enabled).await;
     }
-    let mut out = members::select(adapter, db, a, &json!({"organizationId":a.org})).await?;
+    let out = members::select(adapter, db, a, &json!({"organizationId":a.org})).await?;
     if path == "/organization/get-organization" {
         return Ok(out);
     }
+    full(adapter, db, a, body, enabled, out).await
+}
+
+pub(super) async fn full(
+    adapter: Adapter,
+    db: &Connection,
+    a: &Actor,
+    body: &Value,
+    enabled: bool,
+    mut out: Value,
+) -> Result<Value> {
     let limit = match body.get("membersLimit") {
         Some(v) => json!({"limit":v}),
         None => json!({}),

@@ -50,11 +50,38 @@ impl Configured {
         path: &str,
         body: Value,
     ) -> Result<Value> {
+        self.request(adapter, db, session_id, path, body, false).await
+    }
+
+    pub(crate) async fn full_details_with(
+        self,
+        adapter: Adapter,
+        db: &impl Source,
+        session_id: &str,
+        body: Value,
+    ) -> Result<Value> {
+        self.request(adapter, db, session_id, "/organization/get-full-organization", body, true)
+            .await
+    }
+
+    async fn request(
+        self,
+        adapter: Adapter,
+        db: &impl Source,
+        session_id: &str,
+        path: &str,
+        body: Value,
+        explicit_target: bool,
+    ) -> Result<Value> {
         let tx = db
             .auth_connection()
             .transaction_with_behavior(TransactionBehavior::Immediate)
             .await?;
-        let result = self.dispatch(adapter, &tx, session_id, path, &body).await;
+        let result = if explicit_target {
+            self.full_details(adapter, &tx, session_id, &body).await
+        } else {
+            self.dispatch(adapter, &tx, session_id, path, &body).await
+        };
         if result.is_ok() {
             tx.commit().await?;
         } else {

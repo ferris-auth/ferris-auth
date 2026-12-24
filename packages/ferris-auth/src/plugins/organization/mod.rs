@@ -81,6 +81,7 @@ impl Actor {
     }
 }
 mod service;
+mod full_details;
 mod lifecycle;
 use auth_core::storage::org::lifecycle::Change;
 use super::OrganizationOptions;

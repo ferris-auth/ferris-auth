@@ -37,6 +37,8 @@ async fn dispatch(State(auth): State<Arc<Auth>>, req: Request) -> AuthResult<Res
         return Err(invalid());
     }
     let db = auth.database.connect().map_err(unavailable)?;
+    let organization = Organization::configured(auth.plugins.organization_options().unwrap_or_default())
+        .team_dates(dates);
     Ok(
         match execute(
             auth.adapter,
@@ -44,8 +46,8 @@ async fn dispatch(State(auth): State<Arc<Auth>>, req: Request) -> AuthResult<Res
             &session.id,
             &path,
             input,
-            auth.plugins.organization_options().unwrap_or_default(),
-            dates,
+            organization,
+            auth.managed.is_none(),
         )
         .await
         {
@@ -64,8 +66,8 @@ async fn execute(
     session: &str,
     path: &str,
     body: Value,
-    options: crate::plugins::OrganizationOptions,
-    dates: TeamDates,
+    organization: Configured,
+    standalone: bool,
 ) -> Result<Value, ApiError> {
     if path.starts_with("/api-key/") {
         return auth_api_key::call_with(adapter.key_compiler(), db, session, path, body)
@@ -75,12 +77,12 @@ async fn execute(
                 status: e.status,
             });
     }
-    Organization::configured(options)
-        .team_dates(dates)
-        .call_with(adapter, db, session, path, body)
-        .await
+    if standalone && path == "/organization/get-full-organization" {
+        return organization.full_details_with(adapter, db, session, body).await;
+    }
+    organization.call_with(adapter, db, session, path, body).await
 }
-use crate::plugins::organization::{ApiError, Organization};
+use crate::plugins::organization::{ApiError, Configured, Organization};
 use crate::storage::Connection;
 
 

@@ -117,3 +117,6 @@ async fn explicit_native_profile_does_not_convert_existing_installations() {
 
 #[path = "native/last_login.rs"]
 mod last_login;
+
+#[path = "native/full_details.rs"]
+mod full_details;
