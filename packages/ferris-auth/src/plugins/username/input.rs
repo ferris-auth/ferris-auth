@@ -1,8 +1,7 @@
 use super::*;
 use crate::auth::errors::error;
-use auth_core::storage::admin::{Field, Op, Plan};
-use axum::{http::HeaderValue, response::IntoResponse};
-use serde_json::{Value, json};
+use axum::http::HeaderValue;
+use serde_json::Value;
 
 pub(in crate::auth) fn validate(name: &str) -> Result<String, Response> {
     let invalid = ("INVALID_USERNAME", "Username is invalid");
@@ -33,34 +32,6 @@ pub(super) fn bad(key: &str, v: Option<&Value>, expected: &str) -> Response {
     };
     let msg = format!("[body.{key}] Invalid input: expected {expected}, received {got}");
     error(StatusCode::BAD_REQUEST, "VALIDATION_ERROR", &msg)
-}
-
-pub(in crate::auth) async fn available(
-    State(auth): State<Arc<Auth>>,
-    Json(body): Json<Value>,
-) -> AuthResult<Response> {
-    let Some(value) = body["username"].as_str() else {
-        return Ok(bad("username", body.get("username"), "string"));
-    };
-    let name = match validate(value) {
-        Ok(name) => name,
-        Err(e) => return Ok(e),
-    };
-    let plan = Plan {
-        filter: Some((Field::Username, false, name)),
-        ..Plan::default()
-    };
-    let db = auth.database.connect().map_err(unavailable)?;
-    let row = auth
-        .adapter
-        .query(&db, crate::adapters::Operation::Admin(Op::Count(&plan)))
-        .await
-        .map_err(unavailable)?
-        .next()
-        .await
-        .map_err(unavailable)?
-        .ok_or_else(|| unavailable("Missing count"))?;
-    Ok(Json(json!({"available":row.get::<i64>(0).map_err(unavailable)? == 0})).into_response())
 }
 
 #[derive(Default)]

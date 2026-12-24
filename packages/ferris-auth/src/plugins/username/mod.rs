@@ -1,3 +1,4 @@
+mod availability;
 pub(super) mod input;
 mod route;
 pub(super) use route::mount;
