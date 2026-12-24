@@ -64,6 +64,8 @@ pub(super) async fn configured(
     .unwrap();
     let conn = db.connect().unwrap();
     assert!(full().build(db.clone(), config()).await.is_err());
+    let different = OrganizationOptions { active_teams: !options.active_teams, ..options };
+    assert!(profile(different).build_native_sqlite(db.clone(), config()).await.is_err());
     let app = profile(options)
         .build_native_sqlite(db.clone(), config())
         .await

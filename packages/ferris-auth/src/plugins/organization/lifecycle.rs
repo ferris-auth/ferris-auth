@@ -42,6 +42,15 @@ pub(super) async fn create(
         let from = active.ok_or(err(400, "NO_ACTIVE_ORGANIZATION"))?;
         let target = json!({"organizationId":made["id"]});
         select::switch(adapter, db, user, session, from, options.teams, &target).await?;
+        if options.active_teams && options.teams && options.default_team {
+            let actor = Actor {
+                user: user.to_owned(),
+                org: input(&made, "id")?.to_owned(),
+                role: "owner".to_owned(),
+            };
+            let mine = manage::teams_of(adapter, db, &actor, &Value::Null).await?;
+            active::choose(adapter, db, session, &actor, Some(input(&mine[0], "id")?)).await?;
+        }
     }
     Ok(made)
 }

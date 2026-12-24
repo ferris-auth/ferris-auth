@@ -3,6 +3,21 @@ use auth_core::storage::org::lifecycle::Change::{self, *};
 
 pub(super) fn build(change: Change<'_>) -> Result<(String, Vec<Value>)> {
     match change {
+        Active(s, u, o, t) => bind!(
+            "SELECT activeTeamId FROM eligible_session WHERE id=? AND userId=? AND activeOrganizationId=? AND expiresAt>?4 AND allowedFrom<=?4",
+            s,
+            u,
+            o,
+            t
+        ),
+        Choose(s, u, o, team, t) => bind!(
+            "UPDATE session SET activeTeamId=?, updatedAt=? WHERE id=? AND userId=? AND activeOrganizationId=?",
+            team,
+            t,
+            s,
+            u,
+            o
+        ),
         Edit {
             org,
             name,

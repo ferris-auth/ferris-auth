@@ -59,6 +59,16 @@ impl Service<'_> {
             &json!({"organizationId":org}),
         )
         .await?;
+        if self.options.active_teams
+            && let Some(team) = invite["teamId"].as_str()
+        {
+            let a = Actor {
+                user: actor.user.clone(),
+                org: org.to_owned(),
+                role: role.to_owned(),
+            };
+            active::choose(self.adapter, self.db, self.session, &a, Some(team)).await?;
+        }
         invite["status"] = json!("accepted");
         Ok(json!({"invitation":invite,"member":member}))
     }

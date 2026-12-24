@@ -1,4 +1,6 @@
 pub enum Change<'a> {
+    Active(&'a str,&'a str,&'a str,i64),
+    Choose(&'a str,&'a str,&'a str,Option<&'a str>,i64),
     Edit {
         org: &'a str,
         name: &'a str,

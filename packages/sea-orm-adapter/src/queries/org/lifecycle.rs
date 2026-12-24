@@ -3,6 +3,25 @@ use auth_core::storage::org::lifecycle::Change::{self, *};
 
 pub(super) fn build(db: DbBackend, change: Change<'_>) -> Statement {
     match change {
+        Active(s, u, o, t) => db.build(
+            Query::select()
+                .column(ActiveTeamId)
+                .from(EligibleSession)
+                .and_where(Expr::col(Id).eq(s))
+                .and_where(Expr::col(UserId).eq(u))
+                .and_where(Expr::col(ActiveOrganizationId).eq(o))
+                .and_where(Expr::col(ExpiresAt).gt(t))
+                .and_where(Expr::col(AllowedFrom).lte(t)),
+        ),
+        Choose(s, u, o, team, t) => db.build(
+            Query::update()
+                .table(Session)
+                .value(ActiveTeamId, team)
+                .value(UpdatedAt, t)
+                .and_where(Expr::col(Id).eq(s))
+                .and_where(Expr::col(UserId).eq(u))
+                .and_where(Expr::col(ActiveOrganizationId).eq(o)),
+        ),
         Edit {
             org,
             name,

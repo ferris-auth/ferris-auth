@@ -30,6 +30,7 @@ pub(crate) fn routes(p: &auth_core::Registry) -> Router<Arc<Auth>> {
         "/organization/update",
         "/organization/delete",
         "/organization/set-active",
+        "/organization/set-active-team",
         "/organization/leave",
         "/organization/update-member-role",
         "/organization/has-permission",
@@ -51,7 +52,9 @@ pub(crate) fn routes(p: &auth_core::Registry) -> Router<Arc<Auth>> {
     api
 }
 fn enabled(p: &auth_core::Registry, path: &str) -> bool {
-    if path.starts_with("/api-key/") {
+    if path == "/organization/set-active-team" {
+        p.teams() && p.active_teams()
+    } else if path.starts_with("/api-key/") {
         p.has("api-key")
     } else if path.contains("team") {
         p.teams()

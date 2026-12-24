@@ -5,6 +5,7 @@ use super::{Plugin, Registry};
 #[derive(Clone, Copy, Debug)]
 pub struct OrganizationOptions {
     pub teams: bool,
+    pub active_teams: bool,
     pub allow_user_to_create_organization: bool,
     pub disable_organization_deletion: bool,
     pub organization_limit: Option<usize>,
@@ -17,6 +18,7 @@ impl Default for OrganizationOptions {
     fn default() -> Self {
         Self {
             teams: false,
+            active_teams: false,
             allow_user_to_create_organization: false,
             disable_organization_deletion: true,
             organization_limit: None,
@@ -38,6 +40,9 @@ impl Registry {
             Plugin::OrganizationWith(opts) => Some(*opts),
             _ => None,
         })
+    }
+    pub fn active_teams(&self)->bool{
+        self.organization_options().is_some_and(|o| o.active_teams)
     }
     pub fn teams(&self) -> bool {
         self.organization_options().is_some_and(|o| o.teams)

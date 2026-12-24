@@ -9,6 +9,7 @@ use ferris_auth::plugins::{organization_with, OrganizationOptions};
 
 let plugin = organization_with(OrganizationOptions {
     teams: true,
+    active_teams: false,
     allow_user_to_create_organization: true,
     disable_organization_deletion: false,
     organization_limit: Some(4),
@@ -26,7 +27,7 @@ membership. The host-managed router does not mount these endpoints.
 * Creation uses the session owner, ignores a supplied user ID, and inserts
   the organization and owner in one transaction. Teams can add a default
   team and seat. The active organization changes unless the request sets
-  `keepCurrentActiveOrganization`. The current profile has no active team.
+  `keepCurrentActiveOrganization`. See [active team selection](team-selection.md) for fresh installations.
 * The current owner or administrator may update name, slug, logo and JSON
   metadata. Slugs use lowercase ASCII letters, digits and hyphens. Logos
   require HTTPS and no embedded credentials.
@@ -64,7 +65,5 @@ Synthetic tests exercise retry, expiry, replay, ignored writes, revoked
 inviter authority, and a PostgreSQL router round trip.
 
 Remaining differences include delivery and lifecycle callbacks, custom
-permissions and fields, multiple roles, multi-team invites, team selection
-and dynamic limits. The strict profile requires a pre-existing eligible
-session and verified email for actionable invitations. No installed tables,
-views or application profiles change in this batch.
+permissions and fields, multiple roles, multi-team invites and dynamic limits. The strict profile requires a pre-existing eligible
+session and verified email for actionable invitations. No installed application profiles are converted.

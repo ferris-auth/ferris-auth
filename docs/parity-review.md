@@ -44,9 +44,9 @@ virtual-to-human changes are refused. Limit callbacks to the trusted origin.
 2. Administrator provisioning options, email and username updates, deletion,
    permission hooks, role options, impersonation and restoration semantics.
 3. Invitation callbacks and multi-team invites,
-   multi-role updates, team selection, role limits and custom access policies.
+   multi-role updates, role limits and custom access policies.
    The current profile caps the default members page at 100 and pages in
-   memory. Active teams are not enabled in the standalone session view.
+   memory. [Active teams](team-selection.md) require a fresh standalone profile.
 4. Two-factor challenge and trusted device lifecycle, secure disable,
    configurable recovery policy and optional OTP transport. Keep replay protection.
 5. Upstream passkey ceremony contracts, including

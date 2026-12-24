@@ -24,6 +24,7 @@ async fn fixture() -> Case {
         teams: true,
         allow_user_to_create_organization: true,
         invitation_limit: 1,
+        active_teams: true,
         ..Default::default()
     };
     let (dir, app, db, admin) = native::configured(options).await;
@@ -99,6 +100,8 @@ async fn invitation_recipient() {
     assert_eq!(accepted["member"]["organizationId"], info["organizationId"]);
     let mine = get(&f.app, &f.user, "/organization/list-user-teams").await;
     assert_eq!(mine[0]["id"], info["teamId"]);
+    let me=get(&f.app,&f.user,"/get-session").await;
+    assert_eq!(me["session"]["activeTeamId"],info["teamId"]);
     assert_eq!(send(ACCEPT, req).await.status(), 400);
     assert_eq!(get(&f.app, &f.user, LIST).await, json!([]));
     assert_eq!(send(ADD, f.invite.clone()).await.status(), 403);

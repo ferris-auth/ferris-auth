@@ -75,9 +75,10 @@ impl crate::Builder {
         }
         let mut sql = batches();
         super::protocol::extend(&mut sql, &p, false);
+        let workspace=super::selection::sqlite(&p);
         let router = crate::auth::router(crate::storage::local(db.clone()), config, p, adapter)?;
         sql.push(include_str!("auth-user.sql").to_owned());
-        sql.push(include_str!("../workspace.sql").to_owned());
+        sql.push(workspace);
         super::install_batches(&db, sql, adapter, None).await?;
         Ok(router.merge(protocol))
     }
