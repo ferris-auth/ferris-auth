@@ -21,7 +21,7 @@ test does not imply complete plugin parity.
   atomically. Current actor permission checks ignore client identity claims.
 * [Organization lifecycle, limits and member provisioning](organization-review.md).
   Current member and role, tenant selection by ID or slug, details,
-  invitation listing by role, scalar member filters, sorting, pagination,
+  verified-email invitation lifecycle, scalar member filters, sorting, pagination,
   teams, roster and removal by ID or email. Leave and single-role changes
   require a remaining eligible owner and clear affected sessions.
 
@@ -43,7 +43,7 @@ virtual-to-human changes are refused. Limit callbacks to the trusted origin.
 1. Username write hooks, custom normalization and email verification policy.
 2. Administrator provisioning options, email and username updates, deletion,
    permission hooks, role options, impersonation and restoration semantics.
-3. Invitations and acceptance,
+3. Invitation callbacks and multi-team invites,
    multi-role updates, team selection, role limits and custom access policies.
    The current profile caps the default members page at 100 and pages in
    memory. Active teams are not enabled in the standalone session view.

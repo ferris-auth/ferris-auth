@@ -8,12 +8,14 @@ use columns::Col::*;
 mod manage;
 mod select;
 mod lifecycle;
+mod invites;
 mod invitations;
 pub(super) mod read;
 mod writes;
 
 pub fn build(db: DbBackend, op: Op<'_>) -> Statement {
     match op {
+        Op::Invite(t) => invites::build(db,t),
         Op::Lifecycle(task) => lifecycle::build(db, task),
         Op::Invitations(o, teams) => invitations::list(db, o, teams),
         Op::SetRole(i, o, r) => writes::role(db, i, o, r),

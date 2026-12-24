@@ -3,6 +3,8 @@ pub(crate) fn routes(p: &auth_core::Registry) -> Router<Arc<Auth>> {
     let mut api = Router::new();
     for path in [
         "/organization/list",
+        "/organization/list-user-invitations",
+        "/organization/get-invitation",
         "/organization/get-organization",
         "/organization/get-full-organization",
         "/organization/list-invitations",
@@ -21,6 +23,10 @@ pub(crate) fn routes(p: &auth_core::Registry) -> Router<Arc<Auth>> {
     }
     for path in [
         "/organization/create",
+        "/organization/invite-member",
+        "/organization/cancel-invitation",
+        "/organization/accept-invitation",
+        "/organization/reject-invitation",
         "/organization/update",
         "/organization/delete",
         "/organization/set-active",

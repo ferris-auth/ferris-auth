@@ -47,6 +47,24 @@ covers creation, duplicate rejection, selection, edit, deletion, session
 revocation and preservation of the original tenant. Use a disposable database
 as described in the PostgreSQL test.
 
-Remaining differences include callbacks, custom permissions and fields,
-multiple roles, invitations, team selection and dynamic limits. No installed
-tables, views or application profiles change in this batch.
+## Invitations
+
+Standalone administrators and owners may invite by normalized email, resend
+without changing the original role, and cancel pending invitations. Only
+owners can invite another owner. The default pending limit is 100, with a
+lifetime of 172800 seconds. No mail is sent. Invites support one role and
+optionally one team belonging to the issuer organization.
+
+The current session with a verified matching email can list its unexpired
+invitations, get details, reject or accept. Client requests cannot substitute
+another email. The inviter must retain authority to grant that role. Acceptance
+updates the pending invitation, adds membership and optional seat, and changes
+the active organization in one transaction. A failure leaves the grant pending.
+Synthetic tests exercise retry, expiry, replay, ignored writes, revoked
+inviter authority, and a PostgreSQL router round trip.
+
+Remaining differences include delivery and lifecycle callbacks, custom
+permissions and fields, multiple roles, multi-team invites, team selection
+and dynamic limits. The strict profile requires a pre-existing eligible
+session and verified email for actionable invitations. No installed tables,
+views or application profiles change in this batch.

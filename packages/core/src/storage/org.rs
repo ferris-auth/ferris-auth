@@ -1,5 +1,7 @@
 pub mod lifecycle;
+pub mod invitations;
 pub enum Op<'a> {
+    Invite(invitations::Invitations<'a>),
     Lifecycle(lifecycle::Change<'a>),
     SwitchOrg {
         session: &'a str,

@@ -121,3 +121,4 @@ async fn captcha_rejects_partial_settings_foreign_responses_and_network_failure(
     assert!(settings.challenge(Some("simulated".into())).await.is_err());
 }
 mod lifecycle;
+mod invitations;

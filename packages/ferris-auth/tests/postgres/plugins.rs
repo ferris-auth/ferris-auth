@@ -12,7 +12,7 @@ pub(super) async fn check(app: &Router, c: &str, db: &Postgres, org: &str) {
     assert_eq!(team["name"], "Group");
     super::revoke::membership(app, c, db, &team).await;
     directory::check(app, c).await;
-    lifecycle::check(app,c,org).await;
+    lifecycle::check(app,c,org,db).await;
     let wrong = uuid::Uuid::now_v7().to_string();
     let input = json!({"organizationId":wrong,"name":"Other"});
     send(app, c, "organization/create-team", input, 403).await;

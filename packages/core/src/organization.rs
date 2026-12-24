@@ -9,6 +9,8 @@ pub struct OrganizationOptions {
     pub disable_organization_deletion: bool,
     pub organization_limit: Option<usize>,
     pub membership_limit: usize,
+    pub invitation_limit: usize,
+    pub invitation_expires_in: u32,
     pub default_team: bool,
 }
 impl Default for OrganizationOptions {
@@ -19,6 +21,8 @@ impl Default for OrganizationOptions {
             disable_organization_deletion: true,
             organization_limit: None,
             membership_limit: 100,
+            invitation_limit: 100,
+            invitation_expires_in: 172800,
             default_team: true,
         }
     }

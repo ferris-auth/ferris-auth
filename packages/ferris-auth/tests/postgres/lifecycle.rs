@@ -1,4 +1,6 @@
 use super::*;
+#[path = "invitations.rs"]
+mod invitations;
 pub(crate) fn registration(teams: bool) -> auth_core::Plugin {
     organization_with(OrganizationOptions {
         teams,
@@ -8,7 +10,7 @@ pub(crate) fn registration(teams: bool) -> auth_core::Plugin {
     })
 }
 
-pub(super) async fn check(app: &Router, c: &str, home: &str) {
+pub(super) async fn check(app: &Router, c: &str, home: &str, db: &Postgres) {
     let login = json!({"username":"fixture","password":PASSWORD});
     let (_, other) = send(app, "", "sign-in/username", login, 200).await;
     let create = json!({"name":"Second","slug":"second","metadata":{"value":true},"keepCurrentActiveOrganization":true});
@@ -26,6 +28,7 @@ pub(super) async fn check(app: &Router, c: &str, home: &str) {
     let edited = send(app, &other, "organization/update", change, 200).await.0;
     assert_eq!(edited["name"], "Updated");
     assert_eq!(edited["metadata"], json!({"value":true}));
+    invitations::check(app, c, &other, db).await;
     send(app, c, "organization/delete", target.clone(), 403).await;
     send(app, &other, "organization/delete", target, 200).await;
     assert!(

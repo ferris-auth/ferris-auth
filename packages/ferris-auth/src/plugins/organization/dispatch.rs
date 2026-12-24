@@ -59,6 +59,10 @@ impl Configured {
             "/organization/create" => {
                 lifecycle::create(adapter, db, &a.user, session, Some(&a.org), b, self.0).await
             }
+            "/organization/invite-member" | "/organization/cancel-invitation"
+            | "/organization/get-invitation" | "/organization/list-user-invitations"
+            | "/organization/accept-invitation" | "/organization/reject-invitation" =>
+                invites::route(adapter,db,&a,self.0,session,path,b).await,
             "/organization/list" => org::list(adapter, db, &a.user).await,
             "/organization/leave" => role::leave(adapter, db, &a, b, self.0.teams).await,
             "/organization/update-member-role" => role::change(adapter, db, &a, b).await,

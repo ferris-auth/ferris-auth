@@ -30,6 +30,20 @@ pub(super) fn message(code: &str) -> &str {
         "ORGANIZATION_DELETION_DISABLED"=>"Organization deletion is disabled",
         "USER_IS_ALREADY_A_MEMBER_OF_THIS_ORGANIZATION"=>"User is already a member of this organization",
         "ORGANIZATION_MEMBERSHIP_LIMIT_REACHED"=>"Organization membership limit reached",
+        "YOU_ARE_NOT_ALLOWED_TO_INVITE_USERS_TO_THIS_ORGANIZATION"=>"You are not allowed to invite users to this organization",
+        "ROLE_NOT_FOUND"=>"Role not found",
+        "INVALID_EMAIL"=>"Invalid email",
+        "INVITER_IS_NO_LONGER_A_MEMBER_OF_THE_ORGANIZATION"=>"Inviter is no longer a member of the organization",
+        "YOU_ARE_NOT_ALLOWED_TO_INVITE_USER_WITH_THIS_ROLE"=>"You are not allowed to invite user with this role",
+        "USER_IS_ALREADY_INVITED_TO_THIS_ORGANIZATION"=>"User is already invited to this organization",
+        "INVITATION_LIMIT_REACHED"=>"Invitation limit reached",
+        "YOU_ARE_NOT_ALLOWED_TO_CANCEL_THIS_INVITATION"=>"You are not allowed to cancel this invitation",
+        "INVITATION_NOT_FOUND"=>"Invitation not found",
+        "YOU_ARE_NOT_THE_RECIPIENT_OF_THE_INVITATION"=>"You are not the recipient of the invitation",
+        "EMAIL_VERIFICATION_REQUIRED_BEFORE_ACCEPTING_OR_REJECTING_INVITATION" =>
+            "Email verification required before accepting or rejecting invitation",
+        "EMAIL_VERIFICATION_REQUIRED_FOR_INVITATION" =>
+            "Email verification required to view or list invitations for the session email",
         _ => code,
     }
 }

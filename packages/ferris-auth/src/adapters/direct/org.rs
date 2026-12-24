@@ -7,8 +7,10 @@ macro_rules! bind {
     }
 }
 mod lifecycle;
+mod invites;
 pub(crate) fn build(op: Op<'_>) -> Result<(String, Vec<Value>)> {
     match op {
+        Invite(task) => invites::build(task),
         Lifecycle(task) => lifecycle::build(task),
         Invitations(org, teams) => {
             let team = if teams { ",teamId" } else { "" };

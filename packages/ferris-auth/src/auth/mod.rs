@@ -19,7 +19,7 @@ mod api;
 pub(crate) mod cookie;
 mod cors;
 #[path = "../crypto/password.rs"]
-mod credentials;
+pub(crate) mod credentials;
 mod errors;
 mod identity;
 #[path = "../api/routes/issue.rs"]
