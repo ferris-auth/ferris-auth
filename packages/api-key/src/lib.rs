@@ -8,6 +8,9 @@ use sha2::{Digest, Sha256};
 use uuid::Uuid;
 #[path = "routes/issue.rs"]
 mod issue;
+#[path="routes/manage.rs"]
+mod manage;
+pub use manage::delete_all_expired_api_keys;
 #[path = "routes/keys.rs"]
 mod keys;
 #[path = "routes/output.rs"]

@@ -1,5 +1,8 @@
 pub(super) fn message(code: &str) -> &str {
     match code {
+        "KEY_NOT_FOUND"=>"API Key not found",
+        "NO_VALUES_TO_UPDATE"=>"No values to update.",
+        "SERVER_ONLY_PROPERTY"=>"The property you're trying to set can only be set from the server auth instance only.",
         "MEMBER_NOT_FOUND" => "Member not found",
         "TEAM_NOT_FOUND" => "Team not found",
         "ORGANIZATION_NOT_FOUND" => "Organization not found",

@@ -19,6 +19,7 @@ pub(super) fn routes(p: &auth_core::Registry) -> Router<Arc<Auth>> {
         "/organization/list-user-teams",
         "/organization/list-teams",
         "/api-key/list",
+        "/api-key/get",
     ] {
         if enabled(p, path) {
             api = api.route(path, get(dispatch));
@@ -34,6 +35,7 @@ pub(super) fn routes(p: &auth_core::Registry) -> Router<Arc<Auth>> {
         "/organization/remove-team-member",
         "/organization/remove-member",
         "/api-key/create",
+        "/api-key/update",
         "/api-key/delete",
     ] {
         if enabled(p, path) {

@@ -6,6 +6,7 @@ use sea_orm::{
 };
 
 mod insert;
+mod manage;
 #[cfg(test)]
 mod tests;
 mod verify;
@@ -41,6 +42,9 @@ pub fn build(db: DbBackend, op: Op<'_>) -> Statement {
                 .cond_where(scope(user))
                 .order_by((Apikey, Id), Order::Asc),
         ),
+        Op::Owned(id,c,r,o,u)=>manage::owned(db,id,c,r,o,u),
+        Op::Edit(id,n,d,t)=>manage::edit(db,id,n,d,t),
+        Op::Expired(t)=>db.build(Query::delete().from_table(Apikey).and_where(Expr::col(ExpiresAt).lte(t))),
         Op::Output(id) => db.build(
             Query::select()
                 .columns([

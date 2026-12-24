@@ -26,6 +26,12 @@ pub fn build(op: Op<'_>) -> Result<(String, Vec<Value>)> {
         Scope(id, org, user) => bind!(sql::SCOPE, id, org, user),
         Delete(id, c, r, org, user) => bind!(sql::DELETE, id, c, r, org, user, user),
         List(c, r, org, user) => bind!(sql::LIST, c, r, org, user),
+        Owned(id,c,r,org,user) => bind!(
+            "SELECT apikey.id FROM apikey JOIN key_scope ON keyId=apikey.id WHERE apikey.id=? AND configId=? AND referenceId=? AND organizationId=? AND (configId='organization' OR issuerId=?)",id,c,r,org,user),
+        Edit(id,name,disable,time)=> bind!(
+            "UPDATE apikey SET name=COALESCE(?,name), enabled=CASE WHEN ? THEN 0 ELSE enabled END,updatedAt=? WHERE id=?",
+            name,disable as i64,time,id),
+        Expired(t)=>bind!("DELETE FROM apikey WHERE expiresAt<=?",t),
         Output(id) => bind!(sql::OUTPUT, id),
         Check(digest, c, org) => bind!(sql::CHECK, digest, c, org),
         Debit {
