@@ -1,5 +1,7 @@
 use super::*;
 use serde_json::Value;
+#[path = "atomic.rs"]
+mod atomic;
 
 pub(super) async fn assert_no_replay(f: &Fixture, adapter: Adapter, raw: &str) {
     let disabled = profile(adapter)

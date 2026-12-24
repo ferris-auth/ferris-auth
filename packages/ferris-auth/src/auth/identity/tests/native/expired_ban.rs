@@ -35,3 +35,34 @@ async fn successful_standalone_session_clears_only_an_expired_ban() {
     drop(fields);
     assert!(get(&app, &old_cookie, "/get-session").await.is_null());
 }
+
+#[tokio::test]
+async fn expired_ban_cleanup_rolls_back_when_session_insert_is_ignored() {
+    let (_dir, app, db, old_cookie) = setup().await;
+    db.execute(
+        "UPDATE user SET banned=1,banReason='fixture',banExpires=1 WHERE username='fixture'",
+        (),
+    )
+    .await
+    .unwrap();
+    db.execute(
+        "CREATE TRIGGER skip_session BEFORE INSERT ON session BEGIN SELECT RAISE(IGNORE); END",
+        (),
+    )
+    .await
+    .unwrap();
+    let request = || post(&app, "", LOGIN, json!({"username":"fixture","password":PASSWORD}));
+    let denied = request().await;
+    assert_eq!(denied.status(), 401);
+    assert!(!denied.headers().contains_key("set-cookie"));
+    let row = db
+        .query("SELECT banned,banReason,banExpires FROM user WHERE username='fixture'", ())
+        .await.unwrap().next().await.unwrap().unwrap();
+    assert_eq!(row.get::<i64>(0).unwrap(), 1);
+    assert_eq!(row.get::<String>(1).unwrap(), "fixture");
+    assert_eq!(row.get::<i64>(2).unwrap(), 1);
+    drop(row);
+    db.execute("DROP TRIGGER skip_session", ()).await.unwrap();
+    assert_eq!(request().await.status(), 200);
+    assert!(get(&app, &old_cookie, "/get-session").await.is_null());
+}

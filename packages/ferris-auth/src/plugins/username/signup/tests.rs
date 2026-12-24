@@ -4,6 +4,7 @@ use crate::plugins::*;
 use axum::{Router, http::Method};
 use serde_json::{Value, json};
 
+mod challenge;
 mod fixture;
 mod rollback;
 
