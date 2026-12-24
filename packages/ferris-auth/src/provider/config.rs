@@ -30,6 +30,8 @@ pub struct Service {
     pub(super) self_service: bool,
     pub(super) resources: Option<ResourcePolicy>,
     pub(super) clients: Option<ClientPolicy>,
+    pub(super) dynamic: bool,
+    pub(super) query_key: Option<Arc<ring::hmac::Key>>,
     pub(super) revoke_jwt: bool,
     pub(super) permit: fn(&Account) -> bool,
 }
@@ -50,6 +52,8 @@ impl Service {
             self_service: false,
             resources: None,
             clients: None,
+            dynamic: false,
+            query_key: None,
             revoke_jwt: false,
             permit: |_| false,
         })

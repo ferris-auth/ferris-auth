@@ -2,6 +2,9 @@ use super::*;
 use axum::{body::Bytes, extract::Query as Params};
 
 mod consent;
+mod continuation;
+mod signed;
+pub(super) use continuation::routes as continuation;
 mod public;
 
 pub(super) fn routes(r: Router<Arc<Server>>) -> Router<Arc<Server>> {

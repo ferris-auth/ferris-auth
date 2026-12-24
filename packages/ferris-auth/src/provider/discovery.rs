@@ -25,6 +25,9 @@ impl Service {
         "token_endpoint_auth_methods_supported":["none"],
         "authorization_response_iss_parameter_supported":true,
         "scopes_supported":[s.client.as_ref()?.scope]});
+        if s.dynamic && s.clients.is_some() {
+            v["registration_endpoint"] = json!(format!("{base}/oauth2/register"));
+        }
         if s.revoke_jwt {
             v["revocation_endpoint"] = json!(format!("{base}/oauth2/revoke"));
             v["revocation_endpoint_auth_methods_supported"] = json!(["none"]);

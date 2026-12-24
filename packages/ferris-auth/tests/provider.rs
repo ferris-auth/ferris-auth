@@ -8,6 +8,8 @@ mod authorize_post;
 mod clients;
 #[path = "protocol/consents.rs"]
 mod consents;
+#[path = "protocol/continuation.rs"]
+mod continuation;
 #[path = "protocol/handler.rs"]
 mod handler;
 #[path = "protocol/negative.rs"]

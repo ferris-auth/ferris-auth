@@ -30,6 +30,8 @@ impl Builder {
             || self.adapter_name() != "sea-orm"
             || ((config.self_service || config.resources.is_some() || config.clients.is_some())
                 && config.client.is_none())
+            || (config.dynamic && config.clients.is_none())
+            || (config.query_key.is_some() && config.client.is_none())
             || config.client.is_some() != p.has("oauth-provider")
             || (config.tool.is_some() || config.handler.is_some()) != p.mcp()
         {
@@ -62,6 +64,9 @@ impl Builder {
                 .route("/api/auth/oauth2/consent", post(approve::consent))
                 .route("/api/auth/oauth2/token", post(exchange::token))
                 .route("/api/auth/oauth2/revoke", post(access::revoke));
+            if state.query_key.is_some() {
+                r = self_service::continuation(r);
+            }
             if state.clients.is_some() {
                 r = clients::routes(r);
             }

@@ -47,3 +47,29 @@ async fn server_only_management() {
     c.execute("DELETE FROM member", ()).await.unwrap();
     req(update(), 401).await;
 }
+
+#[tokio::test]
+async fn dynamic_requires_session_and_policy() {
+    let url = "/api/auth/oauth2/register";
+    let svc = service().client_privileges(|a, _, _, _| a.home);
+    let (_d, _, app) = with_service(svc.clone()).await;
+    let cookie = login(&app).await;
+    let data = Some(input().to_string());
+    send(&app, url, &cookie, "", data.clone()).await.check(403);
+    let svc = svc.dynamic_registration();
+    assert_eq!(
+        svc.oauth_server_config().unwrap()["registration_endpoint"],
+        format!("{}{url}", origin())
+    );
+    let (_d, _, app) = with_service(svc).await;
+    send(&app, url, "", "", data.clone()).await.check(401);
+    let cookie = login(&app).await;
+    let r = send(&app, url, &cookie, "", data).await;
+    r.check(201);
+    assert!(r.value().get("client_secret").is_none());
+    let mut bad = input();
+    bad["grant_types"] = json!(["client_credentials"]);
+    send(&app, url, &cookie, "", Some(bad.to_string()))
+        .await
+        .check(400);
+}
