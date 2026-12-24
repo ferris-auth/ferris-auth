@@ -63,6 +63,7 @@ impl Fixture {
             .unwrap();
         let org: String = rows.next().await.unwrap().unwrap().get(0).unwrap();
         let org = org.parse().unwrap();
+        drop(rows); // The next request writes through a different connection.
         let login = send(
             &browser,
             "POST",
