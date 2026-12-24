@@ -39,9 +39,13 @@ async fn active_team_guards() {
     let send = |p, b| post(&app, &jar, p, b);
     let session = || get(&app, &jar, SESSION);
     let me = session().await;
-    let no_selection = send(SET, json!({"teamId":""})).await;
-    assert_eq!(no_selection.status(), 200);
-    assert_eq!(body(no_selection).await, Value::Null);
+    for input in [json!({}), json!({"teamId":""})] {
+        let no_selection = send(SET, input).await;
+        assert_eq!(no_selection.status(), 200);
+        assert_eq!(body(no_selection).await, Value::Null);
+    }
+    assert_eq!(send(SET, json!({"teamId":" "})).await.status(), 400);
+    assert!(session().await["session"]["activeTeamId"].is_null());
     let uid = &me["user"]["id"];
     let create = json!({"name":"Board"});
     let team = body(send("/organization/create-team", create).await).await;
