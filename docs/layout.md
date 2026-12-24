@@ -7,7 +7,7 @@ The [1.7.32 tree](https://github.com/better-auth/better-auth/tree/5ee18a9c2e01f4
 * [SeaORM adapter](../packages/sea-orm-adapter) compiles identity queries for the [optional adapter](../packages/ferris-auth/src/adapters/sea-orm-adapter).
 * [API key routes](../packages/api-key/src/routes) include issuance, lookup and verification.
 * [Passkey](../packages/passkey/src) owns WebAuthn, challenges and credential routes. Its [host interface](../packages/passkey/src/host.rs) connects to the application session issuer and storage.
-* [MCP](../packages/mcp/src) decorates the [OAuth provider](../packages/oauth-provider/src) declaration. The [runtime](../packages/ferris-auth/src/provider) wires the optional authorization-code flow.
+* [MCP](../packages/mcp/src) decorates the [OAuth provider](../packages/oauth-provider/src) declaration. The [provider runtime](../packages/oauth-provider/src/provider) implements the protocol. The [facade](../packages/ferris-auth/src/provider) supplies host integration.
 * [Reference](../test/reference) and [comparisons](../test/compare) run independently of live applications.
 
 Run python3 test/layout.py to check package placement and source limits.

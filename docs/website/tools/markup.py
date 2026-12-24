@@ -3,6 +3,16 @@ import re
 from icons import ICONS
 
 
+SOURCES = {
+    '../../../organization-review.md': 'blob/main/docs/organization-review.md',
+    '../../../team-selection.md': 'blob/main/docs/team-selection.md',
+    '../../../../packages/passkey/src': 'tree/main/packages/passkey/src',
+    '../../../../packages/passkey/src/host.rs': 'blob/main/packages/passkey/src/host.rs',
+    '../../../../packages/ferris-auth/src/auth/identity/passkeys.rs':
+        'blob/main/packages/ferris-auth/src/auth/identity/passkeys.rs',
+}
+
+
 def inline(text):
     def sub(m):
         if m[1]:
@@ -12,6 +22,8 @@ def inline(text):
         url = m[4]
         if url in ('jwt.md', 'mcp.md'):
             url = '/docs/' + url[:-3] + '/'
+        elif url in SOURCES:
+            url = "https://github.com/ferris-auth/ferris-auth/" + SOURCES[url]
         elif not re.fullmatch(r'https://(?:github\.com/better-auth/|better-auth\.com/docs/)[\w./-]+', url):
             raise ValueError('Review new documentation link')
         return '<a href="' + url + '">' + m[3] + '</a>'
