@@ -29,6 +29,9 @@ async fn perform(auth: &Auth, tx: &Connection, headers: &HeaderMap, path: &str, 
     let Some(current) = session::lookup_on(tx, headers, auth).await? else {
         return Ok(error(S::UNAUTHORIZED, "UNAUTHORIZED", "Authentication required"));
     };
+    if matches!(path, "/admin/remove-user" | "/admin/impersonate-user") {
+        return support::begin(auth, tx, headers, current, path, data).await;
+    }
     if path == "/admin/has-permission" {
         return Ok(permission::check(&current.user.role,data));
     }

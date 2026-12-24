@@ -1,8 +1,10 @@
+mod actions;
 use auth_core::storage::admin::{FIELDS, Op};
 use libsql::{Result, Value, params};
 
 pub(crate) fn build(op: Op<'_>) -> Result<(String, Vec<Value>)> {
     let (plan, fields) = match op {
+        Op::Action(a) => return actions::build(a),
         Op::Create(r) => {
             return bind!(
                 "INSERT INTO user(id,name,email,emailVerified,role,createdAt,updatedAt,username,displayUsername)

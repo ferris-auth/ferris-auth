@@ -14,6 +14,7 @@ mod policy;
 mod listing;
 mod management;
 mod create;
+mod support;
 fn id() -> String {
     Uuid::now_v7().to_string()
 }
@@ -87,7 +88,8 @@ impl Fixture {
             origin: HeaderValue::from_static("https://console.example.test"),
             attempts: Arc::new(tokio::sync::Mutex::new((std::time::Instant::now(), 0))),
         });
-        let app = router(&reg).with_state(state);
+        let app = router(&reg).route("/get-session", get(session::get_session))
+            .route("/sign-out", post(session::sign_out)).with_state(state);
         Self {
             db,
             app,

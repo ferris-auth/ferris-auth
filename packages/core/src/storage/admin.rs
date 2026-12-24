@@ -1,3 +1,4 @@
+pub mod actions;
 #[derive(Clone, Copy)]
 pub enum Field {
     Name,
@@ -66,6 +67,7 @@ pub struct NewUser<'a> {
 }
 
 pub enum Op<'a> {
+    Action(actions::Action<'a>),
     Create(NewUser<'a>),
     Users(&'a Plan),
     Count(&'a Plan),

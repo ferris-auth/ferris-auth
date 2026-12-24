@@ -38,6 +38,9 @@ The strict profile requires an active membership, a human account, session
 eligibility and proof of any required second factor. Self-demotion and
 virtual-to-human changes are refused. Limit callbacks to the trusted origin.
 
+[Standalone administrator review](content/docs/plugins/admin.md) covers
+detached account removal and read-only, same-organization impersonation.
+
 ## Remaining conformance work
 
 1. Username write hooks, custom normalization and email verification policy.

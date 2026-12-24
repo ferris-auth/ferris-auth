@@ -1,3 +1,4 @@
+mod actions;
 use auth_core::storage::admin::{FIELDS, Op};
 use sea_orm::{
     DbBackend, Statement,
@@ -9,6 +10,7 @@ pub fn build(db: DbBackend, op: Op<'_>) -> Statement {
     let mut q = Query::select();
     q.from("auth_user");
     let p = match op {
+        Op::Action(a) => return actions::build(db, a),
         Op::Create(row) => return create::insert(db,row),
         Op::Password(id, hash, now) => {
             return db.build(Query::update().table("account")

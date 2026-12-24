@@ -14,6 +14,9 @@ use axum::{
 
 use std::sync::Arc;
 pub(super) async fn get_session(State(auth): State<Arc<Auth>>, headers: HeaderMap) -> AuthResult<Response> {
+    if !auth.managed && auth.plugins.has("admin") && super::admin::routes::support::present(&headers) {
+        return super::admin::routes::support::read(&auth, &headers).await;
+    }
     let found = session_for_headers(&auth, &headers).await?;
     if found.is_none() && session_digest(&headers).is_some() {
         return Ok(with_session_cookie(Json(found), "", 0));
@@ -71,6 +74,9 @@ pub(super) async fn lookup_on(
 }
 
 pub(super) async fn sign_out(State(auth): State<Arc<Auth>>, headers: HeaderMap) -> AuthResult<Response> {
+    if !auth.managed && auth.plugins.has("admin") && super::admin::routes::support::present(&headers) {
+        return super::admin::routes::support::logout(&auth, &headers).await;
+    }
     if let Some(token) = session_digest(&headers) {
         let connection = auth.database.connect().map_err(unavailable)?;
         auth.adapter
