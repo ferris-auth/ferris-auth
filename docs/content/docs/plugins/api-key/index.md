@@ -4,6 +4,11 @@
 
 POST `/api/auth/api-key/create` with a name and configId of `user` or `organization`. Include organizationId for the latter. Capture the new key once. GET `/api/auth/api-key/list?configId=user` returns metadata. POST `/api/auth/api-key/delete` with keyId and configId. Both configurations passed create, list, delete and empty relist in the offline fixture.
 
+List pages with `limit` and `offset` as nonnegative integers. The response
+includes the total for the same configuration and active scope, even when
+a page is empty. Use `sortBy` with `id`, `name`, `createdAt`, `expiresAt` or
+`updatedAt` and an optional `sortDirection` of `asc` or `desc`.
+
 Keep `verify_key` server-side. Tests check the organization, configuration and workspace read permission, and deny write or cross-tenant use. The local key_scope table carries additional authorization state. Key management does not grant an interactive session.
 
 A server-set finite `remaining` budget is debited together with the rate counter on acceptance. A denied request spends neither. The default profile rejects automatic refill and browser-supplied budgets.

@@ -10,6 +10,28 @@ pub struct NewKey<'a> {
     pub now: i64,
     pub permissions: &'a str,
 }
+#[derive(Clone, Copy)]
+pub struct KeyList<'a> {
+    pub config: &'a str,
+    pub reference: &'a str,
+    pub organization: &'a str,
+    pub user: &'a str,
+}
+#[derive(Clone, Copy)]
+pub enum KeySort {
+    Id,
+    Name,
+    CreatedAt,
+    ExpiresAt,
+    UpdatedAt,
+}
+#[derive(Clone, Copy)]
+pub struct KeyPage {
+    pub sort: KeySort,
+    pub descending: bool,
+    pub limit: Option<i64>,
+    pub offset: Option<i64>,
+}
 pub enum Op<'a> {
     Actor(&'a str, i64),
     Role(&'a str, &'a str),
@@ -19,7 +41,8 @@ pub enum Op<'a> {
     Edit(&'a str, Option<&'a str>, bool, i64),
     Expired(i64),
     Output(&'a str),
-    List(&'a str, &'a str, &'a str, &'a str),
+    List(KeyList<'a>, KeyPage),
+    Count(KeyList<'a>),
     Delete(&'a str, &'a str, &'a str, &'a str, &'a str),
     Check(&'a str, &'a str, &'a str),
     Inspect(&'a str),
