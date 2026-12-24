@@ -37,8 +37,9 @@ pub(crate) async fn consume(
         return Err(invalid);
     }
     let t = now();
+    let digest = hash(raw);
     let row = db
-        .query(Op::Check(&hash(raw), config, org))
+        .query(Op::Check(&digest, config, org))
         .await?
         .next()
         .await?
@@ -47,6 +48,10 @@ pub(crate) async fn consume(
         return Err(err(401, "KEY_DISABLED"));
     }
     if row.get::<i64>(3)? <= t {
+        let id = row.get::<String>(0)?;
+        if db.execute(Op::PurgeExpired(&id, &digest, config, org, t)).await? != 1 {
+            return Err(invalid);
+        }
         return Err(err(401, "KEY_EXPIRED"));
     }
     let permissions: Value =

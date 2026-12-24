@@ -43,6 +43,7 @@ pub enum Op<'a> {
     Owned(&'a str, &'a str, &'a str, &'a str, &'a str),
     Edit(&'a str, Option<&'a str>, bool, i64),
     Expired(i64),
+    PurgeExpired(&'a str, &'a str, &'a str, &'a str, i64),
     Output(&'a str),
     List(KeyList<'a>, KeyPage),
     Count(KeyList<'a>),

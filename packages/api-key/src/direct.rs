@@ -52,7 +52,10 @@ pub fn build(op: Op<'_>) -> Result<(String, Vec<Value>)> {
             name,disable as i64,time,id),
         Expired(t)=>bind!("DELETE FROM apikey WHERE expiresAt<=?",t),
         Output(id) => bind!(sql::OUTPUT, id),
-        Check(digest, c, org) => bind!(sql::CHECK, digest, c, org),
+        Check(digest, c, org) => bind!(sql::check(), digest, c, org),
+        PurgeExpired(id, digest, config, org, now) => {
+            bind!(sql::purge_expired(), id, now, digest, config, org)
+        }
         Inspect(id) => bind!(
             "SELECT metadata,refillAmount,refillInterval,lastRefillAt FROM apikey WHERE id=?", id),
         Configure { id, metadata, amount, interval, remaining } => bind!(
