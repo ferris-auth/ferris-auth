@@ -28,7 +28,7 @@ pub(super) async fn add(
         .await?
         .ok_or(err(500, "DATABASE_ERROR"))?;
     Ok(
-        json!({"id":row.get::<String>(0)?,"createdAt":date(row.get::<i64>(1)?)?,
+        json!({"id":row.get::<String>(0)?,"createdAt":row.get::<Option<i64>>(1)?.map(date).transpose()?,
         "teamId":team,"userId":user}),
     )
 }

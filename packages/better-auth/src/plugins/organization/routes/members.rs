@@ -51,7 +51,7 @@ pub(super) async fn team(adapter: Adapter, db: &Connection, a: &Actor, id: &str)
     while let Some(r) = rows.next().await? {
         let user = r.get::<String>(1)?;
         allowed |= user == a.user;
-        all.push(json!({"id":r.get::<String>(0)?,"userId":user,"teamId":id,"createdAt":date(r.get::<i64>(2)?)?}));
+        all.push(json!({"id":r.get::<String>(0)?,"userId":user,"teamId":id,"createdAt":r.get::<Option<i64>>(2)?.map(date).transpose()?}));
     }
     if !allowed {
         return Err(err(400, "USER_IS_NOT_A_MEMBER_OF_THE_TEAM"));

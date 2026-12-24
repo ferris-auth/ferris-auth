@@ -71,7 +71,7 @@ pub(super) async fn list(State(auth): State<Arc<Auth>>, h: HeaderMap) -> AuthRes
     let mut keys = vec![];
     while let Some(row) = rows.next().await.map_err(unavailable)? {
         keys.push(json!({"id":row.get::<String>(0).map_err(unavailable)?,
-          "createdAt":row.get::<i64>(1).map_err(unavailable)?}));
+          "createdAt":row.get::<Option<i64>>(1).map_err(unavailable)?}));
     }
     Ok(Json(json!(keys)))
 }
