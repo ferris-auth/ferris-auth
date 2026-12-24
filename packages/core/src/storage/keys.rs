@@ -22,6 +22,22 @@ pub enum Op<'a> {
     List(&'a str, &'a str, &'a str, &'a str),
     Delete(&'a str, &'a str, &'a str, &'a str, &'a str),
     Check(&'a str, &'a str, &'a str),
+    Inspect(&'a str),
+    Configure {
+        id: &'a str,
+        metadata: Option<&'a str>,
+        amount: Option<i64>,
+        interval: Option<i64>,
+        remaining: Option<i64>,
+    },
+    Refill {
+        id: &'a str,
+        amount: i64,
+        interval: i64,
+        last: Option<i64>,
+        remaining: i64,
+        now: i64,
+    },
     Debit {
         next: i64,
         now: i64,

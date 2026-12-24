@@ -26,6 +26,10 @@ pub(super) fn check(db: DbBackend, digest: &str, c: &str, org: &str) -> Statemen
         (Apikey, RequestCount),
         (KeyScope, WindowStart),
         (Apikey, Remaining),
+        (Apikey, RefillInterval),
+        (Apikey, RefillAmount),
+        (Apikey, LastRefillAt),
+        (Apikey, CreatedAt),
     ])
     .from(Apikey)
     .join(InnerJoin, KeyScope, Expr::col(KeyId).equals((Apikey, Id)))
@@ -50,10 +54,7 @@ pub(super) fn check(db: DbBackend, digest: &str, c: &str, org: &str) -> Statemen
     .and_where(Expr::col(ConfigId).eq(c))
     .and_where(Expr::col((KeyScope, OrganizationId)).eq(org))
     .and_where(Expr::col((User, Banned)).eq(false))
-    .and_where(Expr::col((User, Role)).is_in(["user", "admin", "superadmin"]))
-    .and_where(Expr::col(RefillInterval).is_null())
-    .and_where(Expr::col(RefillAmount).is_null())
-    .and_where(Expr::col(LastRefillAt).is_null());
+    .and_where(Expr::col((User, Role)).is_in(["user", "admin", "superadmin"]));
     // Only SQLite permits mixed storage classes in an integer column.
     if db == DbBackend::Sqlite {
         let kind = Func::cust("typeof").arg(Expr::col(Remaining));

@@ -34,6 +34,14 @@ pub fn build(op: Op<'_>) -> Result<(String, Vec<Value>)> {
         Expired(t)=>bind!("DELETE FROM apikey WHERE expiresAt<=?",t),
         Output(id) => bind!(sql::OUTPUT, id),
         Check(digest, c, org) => bind!(sql::CHECK, digest, c, org),
+        Inspect(id) => bind!(
+            "SELECT metadata,refillAmount,refillInterval,lastRefillAt FROM apikey WHERE id=?", id),
+        Configure { id, metadata, amount, interval, remaining } => bind!(
+            "UPDATE apikey SET metadata=?,refillAmount=?,refillInterval=?,remaining=? WHERE id=? AND requestCount=0",
+            metadata, amount, interval, remaining, id),
+        Refill { id, amount, interval, last, remaining, now } => bind!(
+            "UPDATE apikey SET remaining=?,lastRefillAt=? WHERE id=? AND refillAmount=? AND refillInterval=? AND lastRefillAt IS ? AND remaining=? AND enabled=1 AND expiresAt>?",
+            amount, now, id, amount, interval, last, remaining, now),
         Debit {
             next,
             now,

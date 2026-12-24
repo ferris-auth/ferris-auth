@@ -1,3 +1,4 @@
+pub use auth_api_key::{Issuance, KeyPolicy};
 pub use auth_api_key::{KeyConfig, api_key};
 use auth_core::Plugin;
 pub use auth_mcp::mcp;
