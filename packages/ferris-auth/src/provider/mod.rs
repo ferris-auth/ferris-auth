@@ -36,6 +36,7 @@ mod guards;
 mod mount;
 mod provision;
 mod resource;
+pub use resource::{McpRequest, ProtectedHandler};
 mod resources;
 pub use resources::{ResourceAction, ResourceCommand, ResourcePolicy};
 mod self_service;

@@ -24,6 +24,15 @@ pub fn origin() -> String {
     s
 }
 pub fn service() -> Service {
+    bare()
+        .with_tool(Tool {
+            name: "example.summary",
+            description: "Summary",
+            run: |_, _| Box::pin(async { Some(json!({"count":1})) }),
+        })
+        .unwrap()
+}
+pub fn bare() -> Service {
     let mut seed = [0; 32];
     getrandom::fill(&mut seed).unwrap();
     Service::new(&origin(), &uuid::Uuid::now_v7().to_string(), &seed)
@@ -39,12 +48,6 @@ pub fn service() -> Service {
         .organization_claim("org_id")
         .unwrap()
         .targeted_revocation()
-        .with_tool(Tool {
-            name: "example.summary",
-            description: "Summary",
-            run: |_, _| Box::pin(async { Some(json!({"count":1})) }),
-        })
-        .unwrap()
 }
 pub fn config() -> Config {
     Config {

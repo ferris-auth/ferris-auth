@@ -24,6 +24,7 @@ pub struct Service {
     pub(super) issuer: String,
     pub(super) key: Arc<Key>,
     pub(super) client: Option<Arc<Client>>,
+    pub(super) handler: Option<ProtectedHandler>,
     pub(super) tool: Option<Tool>,
     pub(super) org_claim: Option<String>,
     pub(super) self_service: bool,
@@ -42,6 +43,7 @@ impl Service {
             origin: origin.into(),
             key: Arc::new(Key::from_seed(kid, seed).ok_or_else(fail)?),
             client: None,
+            handler: None,
             tool: None,
             org_claim: None,
             self_service: false,
@@ -68,7 +70,8 @@ impl Service {
         Ok(self)
     }
     pub fn with_tool(mut self, tool: Tool) -> io::Result<Self> {
-        if self.tool.is_some()
+        if self.handler.is_some()
+            || self.tool.is_some()
             || tool.name.is_empty()
             || tool.name.len() > 128
             || !tool

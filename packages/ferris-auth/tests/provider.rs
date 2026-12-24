@@ -6,6 +6,8 @@ use serde_json::json;
 mod authorize_post;
 #[path = "protocol/consents.rs"]
 mod consents;
+#[path = "protocol/handler.rs"]
+mod handler;
 #[path = "protocol/negative.rs"]
 mod negative;
 #[cfg(feature = "postgres")]

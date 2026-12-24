@@ -30,7 +30,7 @@ impl Builder {
             || self.adapter_name() != "sea-orm"
             || ((config.self_service || config.resources.is_some()) && config.client.is_none())
             || config.client.is_some() != p.has("oauth-provider")
-            || config.tool.is_some() != p.mcp()
+            || (config.tool.is_some() || config.handler.is_some()) != p.mcp()
         {
             return Err(fail());
         }
