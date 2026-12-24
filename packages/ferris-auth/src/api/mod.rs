@@ -81,6 +81,9 @@ async fn execute(
     if standalone && path == "/organization/get-full-organization" {
         return organization.full_details_with(adapter, db, session, body).await;
     }
+    if standalone && path == "/organization/set-active" {
+        return organization.select_with(adapter, db, session, body).await;
+    }
     if standalone
         && path == "/organization/set-active-team"
         && let Some(fields) = body.as_object_mut()

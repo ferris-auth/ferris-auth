@@ -17,8 +17,9 @@ pub(super) async fn switch(
     }
     let orgs = org::list(adapter, db, user).await?;
     let Some(target) = orgs.as_array().and_then(|list| {
-        list.iter()
-            .find(|v| id.is_none_or(|key| v["id"] == *key) && slug.is_none_or(|key| v["slug"] == *key))
+        list.iter().find(|v| {
+            id.is_none_or(|key| v["id"] == *key) && slug.is_none_or(|key| v["slug"] == *key)
+        })
     }) else {
         return Err(err(403, "USER_IS_NOT_A_MEMBER_OF_THE_ORGANIZATION"));
     };
@@ -45,4 +46,43 @@ pub(super) async fn switch(
         return Err(err(401, "UNAUTHORIZED"));
     }
     Ok(target.clone())
+}
+
+impl Configured {
+    pub(super) async fn select_standalone(
+        self,
+        adapter: Adapter,
+        db: &Connection,
+        session: &str,
+        body: &Value,
+    ) -> Result<Value> {
+        let actor = self.actor(adapter, db, session, &Value::Null).await?;
+        // Null selection needs a separately validated standalone session layout.
+        if body.get("organizationId") == Some(&Value::Null) {
+            return Err(err(400, "ORGANIZATION_NOT_FOUND"));
+        }
+        let parse = |key: &str| {
+            body.get(key)
+                .map(|v| v.as_str().ok_or_else(|| err(400, "VALIDATION_ERROR")))
+                .transpose()
+                .map(|value| value.filter(|s| !s.is_empty()))
+        };
+        let id = parse("organizationId")?;
+        let slug = parse("organizationSlug")?;
+        let selector = match (id, slug) {
+            (Some(id), _) => json!({"organizationId":id}),
+            (None, Some(slug)) => json!({"organizationSlug":slug}),
+            (None, None) => json!({"organizationId":actor.org}),
+        };
+        switch(
+            adapter,
+            db,
+            &actor.user,
+            session,
+            &actor.org,
+            self.0.teams,
+            &selector,
+        )
+        .await
+    }
 }

@@ -64,6 +64,17 @@ impl Configured {
             .await
     }
 
+    pub(crate) async fn select_with(
+        self,
+        adapter: Adapter,
+        db: &impl Source,
+        session_id: &str,
+        body: Value,
+    ) -> Result<Value> {
+        self.request(adapter, db, session_id, "/organization/set-active", body, true)
+            .await
+    }
+
     async fn request(
         self,
         adapter: Adapter,
@@ -71,16 +82,20 @@ impl Configured {
         session_id: &str,
         path: &str,
         body: Value,
-        explicit_target: bool,
+        standalone: bool,
     ) -> Result<Value> {
         let tx = db
             .auth_connection()
             .transaction_with_behavior(TransactionBehavior::Immediate)
             .await?;
-        let result = if explicit_target {
-            self.full_details(adapter, &tx, session_id, &body).await
-        } else {
-            self.dispatch(adapter, &tx, session_id, path, &body).await
+        let result = match (standalone, path) {
+            (true, "/organization/get-full-organization") => {
+                self.full_details(adapter, &tx, session_id, &body).await
+            }
+            (true, "/organization/set-active") => {
+                self.select_standalone(adapter, &tx, session_id, &body).await
+            }
+            _ => self.dispatch(adapter, &tx, session_id, path, &body).await,
         };
         if result.is_ok() {
             tx.commit().await?;
