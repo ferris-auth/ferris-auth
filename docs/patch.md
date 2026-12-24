@@ -2,12 +2,16 @@
 
 ## Install
 
-Check the [release page](https://github.com/ferris-auth/ferris-auth/releases)
-and [implementation limits](README.md). Once the first crates.io prerelease
-is verified, install the facade with its exact version.
+Open [GitHub Releases](https://github.com/ferris-auth/ferris-auth/releases).
+Find the newest published Ferris Auth prerelease, including the numeric
+Rust suffix. Check its [implementation limits](README.md) and confirm the
+same version appears in [crates.io versions](https://crates.io/crates/ferris-auth/versions).
+
+Copy the exact `cargo add` command from the prerelease notes. Alternatively,
+set `FERRIS_VERSION` to that full version without its leading `v`, then run
 
 ```sh
-cargo add ferris-auth@=1.7.32-rust.9
+cargo add "ferris-auth@=${FERRIS_VERSION:?set FERRIS_VERSION to a published version}"
 ```
 
 Import `ferris_auth`. Use `--features sea-orm` to enable the adapter.

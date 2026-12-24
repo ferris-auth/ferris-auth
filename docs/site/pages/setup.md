@@ -1,6 +1,8 @@
 # Local setup
 
-Use a checkout of the Rust workspace with Rust 2024 edition support, Cargo and a native C toolchain. The port is not published on crates.io. Use a fresh, dedicated libSQL database for evaluation.
+Choose the latest published prerelease under Releases in the ferris-auth/ferris-auth GitHub repository. Confirm its version on crates.io and copy its exact `cargo add` command. This installs the `ferris-auth` facade. Import it as `ferris_auth`.
+
+For source builds, use the Rust version declared in the workspace Cargo.toml or newer, Cargo and a native C toolchain. Use a fresh, dedicated libSQL database for evaluation.
 
 ## Check the build
 

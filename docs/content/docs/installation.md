@@ -1,5 +1,10 @@
 # Installation
 
+For an existing project, use the [crates.io installation guide](../../patch.md#install).
+Choose a published prerelease and keep the exact version in your manifest.
+
+## From source
+
 From the repository root use stable Rust 1.94.0 or newer, Cargo and a native C toolchain for local libSQL. Keep Cargo.lock. The first build needs dependency access unless the Cargo cache is populated.
 
 ```sh
@@ -25,6 +30,6 @@ Archive creation uses Cargo 1.100.1 for reproducibility. The publisher
 checks the normalized manifest in every archive and the public index.
 Earlier packages retain their original metadata.
 
-Next try [sign-in and logout](basic-usage.md). To use the library in another project, follow the [public Cargo registry instructions](../../patch.md#install).
+Next try [sign-in and logout](basic-usage.md).
 
 [Contents](../../README.md) · [Upstream installation](https://github.com/better-auth/better-auth/blob/v1.7.32/docs/content/docs/installation.mdx)
