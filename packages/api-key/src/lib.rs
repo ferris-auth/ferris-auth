@@ -20,6 +20,8 @@ mod verify;
 pub use verify::{verify_key, verify_key_with};
 pub mod direct;
 mod store;
+mod policy;
+pub use policy::{KeyPolicy, Issuance};
 use auth_core::storage::keys::{NewKey, Op};
 pub use store::Compiler;
 use store::Store;

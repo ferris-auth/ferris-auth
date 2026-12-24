@@ -19,25 +19,18 @@ pub async fn verify_key_with(
     resource: &str,
     action: &str,
 ) -> Result<Value> {
-    let tx = db
-        .auth_connection()
-        .transaction_with_behavior(TransactionBehavior::Immediate)
-        .await?;
-    let result = consume(Store(&tx, compile), raw, config, org, resource, action).await;
-    if result.is_ok() {
-        tx.commit().await?
-    } else {
-        tx.rollback().await?
-    }
-    result
+    KeyPolicy::default()
+        .verify(compile, db, raw, config, org, resource, action)
+        .await
 }
-async fn consume(
+pub(crate) async fn consume(
     db: Store<'_, impl Compiler>,
     raw: &str,
     config: &str,
     org: &str,
     resource: &str,
     action: &str,
+    policy: KeyPolicy,
 ) -> Result<Value> {
     let invalid = err(401, "INVALID_API_KEY");
     if raw.len() != 64 {
@@ -62,7 +55,44 @@ async fn consume(
         return Err(err(401, "KEY_NOT_FOUND"));
     }
     let id = row.get::<String>(0)?;
-    let quota = row.get::<Option<i64>>(7)?;
+    let mut quota = row.get::<Option<i64>>(7)?;
+    let interval = row.get::<Option<i64>>(8)?;
+    let amount = row.get::<Option<i64>>(9)?;
+    let last = row.get::<Option<i64>>(10)?;
+    if interval.is_some() || amount.is_some() || last.is_some() {
+        let (Some(interval), Some(amount), Some(remaining)) = (interval, amount, quota) else {
+            return Err(err(401, "INVALID_API_KEY"));
+        };
+        let created = row.get::<i64>(11)?;
+        let start = last.unwrap_or(created);
+        if !policy.refill
+            || interval <= 0
+            || amount <= 0
+            || remaining < 0
+            || start < created
+            || start > t
+            || created < 0
+        {
+            return Err(err(401, "INVALID_API_KEY"));
+        }
+        if t - start > interval {
+            if db
+                .execute(Op::Refill {
+                    id: &id,
+                    amount,
+                    interval,
+                    last,
+                    remaining,
+                    now: t,
+                })
+                .await?
+                != 1
+            {
+                return Err(err(429, "USAGE_EXCEEDED"));
+            }
+            quota = Some(amount);
+        }
+    }
     if quota.is_some_and(|remaining| remaining <= 0) {
         return Err(err(429, "USAGE_EXCEEDED"));
     }
@@ -74,7 +104,7 @@ async fn consume(
     if !(0..10).contains(&count) {
         return Err(err(429, "RATE_LIMIT_EXCEEDED"));
     }
-    // One guarded write inside the immediate transaction. NULL stays unlimited.
+    // The transaction also rolls back any refill on failure.
     let changed = db
         .execute(Op::Debit {
             next: count + 1,
@@ -87,5 +117,7 @@ async fn consume(
     if changed != 1 {
         return Err(err(401, "INVALID_API_KEY"));
     }
-    Ok(json!({"valid":true,"error":null,"key":output::load(db,&id).await?}))
+    let mut key = output::load(db, &id).await?;
+    policy.project(db, &mut key).await?;
+    Ok(json!({"valid":true,"error":null,"key":key}))
 }

@@ -10,12 +10,14 @@ mod manage;
 #[cfg(test)]
 mod tests;
 mod verify;
+mod policy;
 
 pub fn build(db: DbBackend, op: Op<'_>) -> Statement {
     match op {
         Op::Actor(id, t) => read::actor(db, id, t),
         Op::Role(user, org) => read::role(db, user, org),
         Op::Check(digest, c, org) => verify::check(db, digest, c, org),
+        Op::Inspect(_) | Op::Configure { .. } | Op::Refill { .. } => policy::build(db, op),
         Op::Debit {
             next,
             now,
