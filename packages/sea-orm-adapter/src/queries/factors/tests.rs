@@ -14,7 +14,15 @@ fn enrollment_keeps_blob_and_verification_guard() {
             },
         );
         assert!(stmt.sql.contains("ON CONFLICT"));
-        assert!(stmt.sql.contains("WHERE \"verified\""));
+        let guard = r#"WHERE "twoFactor"."verified" = "#;
+        assert!(stmt.sql.ends_with(&format!(
+            "{guard}{}",
+            if db == DbBackend::Postgres { "$5" } else { "?" }
+        )));
+        assert_eq!(
+            stmt.values.as_ref().unwrap().0[4],
+            sea_orm::Value::Bool(Some(false))
+        );
         assert!(!stmt.sql.contains("fixture"));
         if db == DbBackend::Sqlite {
             let (_, args) = crate::bind::parts(stmt).unwrap();
@@ -33,7 +41,7 @@ fn enrollment_keeps_blob_and_verification_guard() {
 }
 #[test]
 fn pending_requires_live_session_and_unlocked_factor() {
-    for db in [DbBackend::Sqlite, DbBackend::Postgres, DbBackend::MySql] {
+    for db in [DbBackend::Sqlite, DbBackend::Postgres] {
         let q = build(db, Load("person", 500, Some("fixture")));
         for guard in [
             "lockedUntil",

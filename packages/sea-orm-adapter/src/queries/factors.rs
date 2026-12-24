@@ -50,7 +50,7 @@ pub fn build(db: DbBackend, op: Op<'_>) -> Statement {
                 .on_conflict(
                     OnConflict::column(UserId)
                         .update_columns([Secret, BackupCodes])
-                        .action_and_where(Expr::col(Verified).eq(false))
+                        .action_and_where(Expr::col((TwoFactor, Verified)).eq(false))
                         .to_owned(),
                 ),
         ),
