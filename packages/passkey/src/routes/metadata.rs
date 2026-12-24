@@ -29,3 +29,29 @@ fn decode(row: &dyn Row) -> AuthResult<Value> {
         "createdAt":created
     }))
 }
+
+// Management responses may include only the public COSE fields that registration
+// exports. Both reads share the owner's transaction. Match by credential ID
+// because the two queries have different orderings. Legacy metadata stays usable
+// even when a stored key cannot be decoded by this version of webauthn-rs.
+pub(super) async fn public<S: Storage>(
+    store: &S,
+    db: &S::Db,
+    user: &str,
+) -> AuthResult<Vec<Value>> {
+    let mut rows = read(store, db, user).await?;
+    if !rows.is_empty() {
+        let keys = store
+            .read(db, Op::Load(user), |row| {
+                Ok(serde_json::from_str::<Passkey>(&store::first_text(row)?).ok())
+            })
+            .await?;
+        for key in keys.into_iter().flatten() {
+            let id = store::encoded(&key);
+            if let Some(row) = rows.iter_mut().find(|r| r["credentialID"] == id) {
+                row["publicKey"] = json!(encoding::public(&key)?);
+            }
+        }
+    }
+    Ok(rows)
+}
