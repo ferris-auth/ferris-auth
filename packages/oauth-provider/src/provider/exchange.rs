@@ -5,18 +5,24 @@ use tickets::Grant;
 
 pub async fn token(State(s): State<Arc<Server>>, h: HeaderMap, b: Bytes) -> Result<Response> {
     machine(&h)?;
-    let t: Token = form(&h, &b)?;
-    if t.grant_type != "authorization_code" {
+    #[derive(Deserialize)]
+    struct GrantType {
+        grant_type: String,
+    }
+    let grant: GrantType = form(&h, &b)?;
+    if grant.grant_type == "client_credentials" && !s.grants.is_empty() {
+        return confidential::grants::token(&s, &h, &b).await;
+    }
+    if grant.grant_type != "authorization_code" {
         return Ok((
             StatusCode::BAD_REQUEST,
             Json(json!({"error":"unsupported_grant_type"})),
         )
             .into_response());
     }
+    let t: Token = form(&h, &b)?;
     Ok(match issue(&s, t).await {
-        Ok(access) => Json(json!({"access_token":access,"token_type":"Bearer",
-            "expires_in":300,"scope":s.client()?.scope}))
-        .into_response(),
+        Ok(body) => Json(body).into_response(),
         Err(_) => (
             StatusCode::BAD_REQUEST,
             Json(json!({"error":"invalid_grant"})),
@@ -25,18 +31,28 @@ pub async fn token(State(s): State<Arc<Server>>, h: HeaderMap, b: Bytes) -> Resu
     })
 }
 
-async fn issue(s: &Server, t: Token) -> Result<String> {
+async fn issue(s: &Server, t: Token) -> Result<Value> {
     let c = s.connection()?;
     db::run(&c, async |tx| {
         let grant = Grant::take(tx, "code", &t.code).await?;
         let cl = s.client()?;
-        let account = s.account(tx, "id", &grant.session).await?;
+        let account = s.session_account(tx, &grant.session).await?;
         grant.validate(s, tx, &account).await?;
         approve::valid(tx, cl, &account, &grant.id).await?;
         ensure(grant.request.exchange(&t))?;
         let now = now_millis() / 1000;
         let key = id();
-        let raw = s.sign(&account, &key, &grant.binding, true, now)?;
+        let raw = s.sign(&account, &key, &grant.binding, now)?;
+        let mut data = json!({"access_token":raw,"token_type":"Bearer",
+            "expires_in":300,"scope":cl.scope});
+        if s.oidc {
+            data["id_token"] = json!(oidc::identity(
+                s,
+                &account,
+                grant.request.nonce.as_deref(),
+                now
+            )?);
+        }
         let mut q = Query::insert();
         q.into_table("oauthAccessToken")
             .columns([
@@ -66,7 +82,7 @@ async fn issue(s: &Server, t: Token) -> Result<String> {
                 list(&cl.scope).into(),
             ]);
         write(tx, &q).await?;
-        Ok(raw)
+        Ok(data)
     })
     .await
 }

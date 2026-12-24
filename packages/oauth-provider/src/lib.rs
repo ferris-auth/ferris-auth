@@ -55,6 +55,8 @@ pub struct Request {
     pub response_type: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub prompt: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub nonce: Option<String>,
     pub scope: String,
     pub resource: String,
     pub state: String,
@@ -68,6 +70,12 @@ impl Request {
             && self.resource == c.resource
             && self.response_type == "code"
             && matches!(self.prompt.as_deref(), None | Some("consent"))
+            && self.nonce.as_ref().is_none_or(|v| {
+                c.scope == "openid"
+                    && !v.is_empty()
+                    && v.len() <= 512
+                    && !v.chars().any(char::is_control)
+            })
             && self.scope == c.scope
             && !self.state.is_empty()
             && self.state.len() <= 512
@@ -104,3 +112,8 @@ pub struct Token {
     pub code: String,
     pub code_verifier: String,
 }
+
+#[cfg(feature = "server")]
+pub mod provider;
+#[cfg(feature = "server")]
+mod storage;

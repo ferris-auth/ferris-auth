@@ -1,14 +1,10 @@
-//! Independent signing authority. The host supplies key material at runtime.
-pub use crate::storage::Connection;
+//! Host adapters for session JWTs and MCP. OAuth routes live in the provider crate.
 use crate::{
-    auth::{
-        cookie::{digest, random_token, session_digest},
-        now_millis,
-    },
+    auth::{cookie::session_digest, now_millis},
     plugins::jwt::Key,
     storage::Database,
 };
-use auth_oauth_provider::{Client, Request, Token, secure};
+use auth_oauth_provider::{provider as oauth, secure};
 use auth_sea_orm::sea_query::{Expr, ExprTrait, Query};
 use axum::{
     Json, Router,
@@ -17,34 +13,29 @@ use axum::{
     response::{IntoResponse, Response},
     routing::{get, post},
 };
-use serde::{Deserialize, Serialize};
+pub use oauth::{
+    Account, ClientAction, ClientPolicy, ConfidentialAction, ConfidentialPolicy, Connection,
+    MachineGrant, ManagedClient, ResourceAction, ResourceCommand, ResourcePolicy,
+};
+use oauth::{Denied, Result, bearer, ensure, no_store, one, origin, singleton};
 use serde_json::{Value, json};
 use std::{io, sync::Arc};
-use uuid::Uuid;
 
-mod access;
-mod approve;
-mod authorize;
 mod browser;
-mod claims;
-mod client;
 mod config;
-mod db;
 mod discovery;
-mod exchange;
-mod guards;
 mod mount;
-mod provision;
 mod resource;
 mod session;
-mod tickets;
-pub use config::{Account, Service, Tool, ToolResult};
-use db::{one, write};
-use guards::*;
+mod tools;
+pub use config::Service;
+pub use resource::{McpRequest, ProtectedHandler};
+pub use tools::{Tool, ToolResult};
 
 struct Server {
     config: Service,
     db: Arc<Database>,
+    oauth: Arc<oauth::Server>,
     browser: String,
 }
 impl std::ops::Deref for Server {
@@ -57,30 +48,7 @@ impl Server {
     fn connection(&self) -> Result<Connection> {
         Ok(self.db.connect()?)
     }
-    fn client(&self) -> Result<&Client> {
-        self.client.as_deref().ok_or(Denied)
-    }
-}
-fn id() -> String {
-    Uuid::now_v7().to_string()
 }
 fn fail() -> io::Error {
     io::Error::other("Invalid provider configuration")
-}
-#[derive(Debug)]
-struct Denied;
-type Result<T> = std::result::Result<T, Denied>;
-impl From<libsql::Error> for Denied {
-    fn from(_: libsql::Error) -> Self {
-        Denied
-    }
-}
-impl IntoResponse for Denied {
-    fn into_response(self) -> Response {
-        (
-            StatusCode::BAD_REQUEST,
-            Json(json!({"error":"invalid_request"})),
-        )
-            .into_response()
-    }
 }

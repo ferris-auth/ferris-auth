@@ -1,16 +1,9 @@
 use super::*;
 impl Server {
-    pub fn sign(
-        &self,
-        a: &Account,
-        token: &str,
-        binding: &str,
-        access: bool,
-        t: i64,
-    ) -> Result<String> {
+    pub(super) fn sign(&self, a: &Account, token: &str, binding: &str, t: i64) -> Result<String> {
         let mut c = json!({"sub":a.user,"iss":self.issuer,"aud":self.origin,
             "sid":a.session,"jti":token,"iat":t,"exp":t+300,"binding":binding});
-        let typ = if access {
+        {
             let cl = self.client()?;
             c["aud"] = json!(cl.resource);
             c["azp"] = json!(cl.id);
@@ -19,19 +12,13 @@ impl Server {
             if let Some(name) = &self.org_claim {
                 c[name] = json!(a.organization)
             }
-            "at+jwt"
-        } else {
-            "JWT"
-        };
-        self.key.issue(typ, &c).ok_or(Denied)
+        }
+        self.key.issue("at+jwt", &c).ok_or(Denied)
     }
-    pub fn verified(&self, raw: &str, access: bool) -> Result<Value> {
-        let (typ, aud) = if access {
-            ("at+jwt", &self.client()?.resource)
-        } else {
-            ("JWT", &self.origin)
-        };
-        self.key.verify(raw, typ, &self.issuer, aud).ok_or(Denied)
+    pub(super) fn verify_access(&self, raw: &str) -> Result<Value> {
+        self.key
+            .verify(raw, "at+jwt", &self.issuer, &self.client()?.resource)
+            .ok_or(Denied)
     }
 }
 pub fn text<'a>(v: &'a Value, name: &str) -> Result<&'a str> {

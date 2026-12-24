@@ -41,6 +41,7 @@ impl Service {
                 "grantTypes",
                 "responseTypes",
                 "requirePKCE",
+                "enableEndSession",
                 "createdAt",
                 "updatedAt",
             ])
@@ -55,6 +56,7 @@ impl Service {
                 list("authorization_code").into(),
                 list("code").into(),
                 true.into(),
+                self.oidc.then_some(true).into(),
                 now.into(),
                 now.into(),
             ]);

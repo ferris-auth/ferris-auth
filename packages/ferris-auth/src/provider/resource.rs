@@ -1,5 +1,20 @@
 use super::*;
 use auth_mcp::{Action, VERSION};
+/// Application handler for the active MCP resource. Receives the validated
+/// account and parsed request only after the live access check. Applications
+/// must authorize individual tools and arguments using the supplied account.
+pub type ProtectedHandler =
+    for<'a> fn(&'a Connection, &'a Account, auth_mcp::Request) -> ToolResult<'a>;
+pub use auth_mcp::Request as McpRequest;
+impl Service {
+    pub fn protected_handler(mut self, handler: ProtectedHandler) -> io::Result<Self> {
+        if self.handler.is_some() || self.tool.is_some() {
+            return Err(fail());
+        }
+        self.handler = Some(handler);
+        Ok(self)
+    }
+}
 fn challenge(s: &Server, status: StatusCode) -> Response {
     let failure = if status == StatusCode::FORBIDDEN {
         "insufficient_scope"
@@ -31,22 +46,22 @@ pub async fn handle(
     let Ok(raw) = bearer(&h) else {
         return unauthorized();
     };
-    let Ok(v) = s.verified(raw, true) else {
+    let Ok(scope) = s.oauth.presented_scope(raw) else {
         return unauthorized();
     };
-    if v["scope"] != "mcp:read" {
+    if scope != "mcp:read" {
         return challenge(&s, StatusCode::FORBIDDEN);
     }
-    dispatch(&s, raw, v, &h, &body)
+    dispatch(&s, raw, &h, &body)
         .await
         .unwrap_or_else(|_| unauthorized())
 }
 
-async fn dispatch(s: &Server, raw: &str, v: Value, h: &HeaderMap, body: &[u8]) -> Result<Response> {
+async fn dispatch(s: &Server, raw: &str, h: &HeaderMap, body: &[u8]) -> Result<Response> {
     let c = s.connection()?;
-    db::run(&c, async |tx| {
-        let a = access::current(s, tx, raw, &v).await?;
-        let t = s.tool.as_ref().ok_or(Denied)?;
+    oauth::run(&c, async |tx| {
+        let a = s.oauth.authorized(tx, raw).await?;
+
         if !singleton(h, "content-type")
             .is_some_and(|v| v.split(';').next() == Some("application/json"))
         {
@@ -60,6 +75,11 @@ async fn dispatch(s: &Server, raw: &str, v: Value, h: &HeaderMap, body: &[u8]) -
         {
             return Ok(StatusCode::BAD_REQUEST.into_response());
         }
+        if let Some(handler) = s.handler {
+            let result = handler(tx, &a, q).await.ok_or(Denied)?;
+            return Ok(Json(result).into_response());
+        }
+        let t = s.tool.as_ref().ok_or(Denied)?;
         let response = match auth_mcp::dispatch(q, t.name, t.description) {
             Action::Accepted => StatusCode::ACCEPTED.into_response(),
             Action::Reply(v) => Json(v).into_response(),

@@ -28,38 +28,23 @@ impl Builder {
             || !p.has("jwt")
             || !crate::auth::schema::plan::strict(p)
             || self.adapter_name() != "sea-orm"
-            || config.client.is_some() != p.has("oauth-provider")
-            || config.tool.is_some() != p.mcp()
+            || config.registered().is_some() != p.has("oauth-provider")
+            || (config.tool.is_some() || config.handler.is_some()) != p.mcp()
         {
             return Err(fail());
         }
+        let oauth = config.inner.clone().attach(db.clone(), browser)?;
+        let routes = oauth.router();
         let state = Arc::new(Server {
+            oauth,
             config,
             db,
             browser: browser.into(),
         });
         let mut r = Router::new()
             .route("/api/auth/jwks", get(discovery::jwks))
-            .route("/api/auth/token", get(session::token))
-            .route("/api/auth/verify", post(session::verify));
-        if let Some(c) = &state.config.client {
-            r = r
-                .route(
-                    "/.well-known/oauth-authorization-server",
-                    get(discovery::issuer),
-                )
-                .route(
-                    "/.well-known/oauth-authorization-server/api/auth",
-                    get(discovery::issuer),
-                )
-                .route(
-                    "/api/auth/.well-known/oauth-authorization-server",
-                    get(discovery::issuer),
-                )
-                .route("/api/auth/oauth2/authorize", get(authorize::start))
-                .route("/api/auth/oauth2/consent", post(approve::consent))
-                .route("/api/auth/oauth2/token", post(exchange::token))
-                .route("/api/auth/oauth2/revoke", post(access::revoke));
+            .route("/api/auth/token", get(session::token));
+        if let Some(c) = state.registered() {
             if p.mcp() {
                 if c.resource != format!("{}/mcp", state.origin) || c.scope != "mcp:read" {
                     return Err(fail());
@@ -76,10 +61,12 @@ impl Builder {
                     .route("/mcp", post(resource::handle));
             }
         }
-        Ok(r.with_state(state)
-            .layer(DefaultBodyLimit::max(8192))
-            .layer(axum::middleware::map_response(
-                |r| async move { no_store(r) },
-            )))
+        Ok(routes.merge(
+            r.with_state(state)
+                .layer(DefaultBodyLimit::max(8192))
+                .layer(axum::middleware::map_response(
+                    |r| async move { no_store(r) },
+                )),
+        ))
     }
 }

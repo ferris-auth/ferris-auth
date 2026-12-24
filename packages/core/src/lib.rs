@@ -112,3 +112,6 @@ pub mod storage;
 pub mod transport;
 pub mod last_login;
 pub mod organization;
+
+#[cfg(feature = "connection")]
+pub mod connection;

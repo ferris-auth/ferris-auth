@@ -347,11 +347,26 @@ dependencies = [
 name = "ferris-auth-oauth-provider"
 version = "1.7.32"
 dependencies = [
+ "axum",
+ "base64 0.23.1",
+ "chrono",
+ "ed25519-dalek",
  "ferris-auth-core",
+ "ferris-auth-sea-orm-adapter",
+ "getrandom 0.4.4",
+ "jsonwebtoken",
+ "libsql",
  "oauth2",
+ "ring",
+ "sea-orm",
  "serde",
  "serde_json",
+ "serde_urlencoded",
+ "sha2 0.11.3",
+ "tokio",
+ "tower 0.5.3",
  "url",
+ "uuid",
 ]
 
 [[package]]
