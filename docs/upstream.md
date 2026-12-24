@@ -1,22 +1,31 @@
-# Better Auth release watch
+# Dependency review
 
-Gitea checks the official better-auth/better-auth GitHub releases at minute
-17 of 00, 06, 12 and 18 UTC. Each stable core tag above the upstream version
-in the workspace Cargo.toml gets a separate, unassigned issue without mentions.
-Drafts, prereleases, plugin tags and older versions are excluded.
+The [upstream watch](../.github/workflows/upstream.yml) checks the official
+Better Auth releases at 00:17, 06:17, 12:17 and 18:17 UTC. Each stable core
+version above the Cargo workspace baseline gets a separate review. Drafts,
+prereleases, plugin tags and older versions are excluded. A scan without
+the baseline at GitHub's 1,000-result limit fails for review.
 
-Use **Actions → Better Auth upstream releases → Run Workflow** on main.
-Leave `dry-run` to preview or enter `create` to open missing reviews.
-There is no version input. The job cannot release packages or upgrade code.
+The [daily review](../.github/workflows/dependency-watch.yml) at 02:07 UTC
+groups new public dependency updates. The same marker follows each version
+across both trackers. No job assigns reviewers, mentions people, upgrades
+code or grants publishing rights.
 
-GitHub receives anonymous requests. The scan stops after the page containing the baseline or at GitHub's
-1,000-result limit. If pagination reaches that limit without the baseline,
-the run fails for review. Only validated numeric versions pass to the
-Gitea issue step. Its temporary job token is restricted to contents read
-and issues write in this repository.
+## Switch the issue writer
 
-Scheduled and manual runs share a concurrency group. Before each post, the
-watch scans open and closed issues for the version marker or original title.
-Keep the HTML marker when editing or closing an issue. Pull requests do not
-count. After an interrupted post, rerun the workflow. Previously created
-reviews are skipped even when closed.
+1. Keep the current Gitea writer during initial verification. On GitHub run
+   each workflow from main with `dry-run`. Check the runner can read both
+   public histories, including closed issues.
+2. After verification retire the two Gitea schedules. Wait for any
+   outstanding issue writes to finish. Only then set the GitHub repository
+   variable `FERRIS_WATCHERS` to `github`. This enables scheduled runs and
+   manual `create` from the original repository's main branch.
+3. Use one issue writer. To reverse the handoff, first disable the GitHub
+   writer and reconcile any GitHub-only markers before resuming Gitea.
+
+GitHub writes use the current repository's temporary issue token. Gitea
+history and all public dependency feeds are read anonymously. Each watcher
+serializes manual and scheduled runs and checks both trackers twice before
+posting. Keep the hidden marker when editing or closing an issue.
+Pull requests do not count. After an interrupted post, inspect the tracker
+before rerunning. A missing or unstable issue history blocks posting.

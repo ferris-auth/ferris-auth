@@ -44,20 +44,12 @@ def tracked():
     raise RuntimeError('issue pagination limit reached')
 
 
-def track(versions, dry):
-    base = baseline()
-    if not isinstance(versions, list) or any(numeric(v) <= numeric(base) for v in versions):
-        raise ValueError('invalid release list')
-    for v in sorted(set(versions), key=numeric):
-        marker = f'<!-- better-auth-upstream:v{v} -->'
-        title = f'Review Better Auth v{v} for the Rust port'
-        if any(t == title or marker in b for t, b in tracked()):
-            print('Already tracked', v)
-            continue
-        if dry:
-            print('Would create', title)
-            continue
-        body = f"""{marker}
+def proposal(base, v):
+    if numeric(v) <= numeric(base):
+        raise ValueError("expected newer stable release")
+    title = f'Review Better Auth v{v} for the Rust port'
+    marker = f'<!-- better-auth-upstream:v{v} -->'
+    body = f"""{marker}
 The Rust workspace targets v{base}. Review [Better Auth v{v}]({URL}{v}) for the next port update.
 
 - [ ] Review the changelog and compare changes since v{base}.
@@ -65,7 +57,23 @@ The Rust workspace targets v{base}. Review [Better Auth v{v}]({URL}{v}) for the 
 - [ ] Run locked workspace tests on the direct and SeaORM paths and update parity fixtures.
 - [ ] Review attribution and verify both MIT notices in each crate.
 """
-        issue = request(body=dict(title=title, body=body))
+    return dict(title=title, body=body), marker
+
+
+def track(versions, dry):
+    base = baseline()
+    if not isinstance(versions, list) or any(numeric(v) <= numeric(base) for v in versions):
+        raise ValueError('invalid release list')
+    for v in sorted(set(versions), key=numeric):
+        payload, marker = proposal(base, v)
+        title = payload['title']
+        if any(t == title or marker in b for t, b in tracked()):
+            print('Already tracked', v)
+            continue
+        if dry:
+            print('Would create', title)
+            continue
+        issue = request(body=payload)
         if (issue.get('pull_request') is not None or marker not in issue['body']
                 or issue['title'] != title or not isinstance(issue['number'], int)):
             raise ValueError('unexpected issue response, check Gitea before retry')
