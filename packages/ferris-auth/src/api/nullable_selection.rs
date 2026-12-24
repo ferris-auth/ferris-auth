@@ -1,7 +1,6 @@
 //! Only the versioned standalone SQLite session layout can reach this router.
 use super::*;
-use crate::{adapters::Operation, plugins::organization::user_organizations};
-use auth_core::storage::system::Op;
+use crate::plugins::organization::user_organizations;
 use libsql::TransactionBehavior;
 mod current;
 use current::Current;
@@ -54,34 +53,26 @@ pub(super) async fn dispatch(auth: &Auth, request: Request) -> AuthResult<Respon
     let target = match choose(&input, &orgs, current.organization.as_deref()) {
         Ok(value) => value,
         Err(error) => {
-            tx.rollback().await.map_err(unavailable)?;
+            let denied_id = error.code == "USER_IS_NOT_A_MEMBER_OF_THE_ORGANIZATION"
+                && input["organizationId"]
+                    .as_str()
+                    .is_some_and(|id| !id.is_empty());
+            if denied_id && current.organization.is_some() {
+                current.change(auth, &tx, &parts.headers, None).await?;
+                tx.commit().await.map_err(unavailable)?;
+            } else {
+                tx.rollback().await.map_err(unavailable)?;
+            }
             return Ok(api_error(error));
         }
     };
     let id = target["id"].as_str();
+    if id.is_none() && current.organization.is_none() {
+        tx.commit().await.map_err(unavailable)?;
+        return Ok(Json(target).into_response());
+    }
     if id != current.organization.as_deref() {
-        let op = Op::ChangeSelection {
-            session: &current.id,
-            user: &current.user,
-            target: id,
-            at: now_millis(),
-        };
-        if auth
-            .adapter
-            .execute(&tx, Operation::System(op))
-            .await
-            .map_err(unavailable)?
-            != 1
-        {
-            return Err(identity::denied());
-        }
-        let updated = Current::read(auth, &tx, &parts.headers)
-            .await?
-            .filter(|s| s.id == current.id && s.user == current.user)
-            .ok_or_else(identity::denied)?;
-        if updated.organization.as_deref() != id {
-            return Err(identity::denied());
-        }
+        current.change(auth, &tx, &parts.headers, id).await?;
     }
     tx.commit().await.map_err(unavailable)?;
     let max_age = (current.expires.saturating_sub(now_millis()) / 1000).max(0);

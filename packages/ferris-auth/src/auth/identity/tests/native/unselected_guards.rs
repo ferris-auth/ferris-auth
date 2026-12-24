@@ -55,6 +55,7 @@ pub(super) async fn transitions(app: &Router, jar: &str, org: &str) {
     assert_eq!(listed[0]["id"], org);
     let inactive = post(app, jar, "/organization/set-active", json!({})).await;
     assert_eq!(inactive.status(), 200);
+    assert!(!inactive.headers().contains_key(SET_COOKIE));
     assert!(body(inactive).await.is_null());
     let foreign = post(
         app,
@@ -77,6 +78,16 @@ pub(super) async fn transitions(app: &Router, jar: &str, org: &str) {
         get(app, jar, "/get-session").await["session"]["activeOrganizationId"],
         org
     );
+    let denied = post(
+        app,
+        jar,
+        "/organization/set-active",
+        json!({"organizationId":"foreign"}),
+    )
+    .await;
+    assert_eq!(denied.status(), 403);
+    assert!(!denied.headers().contains_key(SET_COOKIE));
+    assert!(get(app, jar, "/get-session").await["session"]["activeOrganizationId"].is_null());
     let clear = post(
         app,
         jar,
@@ -85,4 +96,5 @@ pub(super) async fn transitions(app: &Router, jar: &str, org: &str) {
     )
     .await;
     assert_eq!(clear.status(), 200);
+    assert!(!clear.headers().contains_key(SET_COOKIE));
 }

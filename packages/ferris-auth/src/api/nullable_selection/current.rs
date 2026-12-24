@@ -1,4 +1,7 @@
 use super::*;
+use crate::adapters::Operation;
+use auth_core::storage::system::Op;
+use axum::http::HeaderMap;
 
 pub(super) struct Current {
     pub id: String,
@@ -8,10 +11,42 @@ pub(super) struct Current {
 }
 
 impl Current {
+    pub async fn change(
+        &self,
+        auth: &Auth,
+        db: &Connection,
+        headers: &HeaderMap,
+        target: Option<&str>,
+    ) -> AuthResult<()> {
+        let op = Op::ChangeSelection {
+            session: &self.id,
+            user: &self.user,
+            target,
+            at: now_millis(),
+        };
+        if auth
+            .adapter
+            .execute(db, Operation::System(op))
+            .await
+            .map_err(unavailable)?
+            != 1
+        {
+            return Err(identity::denied());
+        }
+        let updated = Self::read(auth, db, headers)
+            .await?
+            .filter(|s| s.id == self.id && s.user == self.user)
+            .ok_or_else(identity::denied)?;
+        if updated.organization.as_deref() != target {
+            return Err(identity::denied());
+        }
+        Ok(())
+    }
+
     pub async fn read(
         auth: &Auth,
         db: &Connection,
-        headers: &axum::http::HeaderMap,
+        headers: &HeaderMap,
     ) -> AuthResult<Option<Self>> {
         if let Some(found) = session::lookup_on(db, headers, auth).await? {
             let s = found.session;
