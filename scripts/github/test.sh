@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Run only on a disposable GitHub-hosted runner. No credentials enter Docker.
 set -euo pipefail
-image=rust:1.100.1-trixie
+image=rust:1.94.0-trixie
+floor=$(python3 -IB -c 'import tomllib; print(tomllib.load(open("Cargo.toml","rb"))["workspace"]["package"]["rust-version"])')
+test "$image" = "rust:$floor-trixie"
 root=$(mktemp -d)
 trap 'rm -rf -- "$root"' EXIT
 git archive HEAD | tar -x -C "$root"
@@ -13,6 +15,9 @@ run() {
     -e CARGO_INCREMENTAL=0 "$@"
 }
 run "$image" cargo fetch --locked
+compiler=$(run --network=none "$image" rustc --version)
+echo "$compiler"
+[[ "$compiler" == "rustc $floor "* ]]
 run --network=none "$image" sh -eu -c '
   cargo test --frozen --workspace --all-targets
   cargo run --frozen --example quickstart

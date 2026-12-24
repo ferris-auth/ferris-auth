@@ -24,8 +24,10 @@ def verify(name, version, package, bootstrap):
             raise ValueError("bootstrap is only for new crates")
         return False
     row, = matches
-    if (row["yanked"] is not False or row["cksum"] != digest
-            or aliases(row) != aliases(record(digest, frame))):
+    staged = record(digest, frame)
+    if (row.get("rust_version") != staged["rust_version"]
+            or row["yanked"] is not False or row["cksum"] != digest
+            or aliases(row) != aliases(staged)):
         raise ValueError(f"conflicting or yanked {name}")
     archive = request("static.crates.io", f"/crates/{name}/{name}-{version}.crate")
     if archive is None or sha256(archive).hexdigest() != digest:

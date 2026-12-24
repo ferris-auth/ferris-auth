@@ -21,7 +21,7 @@ def record(digest, frame):
             dep["package"] = d["name"]
         deps.append(dep)
     return dict(name=meta["name"], vers=meta["vers"], cksum=digest, deps=deps,
-                yanked=False, features={}, features2=meta["features"], v=2)
+                rust_version=meta["rust_version"], yanked=False, features={}, features2=meta["features"], v=2)
 
 
 def aliases(row):

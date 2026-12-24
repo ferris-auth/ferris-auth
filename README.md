@@ -1,5 +1,7 @@
 # Ferris Auth
 
+Minimum supported Rust version (MSRV) for this source tree is 1.94.0. See the [toolchain policy](docs/content/docs/installation.md#rust-toolchain).
+
 [JWT](docs/content/docs/plugins/jwt.md) and [OAuth with MCP](docs/content/docs/plugins/mcp.md) are opt-in SeaORM profiles.
 
 **[Read the Rust documentation](docs/README.md)** · [Quickstart](docs/content/docs/installation.md) · [SeaORM adapter](docs/content/docs/adapters/sea-orm.md)

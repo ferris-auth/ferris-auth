@@ -7,7 +7,7 @@ import struct
 import tarfile
 import tomllib
 
-from gh_stage import NAMES, URL
+from gh_stage import MSRV, NAMES, URL
 
 
 def frame(data):
@@ -45,11 +45,12 @@ def prepare(name, version, data):
         readme = archive.extractfile(prefix + "README.md").read().decode()
     p = manifest["package"]
     if (p["name"] != name or p["version"] != version or p["publish"] != ["crates-io"]
+            or p.get("rust-version") != MSRV
             or "target" in manifest or p.get("links") or p["license"] != "MIT"
             or p["repository"] != URL or not p["description"]
             or f"cargo add ferris-auth@={version}" not in readme):
         raise ValueError("package identity or metadata")
-    meta = dict(name=name, vers=version, features=manifest.get("features", {}),
+    meta = dict(name=name, vers=version, rust_version=p["rust-version"], features=manifest.get("features", {}),
                 deps=[], authors=p.get("authors", []), license=p["license"],
                 repository=URL, description=p["description"], readme=readme,
                 readme_file="README.md", categories=[], keywords=[], badges={})

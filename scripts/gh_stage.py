@@ -10,6 +10,7 @@ from tempfile import TemporaryDirectory
 
 from release_sequence import BASE, parts
 
+MSRV = tomllib.loads(Path("Cargo.toml").read_text())["workspace"]["package"]["rust-version"]
 REPO = "ferris-auth/ferris-auth"
 URL = "https://github.com/" + REPO
 NAMES = tuple("ferris-auth" + suffix for suffix in (
@@ -47,7 +48,7 @@ def stage(root, sha, version):
         manifest.write_text(body)
         page = f"{URL}/tree/v{version}/docs"
         manifest.with_name("README.md").write_text(
-            f"# {name}\n\n{description} targeting {BASE}. Prerelease.\n\n"
+            f"# {name}\n\n{description} targeting {BASE}. Prerelease. Requires Rust {MSRV} or later.\n\n"
             f"Use the facade with `cargo add ferris-auth@={version}`. "
             f"Review the [supported features and limitations]({page}) first.\n\n"
             "MIT. Includes attribution for Better Auth in LICENSE-BETTER-AUTH.md.\n")

@@ -4,6 +4,7 @@ from unittest import TestCase
 from unittest.mock import Mock, patch
 from gh_archives import dependency, frame
 from gh_index import record
+from gh_stage import MSRV
 from gh_registry import sync, NAMES
 from gh_transport import Limited, delay, request
 
@@ -16,7 +17,7 @@ class Crates(TestCase):
         self.rows = {}
         self.put = []
         for name in NAMES:
-            meta = dict(name=name, vers=V, deps=[], features={})
+            meta = dict(name=name, vers=V, deps=[], features={}, rust_version=MSRV)
             raw = frame(json.dumps(meta).encode()) + frame(name.encode())
             self.packages[name] = (sha256(name.encode()).hexdigest(), raw)
         self.enterContext(patch("gh_registry.request", self.send))
@@ -56,7 +57,8 @@ class Crates(TestCase):
 
     def test_preflight(self):
         name = NAMES[-1]
-        for change in (dict(vers="0.1.0"), dict(cksum="bad"), dict(yanked=True)):
+        for change in (dict(rust_version=None), dict(rust_version="1.71"),
+                       dict(vers="0.1.0"), dict(cksum="bad"), dict(yanked=True)):
             self.rows[name] = json.dumps(record(*self.packages[name]) | change).encode()
             with self.assertRaises(ValueError):
                 self.upload()

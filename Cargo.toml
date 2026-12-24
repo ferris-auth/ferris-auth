@@ -4,6 +4,7 @@ default-members = ["packages/ferris-auth"]
 resolver = "3"
 
 [workspace.package]
+rust-version = "1.94.0"
 version = "1.7.32"
 license = "MIT"
 publish = false
