@@ -14,7 +14,7 @@ impl Auth {
         let Some(Extension(cfg)) =
             cfg.filter(|o| {
                 o.login.is_some() && u.two_factor_enabled
-                    && self.managed.is_none_or(|policy| policy.expose_management_routes)
+                    && self.managed.is_none()
             })
         else {
             return Ok(None);

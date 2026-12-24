@@ -122,7 +122,7 @@ fn build(
     let mut r = Router::new()
         .route("/get-session", get(session::get_session))
         .route("/sign-out", post(session::sign_out));
-    let management = managed.is_none_or(|policy| policy.expose_management_routes);
+    let management = managed.is_none();
     if auth.plugins.has("username") {
         r = sign_in::mount(r, !management);
     }

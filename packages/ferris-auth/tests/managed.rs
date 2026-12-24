@@ -6,7 +6,6 @@ fn fixture_identity(project_session: SessionProjection) -> HostIdentity {
         project_session,
         normalize_username: None,
         honor_sign_in_options: false,
-        expose_management_routes: false,
         legacy_passkey_routes: true,
     }
 }

@@ -77,7 +77,7 @@ pub(super) fn routes(auth: &Auth) -> Router<Arc<Auth>> {
     let mut router = Router::new().route("/identity/config", get(settings::config));
     if auth.plugins.has("two-factor") {
         router = router.merge(factors::routes());
-        if auth.managed.is_none_or(|policy| policy.expose_management_routes) {
+        if auth.managed.is_none() {
             router = router.merge(factors::standalone());
         }
     }

@@ -42,7 +42,6 @@ pub struct HostIdentity {
     pub project_session: SessionProjection,
     pub normalize_username: Option<fn(&str) -> Option<String>>,
     pub honor_sign_in_options: bool,
-    pub expose_management_routes: bool,
     pub legacy_passkey_routes: bool,
 }
 
