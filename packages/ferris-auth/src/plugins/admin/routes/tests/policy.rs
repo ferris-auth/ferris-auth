@@ -87,3 +87,4 @@ async fn ban_is_atomic_with_session_revocation() {
     assert_eq!(send("/admin/ban-user").await.status(), 200);
     assert_eq!(body(send(list).await).await["sessions"], json!([]));
 }
+mod delegated_ban;

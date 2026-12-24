@@ -18,7 +18,7 @@ mod create;
 pub use create::AdminDefaultRole;
 mod profile;
 mod permission;
-pub use permission::{AdminReadAction, AdminReadPolicy};
+pub use permission::{AdminBanPolicy, AdminReadAction, AdminReadPolicy};
 mod query;
 mod sessions;
 use axum::routing::post;

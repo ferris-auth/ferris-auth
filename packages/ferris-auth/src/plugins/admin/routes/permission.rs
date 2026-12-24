@@ -11,6 +11,15 @@ pub enum AdminReadAction {
 #[derive(Clone, Copy)]
 pub struct AdminReadPolicy(pub fn(&str, AdminReadAction) -> bool);
 
+/// Optional standalone authority to ban and unban ordinary users.
+/// Only trusted applications may install this extension.
+#[derive(Clone, Copy)]
+pub struct AdminBanPolicy(pub fn(&str) -> bool);
+
+pub(super) fn allows_ban(auth: &Auth, role: &str, policy: Option<&AdminBanPolicy>) -> bool {
+    auth.managed.is_none() && policy.is_some_and(|rule| (rule.0)(role))
+}
+
 pub(super) fn allows(
     auth: &Auth,
     role: &str,
@@ -28,6 +37,7 @@ pub(super) fn check(
     role: &str,
     input: Value,
     policy: Option<&AdminReadPolicy>,
+    delegated_ban: bool,
 ) -> Response {
     let invalid = || error(S::BAD_REQUEST, "VALIDATION_ERROR", "Invalid request");
     let Some(resources) = input["permissions"].as_object() else {
@@ -54,6 +64,10 @@ pub(super) fn check(
                 success &= allows(auth, role, action, policy);
                 continue;
             }
+            if domain == "user" && verb == "ban" {
+                success &= role == "superadmin" || delegated_ban;
+                continue;
+            }
             success &= role == "superadmin"
                 && matches!(
                     (domain.as_str(), verb),
@@ -63,7 +77,6 @@ pub(super) fn check(
                             | "impersonate"
                             | "create"
                             | "update"
-                            | "ban"
                             | "set-role"
                             | "set-password"
                     ) | ("session", "list" | "revoke")

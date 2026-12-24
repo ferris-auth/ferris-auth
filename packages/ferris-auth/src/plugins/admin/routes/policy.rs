@@ -1,6 +1,7 @@
 use super::*;
 use crate::adapters::Operation::Admin;
 use auth_core::storage::admin::{Field, Op, Plan};
+mod ban_input;
 
 /// Default ban duration in seconds for standalone admin routes.
 /// Install with `axum::Extension`. Zero preserves indefinite bans.
@@ -15,6 +16,7 @@ pub struct AdminDefaultBanReason(pub String);
 pub(super) struct BanDefaults<'a> {
     pub duration: AdminDefaultBanDuration,
     pub reason: Option<&'a str>,
+    pub policy: Option<&'a AdminBanPolicy>,
 }
 
 pub(super) async fn update(
@@ -24,9 +26,11 @@ pub(super) async fn update(
     path: &str,
     body: Value,
     defaults: BanDefaults<'_>,
+    delegated_ban: bool,
 ) -> AuthResult<Response> {
     let roles = path == "/admin/set-role";
-    if actor.role != "superadmin" {
+    let delegated = actor.role != "superadmin";
+    if delegated && (roles || !delegated_ban) {
         let (code, msg) = if roles {
             (
                 "YOU_ARE_NOT_ALLOWED_TO_CHANGE_USERS_ROLE",
@@ -53,6 +57,19 @@ pub(super) async fn update(
             "You cannot ban yourself",
         ));
     }
+    if delegated {
+        let plan = Plan {
+            filter: Some((Field::Id, false, id.to_owned())),
+            limit: 1,
+            ..Plan::default()
+        };
+        let target = read::fetch(auth.adapter, tx, plan, true).await.map_err(unavailable)?;
+        match target {
+            None => return Ok(error(S::NOT_FOUND, "USER_NOT_FOUND", "User not found")),
+            Some(target) if target["role"] == "user" => {}
+            _ => return Ok(error(S::FORBIDDEN, "YOU_ARE_NOT_ALLOWED_TO_BAN_USERS", "You are not allowed to ban users")),
+        }
+    }
     let op = if roles {
         if id == actor.id {
             return Ok(invalid());
@@ -66,33 +83,10 @@ pub(super) async fn update(
         };
         Op::SetRole(id, role, now)
     } else if ban {
-        let fallback = defaults
-            .reason
-            .filter(|s| auth.managed.is_none() && !s.is_empty())
-            .unwrap_or("No reason");
-        let reason = match body.get("banReason") {
-            None => fallback,
-            Some(Value::String(s)) if s.is_empty() => fallback,
-            Some(Value::String(s)) => s,
-            _ => return Ok(invalid()),
-        };
-        let Some(seconds) = body
-            .get("banExpiresIn")
-            .map(Value::as_i64)
-            .unwrap_or(Some(0))
-        else {
-            return Ok(invalid());
-        };
-        let seconds = if seconds == 0 && auth.managed.is_none() {
-            i64::from(defaults.duration.0)
-        } else {
-            seconds
-        };
-        if !(0..=253402300799 - now / 1000).contains(&seconds) {
-            return Ok(invalid());
+        match ban_input::bind(auth, id, &body, defaults, now) {
+            Ok(op) => op,
+            Err(response) => return Ok(response),
         }
-        let until = (seconds != 0).then_some(now + seconds * 1000);
-        Op::Ban(id, Some(reason), until, now)
     } else {
         Op::Ban(id, None, None, now)
     };

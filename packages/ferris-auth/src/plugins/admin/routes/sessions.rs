@@ -12,6 +12,7 @@ pub(super) async fn handle(
     headers: HeaderMap,
     uri: Uri,
     policy: Option<Extension<AdminReadPolicy>>,
+    ban_policy: Option<Extension<AdminBanPolicy>>,
     duration: Option<Extension<AdminDefaultBanDuration>>,
     reason: Option<Extension<AdminDefaultBanReason>>,
     Json(data): Json<Value>,
@@ -23,6 +24,7 @@ pub(super) async fn handle(
         .map_err(unavailable)?;
     let policy = policy.as_ref().map(|p| &p.0);
     let defaults = BanDefaults {
+        policy: ban_policy.as_ref().map(|p| &p.0),
         duration: duration.map(|v| v.0).unwrap_or_default(),
         reason: reason
             .as_ref()
@@ -56,8 +58,10 @@ async fn perform(
     if matches!(path, "/admin/remove-user" | "/admin/impersonate-user") {
         return support::begin(auth, tx, headers, current, path, data).await;
     }
+    let delegated_ban = !support::present(headers)
+        && permission::allows_ban(auth, &current.user.role, defaults.policy);
     if path == "/admin/has-permission" {
-        return Ok(permission::check(auth, &current.user.role, data, policy));
+        return Ok(permission::check(auth, &current.user.role, data, policy, delegated_ban));
     }
     if path == "/admin/update-user" {
         return profile::update(auth, tx, &current.user, data).await;
@@ -66,7 +70,7 @@ async fn perform(
         path,
         "/admin/set-role" | "/admin/ban-user" | "/admin/unban-user"
     ) {
-        return policy::update(auth, tx, &current.user, path, data, defaults).await;
+        return policy::update(auth, tx, &current.user, path, data, defaults, delegated_ban).await;
     }
     access::perform(auth, tx, &current.user.role, path, data).await
 }
