@@ -76,6 +76,10 @@ pub fn builder(service: Service) -> Builder {
 }
 
 pub async fn local() -> (tempfile::TempDir, libsql::Connection, Router) {
+    with_service(service()).await
+}
+
+pub async fn with_service(service: Service) -> (tempfile::TempDir, libsql::Connection, Router) {
     let dir = tempfile::tempdir().unwrap();
     let db = Arc::new(
         libsql::Builder::new_local(dir.path().join("test.db"))
@@ -83,7 +87,7 @@ pub async fn local() -> (tempfile::TempDir, libsql::Connection, Router) {
             .await
             .unwrap(),
     );
-    let service = service();
+
     let app = builder(service.clone())
         .build_native_sqlite(db.clone(), config())
         .await

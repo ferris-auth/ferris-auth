@@ -36,6 +36,7 @@ mod guards;
 mod mount;
 mod provision;
 mod resource;
+mod self_service;
 mod session;
 mod tickets;
 pub use config::{Account, Service, Tool, ToolResult};

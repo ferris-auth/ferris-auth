@@ -26,6 +26,7 @@ pub struct Service {
     pub(super) client: Option<Arc<Client>>,
     pub(super) tool: Option<Tool>,
     pub(super) org_claim: Option<String>,
+    pub(super) self_service: bool,
     pub(super) revoke_jwt: bool,
     pub(super) permit: fn(&Account) -> bool,
 }
@@ -42,6 +43,7 @@ impl Service {
             client: None,
             tool: None,
             org_claim: None,
+            self_service: false,
             revoke_jwt: false,
             permit: |_| false,
         })
@@ -76,6 +78,12 @@ impl Service {
         }
         self.tool = Some(tool);
         Ok(self)
+    }
+    /// Opt in to form authorization and signed-in client and consent endpoints.
+    /// Limits consent changes to the active organization and reductions of scope.
+    pub fn self_service(mut self) -> Self {
+        self.self_service = true;
+        self
     }
     /// Application extension for immediate, targeted JWT disconnection.
     pub fn targeted_revocation(mut self) -> Self {

@@ -2,6 +2,10 @@
 mod protocol;
 use protocol::*;
 use serde_json::json;
+#[path = "protocol/authorize.rs"]
+mod authorize_post;
+#[path = "protocol/consents.rs"]
+mod consents;
 #[path = "protocol/negative.rs"]
 mod negative;
 #[cfg(feature = "postgres")]

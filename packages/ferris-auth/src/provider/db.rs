@@ -2,7 +2,7 @@ use super::*;
 use crate::storage::{Row, Rows};
 use auth_sea_orm::{SeaOrmAdapter, StatementBuilder};
 
-async fn read<S: StatementBuilder>(c: &Connection, q: &S) -> libsql::Result<Rows> {
+pub(super) async fn read<S: StatementBuilder>(c: &Connection, q: &S) -> libsql::Result<Rows> {
     #[cfg(feature = "postgres")]
     if c.is_postgres() {
         return c.query_pg(sea_orm::DbBackend::Postgres.build(q)).await;
