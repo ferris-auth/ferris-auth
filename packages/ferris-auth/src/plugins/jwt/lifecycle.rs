@@ -1,35 +1,8 @@
-use super::Key;
+use super::{JwtOptions, Key};
 use jsonwebtoken::DecodingKey;
 use serde_json::{Value, json};
 use std::sync::{Arc, Mutex};
 use zeroize::Zeroizing;
-
-/// Seconds, measured from issuance for tokens and generation for keys.
-#[derive(Clone)]
-pub struct JwtOptions {
-    pub issuer: String,
-    pub audience: String,
-    pub lifetime: u32,
-    pub rotation: Option<u32>,
-    pub grace: u32,
-}
-impl JwtOptions {
-    pub(super) fn valid(&self) -> bool {
-        !self.issuer.trim().is_empty()
-            && !self.audience.trim().is_empty()
-            && self.lifetime > 0
-            && self.rotation != Some(0)
-    }
-    pub fn new(base: &str) -> Self {
-        Self {
-            issuer: base.into(),
-            audience: base.into(),
-            lifetime: 900,
-            rotation: None,
-            grace: 30 * 86400,
-        }
-    }
-}
 
 struct Retired {
     until: i64,

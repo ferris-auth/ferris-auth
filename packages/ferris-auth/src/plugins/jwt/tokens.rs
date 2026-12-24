@@ -21,6 +21,11 @@ impl Jwt {
     /// Server-only. Supply trusted application claims, never an inbound request body.
     pub fn sign_jwt(&self, mut payload: Value) -> Option<String> {
         let claims = payload.as_object_mut()?;
+        for key in ["exp", "iss", "aud"] {
+            if claims.get(key).is_some_and(Value::is_null) {
+                claims.remove(key);
+            }
+        }
         let iat = claims
             .get("iat")
             .map_or_else(|| Some(now()), Value::as_i64)?;
@@ -30,7 +35,7 @@ impl Jwt {
         claims.entry("iss").or_insert(json!(self.options.issuer));
         claims.entry("aud").or_insert(json!(self.options.audience));
         self.dates(&payload)?;
-        let token = self.current(false)?.active.issue("JWT", &payload)?;
+        let token = self.current(false)?.active.session(&payload)?;
         (token.len() <= 16384).then_some(token)
     }
 

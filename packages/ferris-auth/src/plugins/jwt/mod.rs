@@ -14,7 +14,11 @@ mod routes;
 #[cfg(feature = "sea-orm")]
 mod tokens;
 #[cfg(feature = "sea-orm")]
-pub use lifecycle::{Jwt, JwtOptions};
+pub use lifecycle::Jwt;
+#[cfg(feature = "sea-orm")]
+mod options;
+#[cfg(feature = "sea-orm")]
+pub use options::JwtOptions;
 #[cfg(feature = "sea-orm")]
 pub use routes::SessionClaims;
 #[cfg(feature = "sea-orm")]
