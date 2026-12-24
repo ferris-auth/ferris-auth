@@ -1,6 +1,6 @@
 mod team;
 use team::team;
-pub(super) fn message(code: &str) -> &str {
+pub(crate) fn message(code: &str) -> &str {
     match code {
         "KEY_NOT_FOUND"=>"API Key not found",
         "NO_VALUES_TO_UPDATE"=>"No values to update.",

@@ -1,5 +1,6 @@
 use super::*;
 mod messages;
+pub(crate) use messages::message as error_message;
 use crate::adapters::Adapter;
 use crate::auth::schema::TeamDates;
 use axum::{
@@ -54,7 +55,7 @@ async fn dispatch(State(auth): State<Arc<Auth>>, req: Request) -> AuthResult<Res
             Ok(value) => Json(value).into_response(),
             Err(e) => (
                 StatusCode::from_u16(e.status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR),
-                Json(json!({"code":e.code,"message":messages::message(e.code)})),
+                Json(json!({"code":e.code,"message":e.message()})),
             )
                 .into_response(),
         },

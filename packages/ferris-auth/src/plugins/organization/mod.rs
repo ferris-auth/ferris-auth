@@ -39,6 +39,12 @@ pub struct ApiError {
     pub status: u16,
     pub code: &'static str,
 }
+impl ApiError {
+    /// The public message associated with this server operation error.
+    pub fn message(&self) -> &'static str {
+        crate::auth::error_message(self.code)
+    }
+}
 type Result<T> = std::result::Result<T, ApiError>;
 fn err(status: u16, code: &'static str) -> ApiError {
     ApiError { status, code }

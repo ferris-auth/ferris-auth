@@ -15,6 +15,7 @@ use tokio::sync::Mutex;
 pub(crate) mod admin;
 #[path = "../api/mod.rs"]
 mod api;
+pub(crate) use api::error_message;
 #[path = "../cookies/mod.rs"]
 pub(crate) mod cookie;
 mod cors;

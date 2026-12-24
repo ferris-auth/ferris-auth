@@ -43,10 +43,11 @@ async fn lifecycle_server_addition() {
     db.execute_batch("DROP TRIGGER skip_seat").await.unwrap();
     let row = add(b.clone()).await.unwrap();
     assert_eq!(row["userId"], user);
-    assert_eq!(
-        add(b.clone()).await.unwrap_err().code,
-        "USER_IS_ALREADY_A_MEMBER_OF_THIS_ORGANIZATION"
-    );
+    let duplicate = add(b.clone()).await.unwrap_err();
+    assert_eq!(duplicate.status, 400);
+    assert_eq!(duplicate.code, "USER_IS_ALREADY_A_MEMBER_OF_THIS_ORGANIZATION");
+    assert_eq!(duplicate.message(), "User is already a member of this organization");
+    assert_eq!(get(&app, &c, "/organization/list-members").await["total"], 2);
     let stale = service
         .add_member_with(selected(), &db, "stale", b)
         .await
