@@ -125,7 +125,7 @@ fn build(
         .route("/sign-out", post(session::sign_out));
     let management = managed.is_none();
     if auth.plugins.has("username") {
-        r = sign_in::mount(r, !management);
+        r = sign_in::mount(r, &auth);
     }
     if management {
         r = api::mount_management(r, &auth.plugins);

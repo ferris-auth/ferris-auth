@@ -17,6 +17,10 @@ pub struct UsernameAvailabilityOptions {
 }
 
 impl Registry {
+    pub fn username_signup(&self) -> bool {
+        self.0.iter().any(|plugin| matches!(plugin, Plugin::UsernameWithSignup))
+    }
+
     pub fn username_availability(&self) -> Option<UsernameAvailabilityOptions> {
         self.0.iter().find_map(|plugin| match plugin {
             Plugin::UsernameAvailability(options) => Some(*options),

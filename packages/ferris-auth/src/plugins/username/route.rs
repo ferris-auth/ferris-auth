@@ -1,10 +1,13 @@
 use super::*;
 use axum::{Router, routing::post};
 
-pub(in crate::auth) fn mount(mut r: Router<Arc<Auth>>, managed: bool) -> Router<Arc<Auth>> {
-    if !managed {
+pub(in crate::auth) fn mount(mut r: Router<Arc<Auth>>, auth: &Auth) -> Router<Arc<Auth>> {
+    if auth.managed.is_none() {
         r = r.route("/is-username-available", post(availability::available))
             .route("/update-user", post(update::handle));
+        if auth.plugins.username_signup() {
+            r = r.route("/sign-up/email", post(signup::handle));
+        }
     }
     r.route("/sign-in/username", post(sign_in))
         .route("/change-password", post(crate::auth::password::change))
