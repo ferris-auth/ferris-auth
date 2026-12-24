@@ -23,9 +23,26 @@ pub(super) async fn create_session(
         .transaction_with_behavior(libsql::TransactionBehavior::Immediate)
         .await
         .map_err(unavailable)?;
+    let result = create_session_on(&transaction, headers, user, auth, opts).await;
+    if result.is_ok() {
+        transaction.commit().await.map_err(unavailable)?;
+    } else {
+        transaction.rollback().await.map_err(unavailable)?;
+    }
+    result
+}
+
+/// Caller must verify all factors, own the transaction and commit before sending cookies.
+pub(super) async fn create_session_on(
+    transaction: &Connection,
+    headers: &HeaderMap,
+    user: User,
+    auth: &super::Auth,
+    opts: super::sign_in::input::Options,
+) -> AuthResult<Response> {
     let (org, home) = auth
         .adapter
-        .preferred(&transaction, &user.id)
+        .preferred(transaction, &user.id)
         .await
         .map_err(unavailable)?
         .ok_or_else(super::identity::denied)?;
@@ -50,7 +67,7 @@ pub(super) async fn create_session(
 
     auth.adapter
         .execute(
-            &transaction,
+            transaction,
             Operation::Expire(now_millis(), session_digest(headers).as_deref()),
         )
         .await
@@ -59,12 +76,11 @@ pub(super) async fn create_session(
         let proof = auth_core::storage::system::Op::Proof(&session.id, &user.id);
         if auth
             .adapter
-            .execute(&transaction, Operation::System(proof))
+            .execute(transaction, Operation::System(proof))
             .await
             .map_err(unavailable)?
             != 1
         {
-            transaction.rollback().await.map_err(unavailable)?;
             return Err(unavailable("Proof could not be saved"));
         }
     }
@@ -84,14 +100,12 @@ pub(super) async fn create_session(
     );
     let added = auth
         .adapter
-        .execute(&transaction, stmt)
+        .execute(transaction, stmt)
         .await
         .map_err(unavailable)?;
     if added != 1 {
-        transaction.rollback().await.map_err(unavailable)?;
         return Err(super::identity::denied());
     }
-    transaction.commit().await.map_err(unavailable)?;
     let mut response = with_session_cookie(
         Json(if auth.managed {
             super::managed::body(&user, &session)
