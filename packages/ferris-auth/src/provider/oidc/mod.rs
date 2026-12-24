@@ -1,3 +1,5 @@
+mod confirmation;
+mod logout;
 use super::*;
 
 impl Service {
@@ -22,6 +24,7 @@ impl Service {
         let mut doc = self.oauth_server_config()?;
         let extra = json!({
             "userinfo_endpoint":format!("{}/oauth2/userinfo",self.issuer),
+            "end_session_endpoint":format!("{}/oauth2/end-session",self.issuer),
             "id_token_signing_alg_values_supported":["EdDSA"],
             "subject_types_supported":["public"],
             "claims_supported":["iss","aud","iat","exp","sub","sid","nonce","jti"],
@@ -38,6 +41,14 @@ impl Service {
 pub(super) fn routes(r: Router<Arc<Server>>) -> Router<Arc<Server>> {
     r.route("/api/auth/.well-known/openid-configuration", get(discover))
         .route("/api/auth/oauth2/userinfo", get(info).post(info))
+        .route(
+            "/api/auth/oauth2/end-session",
+            get(logout::start).post(logout::submit),
+        )
+        .route(
+            "/api/auth/oauth2/end-session/confirm",
+            post(logout::confirm),
+        )
 }
 
 async fn discover(State(s): State<Arc<Server>>) -> Result<Json<Value>> {

@@ -74,3 +74,5 @@ async fn openid_subject_only() {
     c.execute("DELETE FROM oauthConsent", ()).await.unwrap();
     send(&app, INFO, "", raw, None).await.check(401);
 }
+#[path = "logout.rs"]
+mod logout;
