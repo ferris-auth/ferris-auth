@@ -7,7 +7,9 @@ POST `/api/auth/api-key/create` with a name and configId of `user` or `organizat
 List pages with `limit` and `offset` as nonnegative integers. The response
 includes the total for the same configuration and active scope, even when
 a page is empty. Use `sortBy` with `id`, `name`, `createdAt`, `expiresAt` or
-`updatedAt` and an optional `sortDirection` of `asc` or `desc`.
+`updatedAt`, `requestCount`, `lastRequest` or `remaining`. Set
+`sortDirection` to `asc` or `desc`. Null values sort first in ascending
+order and last in descending order.
 
 Keep `verify_key` server-side. Tests check the organization, configuration and workspace read permission, and deny write or cross-tenant use. The local key_scope table carries additional authorization state. Key management does not grant an interactive session.
 

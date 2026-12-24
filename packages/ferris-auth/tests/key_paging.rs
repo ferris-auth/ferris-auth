@@ -62,3 +62,48 @@ async fn paginate_only_the_active_scope() {
         assert!(list(body).await.is_err());
     }
 }
+
+#[tokio::test]
+async fn sort_by_public_usage_fields() {
+    let f = setup().await;
+    for (name, count, last, remaining) in [
+        ("Zulu", 9, Some(2_000), Some(2)),
+        ("Alpha", 2, None, None),
+        ("Beta", 10, Some(1_000), Some(7)),
+    ] {
+        let key = call(
+            &f.db,
+            &f.member,
+            "/api-key/create",
+            json!({"configId":"user","name":name}),
+        )
+        .await
+        .unwrap();
+        f.db.execute(
+            "UPDATE apikey SET requestCount=?,lastRequest=?,remaining=? WHERE id=?",
+            params![count, last, remaining, key["id"].as_str().unwrap()],
+        )
+        .await
+        .unwrap();
+    }
+    for (sort, dir, limit, expected) in [
+        ("requestCount", "desc", Some(2), &["Beta", "Zulu"][..]),
+        ("lastRequest", "asc", None, &["Alpha", "Beta", "Zulu"][..]),
+        ("remaining", "desc", None, &["Beta", "Zulu", "Alpha"][..]),
+    ] {
+        let mut query = json!({"configId":"user","sortBy":sort,"sortDirection":dir});
+        if let Some(limit) = limit {
+            query["limit"] = json!(limit);
+        }
+        let result = call(&f.db, &f.member, "/api-key/list", query).await.unwrap();
+        assert_eq!(result["total"], 3);
+        assert_eq!(result.get("limit").and_then(|n| n.as_i64()), limit);
+        let items = result["apiKeys"].as_array().unwrap();
+        assert!(items.iter().all(|key| key.get("key").is_none()));
+        let names = items
+            .iter()
+            .map(|key| key["name"].as_str().unwrap())
+            .collect::<Vec<_>>();
+        assert_eq!(names, expected);
+    }
+}
