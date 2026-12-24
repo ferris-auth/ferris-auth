@@ -32,27 +32,35 @@ pub(super) fn display(
     value: &str,
     options: Option<UsernameDisplayOptions>,
 ) -> Result<String, Response> {
+    let normalized = normalized_display(value, options)?;
+    if let Some(options) = options {
+        let candidate = match options.validation_order {
+            UsernameValidationOrder::BeforeNormalization => value,
+            UsernameValidationOrder::AfterNormalization => &normalized,
+        };
+        if !(options.validate)(candidate) {
+            return Err(crate::auth::errors::error(
+                StatusCode::BAD_REQUEST,
+                "INVALID_DISPLAY_USERNAME",
+                "Display username is invalid",
+            ));
+        }
+    }
+    Ok(normalized)
+}
+
+/// Signup can synthesize a display value after explicit-field validation.
+pub(super) fn normalized_display(
+    value: &str,
+    options: Option<UsernameDisplayOptions>,
+) -> Result<String, Response> {
     let safe = |v: &str| v.len() <= 256 && !v.chars().any(char::is_control);
     if !safe(value) {
         return Err(invalid());
     }
-    let Some(options) = options else {
-        return Ok(value.to_owned());
-    };
-    let normalized = (options.normalize)(value);
+    let normalized = options.map_or_else(|| value.to_owned(), |o| (o.normalize)(value));
     if !safe(&normalized) {
         return Err(invalid());
-    }
-    let candidate = match options.validation_order {
-        UsernameValidationOrder::BeforeNormalization => value,
-        UsernameValidationOrder::AfterNormalization => &normalized,
-    };
-    if !(options.validate)(candidate) {
-        return Err(crate::auth::errors::error(
-            StatusCode::BAD_REQUEST,
-            "INVALID_DISPLAY_USERNAME",
-            "Display username is invalid",
-        ));
     }
     Ok(normalized)
 }

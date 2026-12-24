@@ -3,6 +3,7 @@ mod update;
 mod write;
 pub(super) mod input;
 mod route;
+mod signup;
 pub(super) use route::mount;
 use std::{
     sync::Arc,

@@ -12,6 +12,11 @@ pub fn username_with_availability(options: UsernameAvailabilityOptions) -> Plugi
     Plugin::UsernameAvailability(options)
 }
 
+/// Enable standalone password signup without issuing a session or creating membership.
+pub fn username_with_signup() -> Plugin {
+    Plugin::UsernameWithSignup
+}
+
 pub fn username() -> Plugin {
     Plugin::Username
 }

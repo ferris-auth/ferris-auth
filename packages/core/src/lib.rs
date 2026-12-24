@@ -15,6 +15,7 @@ impl KeyConfig {
 #[derive(Clone, Debug)]
 pub enum Plugin {
     Username,
+    UsernameWithSignup,
     UsernameAvailability(username::UsernameAvailabilityOptions),
     Admin,
     Organization { teams: bool },
@@ -32,7 +33,7 @@ pub enum Plugin {
 impl Plugin {
     pub fn id(&self) -> &'static str {
         match self {
-            Self::Username | Self::UsernameAvailability(_) => "username",
+            Self::Username | Self::UsernameWithSignup | Self::UsernameAvailability(_) => "username",
             Self::Admin => "admin",
             Self::Organization { .. } | Self::OrganizationWith(_) => "organization",
             Self::TwoFactor | Self::TwoFactorWithIssuer(_) => "two-factor",
