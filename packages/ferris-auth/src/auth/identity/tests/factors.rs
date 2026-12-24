@@ -1,4 +1,5 @@
 use super::*;
+mod parity;
 
 #[tokio::test]
 async fn encrypted_enrollment_replay_recovery_and_ban() {

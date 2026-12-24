@@ -6,10 +6,14 @@ mod config;
 mod credential;
 pub(crate) enum Store {
     Totp,
+    Recovery,
 }
 impl Store {
     fn purpose(&self) -> &str {
-        "totp-seed"
+        match self {
+            Self::Totp => "totp-seed",
+            Self::Recovery => "two-factor-recovery",
+        }
     }
 }
 
