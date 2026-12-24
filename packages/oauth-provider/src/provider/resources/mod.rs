@@ -2,6 +2,7 @@ use super::*;
 use crate::storage::Source;
 mod change;
 mod link;
+pub(super) use link::{insert as insert_link, require_active};
 mod read;
 mod record;
 
