@@ -14,6 +14,12 @@ pub struct JwtOptions {
     pub grace: u32,
 }
 impl JwtOptions {
+    pub(super) fn valid(&self) -> bool {
+        !self.issuer.trim().is_empty()
+            && !self.audience.trim().is_empty()
+            && self.lifetime > 0
+            && self.rotation != Some(0)
+    }
     pub fn new(base: &str) -> Self {
         Self {
             issuer: base.into(),
@@ -62,16 +68,14 @@ pub(super) fn now() -> i64 {
 }
 impl Jwt {
     pub fn new(options: JwtOptions) -> Option<Self> {
-        if options.issuer.trim().is_empty()
-            || options.audience.trim().is_empty()
-            || options.lifetime == 0
-            || options.rotation == Some(0)
-        {
+        if !options.valid() {
             return None;
         }
         let keys = Keys {
             active: Keys::generate()?,
-            expires: options.rotation.map(|r| now() + i64::from(r)),
+            expires: options
+                .rotation
+                .map(|r| crate::auth::now_millis() + 1000 * i64::from(r)),
             old: Vec::new(),
         };
         Some(Self {
@@ -81,10 +85,10 @@ impl Jwt {
     }
     pub(super) fn current(&self, force: bool) -> Option<std::sync::MutexGuard<'_, Keys>> {
         let mut k = self.keys.lock().ok()?;
-        let t = now();
+        let t = crate::auth::now_millis();
         k.old.retain(|p| p.until > t);
         if force || k.expires.is_some_and(|e| e <= t) {
-            let until = k.expires.unwrap_or(t).min(t) + i64::from(self.options.grace);
+            let until = k.expires.unwrap_or(t).min(t) + 1000 * i64::from(self.options.grace);
             let prev = std::mem::replace(&mut k.active, Keys::generate()?);
             if until > t {
                 k.old.push(Retired {
@@ -93,7 +97,7 @@ impl Jwt {
                     public: prev.public,
                 });
             }
-            k.expires = self.options.rotation.map(|r| t + i64::from(r));
+            k.expires = self.options.rotation.map(|r| t + 1000 * i64::from(r));
         }
         Some(k)
     }
@@ -107,5 +111,31 @@ impl Jwt {
             .chain(k.old.iter().map(|p| &p.jwk))
             .collect();
         Some(json!({"keys":keys}))
+    }
+}
+
+// Internal storage snapshot.
+impl Jwt {
+    pub(super) fn snapshot(
+        options: Arc<JwtOptions>,
+        active: Key,
+        retired: Vec<(Key, i64)>,
+    ) -> Self {
+        let old = retired
+            .into_iter()
+            .map(|(k, until)| Retired {
+                until,
+                jwk: k.jwk,
+                public: k.public,
+            })
+            .collect();
+        Self {
+            options,
+            keys: Arc::new(Mutex::new(Keys {
+                active,
+                expires: None,
+                old,
+            })),
+        }
     }
 }

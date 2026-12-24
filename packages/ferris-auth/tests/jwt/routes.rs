@@ -10,7 +10,13 @@ use std::sync::{
     atomic::{AtomicBool, Ordering},
 };
 use tower::ServiceExt;
-async fn send(app: &Router, path: &str, origin: &str, cookie: &str, status: u16) -> Value {
+pub(super) async fn send(
+    app: &Router,
+    path: &str,
+    origin: &str,
+    cookie: &str,
+    status: u16,
+) -> Value {
     let req = Request::builder()
         .method(if path == "/token" || path == "/jwks" {
             "GET"

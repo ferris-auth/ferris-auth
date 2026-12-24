@@ -72,3 +72,5 @@ fn overlap_and_revocation() {
 }
 #[path = "jwt/routes.rs"]
 mod routes;
+#[path = "jwt/stored.rs"]
+mod stored;

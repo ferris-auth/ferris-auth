@@ -17,3 +17,7 @@ mod tokens;
 pub use lifecycle::{Jwt, JwtOptions};
 #[cfg(feature = "sea-orm")]
 pub use routes::SessionClaims;
+#[cfg(feature = "sea-orm")]
+mod stored;
+#[cfg(feature = "sea-orm")]
+pub use stored::StoredJwt;
