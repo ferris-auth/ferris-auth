@@ -75,26 +75,17 @@
   <path fill="#201d1c" stroke="none" d="M0-7 7 16H-7Z"/>
  </g>
 </g></g>
- <path fill="#252732" d="M65 180Q34 210 50 285 75 311 125 289L136 221Z"/>
- <path fill="url(#fa-cheek)" d="M43 247Q89 272 130 244L135 275Q100 314 45 277Z"/>
- <g transform="translate(88 218) rotate(0)" stroke-width="6">
-  <rect x="-51" y="-48" rx="23" width="103" height="102" fill="#3c3739"/>
-  <path d="M-51-22-25-46 33-46 16 10 14 42H-25L-50 19Z" fill="url(#fa-rust)"/>
-  <path stroke="#ff9f52" stroke-width="3" d="M-46-20-23-40 22-40"/>
-  <path d="M-39.00 -36.00l-1.44 -25.80" stroke-width="26"/><path d="M-39.00 -36.00l-1.44 -25.80" stroke="#545159" stroke-width="20"/>
-  <path d="M-39.00 -36.00l-1.44 -25.80" stroke="#36353a" stroke-width="14.7" transform="translate(1 1)"/><path d="M-40.44 -61.80l-1.19 -21.25" stroke-width="26"/><path d="M-40.44 -61.80l-1.19 -21.25" stroke="#545159" stroke-width="20"/>
-  <path d="M-40.44 -61.80l-1.19 -21.25" stroke="#36353a" stroke-width="14.7" transform="translate(1 1)"/><path d="M-41.63 -83.05l-1.15 -20.49" stroke-width="26"/><path d="M-41.63 -83.05l-1.15 -20.49" stroke="#545159" stroke-width="20"/>
-  <path d="M-41.63 -83.05l-1.15 -20.49" stroke="#36353a" stroke-width="14.7" transform="translate(1 1)"/><path d="M-13.00 -43.00l-0.67 -31.95" stroke-width="26"/><path d="M-13.00 -43.00l-0.67 -31.95" stroke="#545159" stroke-width="20"/>
-  <path d="M-13.00 -43.00l-0.67 -31.95" stroke="#36353a" stroke-width="14.7" transform="translate(1 1)"/><path d="M-13.67 -74.95l-0.55 -26.31" stroke-width="26"/><path d="M-13.67 -74.95l-0.55 -26.31" stroke="#545159" stroke-width="20"/>
-  <path d="M-13.67 -74.95l-0.55 -26.31" stroke="#36353a" stroke-width="14.7" transform="translate(1 1)"/><path d="M-14.22 -101.27l-0.53 -25.37" stroke-width="26"/><path d="M-14.22 -101.27l-0.53 -25.37" stroke="#545159" stroke-width="20"/>
-  <path d="M-14.22 -101.27l-0.53 -25.37" stroke="#36353a" stroke-width="14.7" transform="translate(1 1)"/><path d="M13.00 -46.00l0.47 -34.00" stroke-width="26"/><path d="M13.00 -46.00l0.47 -34.00" stroke="#545159" stroke-width="20"/>
-  <path d="M13.00 -46.00l0.47 -34.00" stroke="#36353a" stroke-width="14.7" transform="translate(1 1)"/><path d="M13.47 -80.00l0.39 -28.00" stroke-width="26"/><path d="M13.47 -80.00l0.39 -28.00" stroke="#545159" stroke-width="20"/>
-  <path d="M13.47 -80.00l0.39 -28.00" stroke="#36353a" stroke-width="14.7" transform="translate(1 1)"/><path d="M13.87 -107.99l0.38 -27.00" stroke-width="26"/><path d="M13.87 -107.99l0.38 -27.00" stroke="#545159" stroke-width="20"/>
-  <path d="M13.87 -107.99l0.38 -27.00" stroke="#36353a" stroke-width="14.7" transform="translate(1 1)"/><path d="M39.00 -42.00l1.53 -31.24" stroke-width="26"/><path d="M39.00 -42.00l1.53 -31.24" stroke="#545159" stroke-width="20"/>
-  <path d="M39.00 -42.00l1.53 -31.24" stroke="#36353a" stroke-width="14.7" transform="translate(1 1)"/><path d="M40.53 -73.24l1.26 -25.73" stroke-width="26"/><path d="M40.53 -73.24l1.26 -25.73" stroke="#545159" stroke-width="20"/>
-  <path d="M40.53 -73.24l1.26 -25.73" stroke="#36353a" stroke-width="14.7" transform="translate(1 1)"/><path d="M41.79 -98.97l1.21 -24.81" stroke-width="26"/><path d="M41.79 -98.97l1.21 -24.81" stroke="#545159" stroke-width="20"/>
-  <path d="M41.79 -98.97l1.21 -24.81" stroke="#36353a" stroke-width="14.7" transform="translate(1 1)"/>
-  <path d="M33.00 17.00l29.16 -22.78" stroke-width="34"/><path d="M33.00 17.00l29.16 -22.78" stroke="#545159" stroke-width="28"/>
-  <path d="M33.00 17.00l29.16 -22.78" stroke="#36353a" stroke-width="20.58" transform="translate(1 1)"/><path d="M62.16 -5.78l19.40 -26.70" stroke-width="32"/><path d="M62.16 -5.78l19.40 -26.70" stroke="#545159" stroke-width="26"/>
-  <path d="M62.16 -5.78l19.40 -26.70" stroke="#36353a" stroke-width="19.11" transform="translate(1 1)"/>
- </g></svg>
+<path fill="url(#fa-steel)" d="M48 228 135 216 148 279 119 307 71 300 46 275Z"/>
+<path fill="url(#fa-cheek)" d="M44 233Q86 269 140 230L144 262Q104 307 46 264Z"/>
+<g transform="translate(0 0) rotate(0 96 225)">
+ <g transform="rotate(0 103 202)">
+  <path fill="url(#fa-cheek)" d="M86 214 87 165 110 144 115 151Q149 133 155 88 192 152 143 213L117 236Z"/>
+  <path stroke="none" fill="#f06b25" d="M156 100Q176 145 145 192L122 175Q158 146 156 100"/>
+  <path stroke="#ffad59" stroke-width="4" d="M158 116Q161 145 144 165"/>
+ </g>
+ <path fill="url(#fa-rust)" d="M45 52Q-6 110 17 205L49 247 100 267 143 244 154 199 123 169 91 161 77 123 64 124Q45 99 45 52Z"/>
+ <path fill="#a73616" stroke="none" d="M49 104 66 151 100 184 123 182 148 200 137 238 101 260 57 243 102 226 111 202 58 166Z"/>
+ <path stroke="none" fill="#ff8132" d="M40 77 33 135 52 179 26 198Q7 134 40 77"/>
+ <path stroke="#ffad59" stroke-width="5" d="M33 91Q10 148 25 201L53 239"/>
+ <path stroke="#7e2d18" stroke-width="5" d="M103 228 116 202 136 189"/>
+</g></svg>

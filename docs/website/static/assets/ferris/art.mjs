@@ -1,6 +1,6 @@
 import { body } from './body.mjs'
 import { shell } from './shell.mjs'
-import { hand,pose } from './hand.mjs'
+import { pincer,pose } from './pincer.mjs'
 const ease=x=>x<0?0:x>1?1:x*x*(3-2*x)
 export function rig(p) {
  const f=(a,b)=>ease((p-a)/(b-a))
@@ -19,7 +19,7 @@ export function rig(p) {
   const h=.49+.45*nod+.68*smile
   t[side===1?'left':'right']=`translate(0 ${182*(1-h)+4*(1-lift)+2*lift}) scale(1 ${h}) rotate(${side*(26-26*lift)} ${320-60*side} 182)`
  }
- pose(t,f(.15,.86),i=>i===4?f(.34,.93):f(.07+i*.042,.54+i*.053))
+ pose(t,f(.15,.86),f(.12,.77))
  return t
 }
 function defs(){
@@ -34,5 +34,5 @@ export function art(p,live=false){
  const values=rig(p)
  const t=k=>values[k]+(live?`" data-part="${k}`:'')
  return `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="520" viewBox="0 0 640 520" fill="none" stroke="#1d1b20" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
- ${defs()}${body(t)}${shell(t)}${hand(t)}</svg>`
+ ${defs()}${body(t)}${shell(t)}${pincer(t)}</svg>`
 }

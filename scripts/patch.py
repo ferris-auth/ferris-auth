@@ -18,9 +18,9 @@ def git(*args):
 # Generated website assets only. Changes require reviewing the new bytes.
 MEDIA = {
     "docs/website/static/assets/ferris/ferris.svg":
-        "1d221b1c39c1a95700f5ce2f6eabe3ba3ff1dbab9c4afc64820830591f8b5e93",
+        "543b0ffcf5bb88d00b023c6ad07e56329d53792c374eacd898db4e326ae1b583",
     "docs/website/static/avatar.png":
-        "bd13ca883351c5fc65d26adc7a74f82c915edcd73dea93e838c8139b79d57625",
+        "a0a2f2ca37354f7f7a3b672d4b6f904a451837bf7d71047a5fb4571640c5f7cb",
 }
 
 
