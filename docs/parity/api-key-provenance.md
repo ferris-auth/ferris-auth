@@ -1,9 +1,9 @@
 # Standalone API-key disable provenance
 
 The API-key crate exports PostgreSQL and SQLite schema fragments in
-`provenance`. Neither the existing installers nor public endpoints use them
-yet. This keeps installed standalone fingerprints and host-managed ODB
-unchanged. The table starts empty. Disabled keys with no marker are terminal.
+`provenance`. Fresh standalone API-key profiles use the fragments. The existing
+legacy and nullable markers still open without that capability. Host
+managed ODB continues to use the terminal-disable entry point. The table starts empty. Disabled keys with no marker are terminal.
 
 The marker belongs to the key scope and is removed when that scope is
 deleted. SQLite also removes it explicitly on either key or scope deletion
@@ -13,7 +13,7 @@ Name-only updates leave the marker in place.
 
 ## Installer contract
 
-Add the fragment to a fresh standalone API-key profile only. Include the
+The installer adds the fragment to a fresh standalone API-key profile only. Include the
 fragment in its recognized schema marker. Preserve both current standalone
 marker variants and leave their capability disabled. The recognized
 provenance marker enables the capability only after the installer has
@@ -56,6 +56,8 @@ manual restore, rename, legacy disabled rows with no provenance, repeated
 terminal disable, membership loss/rejoin, bans, demotion, key and scope
 deletion, scope recreation and transaction rollback.
 
-Before enabling the capability, add real adapter and HTTP fixtures for
-manual-owner restore and revocation, old-marker reopen, and concurrent
-management and revocation on a disposable PostgreSQL server.
+Run the locked workspace tests for standalone owner restore, terminal
+revocation and old marker reopen on the direct and SeaORM libSQL
+paths. Run the ignored PostgreSQL router fixture against a disposable
+server. A compile of the PostgreSQL feature alone does not assert
+runtime behavior.

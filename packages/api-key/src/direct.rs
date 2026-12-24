@@ -7,6 +7,7 @@ macro_rules! bind {
         Ok(($sql.into(),params![$($arg),+].into_iter().collect::<Result<Vec<_>>>()?))
     }
 }
+mod edits;
 pub fn build(op: Op<'_>) -> Result<(String, Vec<Value>)> {
     match op {
         Actor(session, t) => bind!(sql::ACTOR, session, t),
@@ -47,9 +48,7 @@ pub fn build(op: Op<'_>) -> Result<(String, Vec<Value>)> {
         }
         Owned(id,c,r,org,user) => bind!(
             "SELECT apikey.id FROM apikey JOIN key_scope ON keyId=apikey.id WHERE apikey.id=? AND configId=? AND referenceId=? AND organizationId=? AND (configId='organization' OR issuerId=?)",id,c,r,org,user),
-        Edit(id,name,disable,time)=> bind!(
-            "UPDATE apikey SET name=COALESCE(?,name), enabled=CASE WHEN ? THEN 0 ELSE enabled END,updatedAt=? WHERE id=?",
-            name,disable as i64,time,id),
+        Edit(..) | SwitchManual { .. } | MarkManual(_) => edits::build(op),
         Expired(t)=>bind!("DELETE FROM apikey WHERE expiresAt<=?",t),
         Output(id) => bind!(sql::OUTPUT, id),
         Check(digest, c, org) => bind!(sql::check(), digest, c, org),
