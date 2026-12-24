@@ -16,6 +16,9 @@ Rust authentication for Axum with libSQL or optional [PostgreSQL](docs/content/d
 This prerelease targets Better Auth 1.7.32. Check [supported features](docs/v1.7.32.md)
 and [test progress](PROGRESS.md) before adopting it.
 
+Ferris Auth is an independent Rust implementation inspired by Better Auth.
+It is not affiliated with or endorsed by Better Auth, the Rust Project, or the Rust Foundation.
+
 Rust 1.94.0 or newer is required. See the [toolchain policy](docs/content/docs/installation.md#rust-toolchain)
 and [Cargo installation guide](docs/patch.md).
 
