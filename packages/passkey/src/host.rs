@@ -29,7 +29,11 @@ pub trait Storage: Send + Sync + 'static {
     type Db: Send + Sync;
     type Tx: Deref<Target = Self::Db> + Send + Sync;
     fn connect(&self) -> AuthResult<Self::Db>;
-    fn begin(&self, db: &Self::Db, write: bool) -> impl Future<Output = AuthResult<Self::Tx>> + Send;
+    fn begin(
+        &self,
+        db: &Self::Db,
+        write: bool,
+    ) -> impl Future<Output = AuthResult<Self::Tx>> + Send;
     fn end(&self, tx: Self::Tx, commit: bool) -> impl Future<Output = AuthResult<()>> + Send;
     fn read<T: Send>(
         &self,
@@ -73,4 +77,40 @@ pub trait Host: Storage {
         headers: &HeaderMap,
         verified: Self::Verified,
     ) -> impl Future<Output = AuthResult<Response>> + Send;
+
+    fn options(&self) -> crate::options::Options {
+        Default::default()
+    }
+    /// Standalone enrollment must use an authoritative, fresh session.
+    /// Hosts that only support password confirmation keep this disabled.
+    fn enrollment(
+        &self,
+        _db: &Self::Db,
+        _h: &HeaderMap,
+    ) -> impl Future<Output = AuthResult<Principal>> + Send {
+        async { Err((StatusCode::UNAUTHORIZED, "Authentication required")) }
+    }
+    /// Apply the same throttling and captcha policy as named login.
+    fn admit_discovery(
+        &self,
+        _h: &HeaderMap,
+    ) -> impl Future<Output = AuthResult<Self::Attempt>> + Send {
+        async { Err((StatusCode::UNAUTHORIZED, "Authentication required")) }
+    }
+    /// Issue on the caller's transaction. Merge any public registration fields
+    /// with the public session and user. Return the cookie only after commit.
+    fn issue_on(
+        &self,
+        _tx: &Self::Db,
+        _h: &HeaderMap,
+        _verified: Self::Verified,
+        _registration: Option<serde_json::Value>,
+    ) -> impl Future<Output = AuthResult<Response>> + Send {
+        async {
+            Err((
+                StatusCode::SERVICE_UNAVAILABLE,
+                "Session issuance unavailable",
+            ))
+        }
+    }
 }

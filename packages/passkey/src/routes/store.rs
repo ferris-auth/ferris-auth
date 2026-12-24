@@ -7,14 +7,24 @@ pub(super) fn encoded(key: &Passkey) -> String {
 pub(super) fn first_text(row: &dyn Row) -> AuthResult<String> {
     row.text(0)?.ok_or_else(|| unavailable(()))
 }
-pub(super) async fn load<S: Storage>(store: &S, db: &S::Db, user: &str) -> AuthResult<Vec<Passkey>> {
+pub(super) async fn load<S: Storage>(
+    store: &S,
+    db: &S::Db,
+    user: &str,
+) -> AuthResult<Vec<Passkey>> {
     store
         .read(db, Op::Load(user), |row| {
             serde_json::from_str(&first_text(row)?).map_err(unavailable)
         })
         .await
 }
-pub(super) async fn add<S: Storage>(store: &S, db: &S::Db, s: &Principal, key: &Passkey) -> AuthResult<()> {
+pub(super) async fn add<S: Storage>(
+    store: &S,
+    db: &S::Db,
+    s: &Principal,
+    key: &Passkey,
+    details: Option<auth_core::storage::passkeys::Details<'_>>,
+) -> AuthResult<String> {
     let value = json!(key);
     let cred = &value["cred"];
     let count = cred["counter"].as_i64().ok_or_else(bad)?;
@@ -24,8 +34,9 @@ pub(super) async fn add<S: Storage>(store: &S, db: &S::Db, s: &Principal, key: &
     } else {
         "singleDevice"
     };
+    let id = id();
     let registration = Registration {
-        id: &id(),
+        id: &id,
         user: &s.id,
         key: &value.to_string(),
         credential: &encoded(key),
@@ -35,14 +46,21 @@ pub(super) async fn add<S: Storage>(store: &S, db: &S::Db, s: &Principal, key: &
         now: now_millis(),
         session: &s.session,
     };
-    let n = store.write(db, Op::Add(registration)).await.map_err(|_| bad())?;
+    let op = match details {
+        None => Op::Add(registration),
+        Some(d) => Op::Enroll(registration, d),
+    };
+    let n = store.write(db, op).await.map_err(|_| bad())?;
     if n != 1 {
         return Err(denied());
     }
-    Ok(())
+    Ok(id)
 }
 
-pub(super) async fn list<H: Host>(State(auth): State<Arc<H>>, h: HeaderMap) -> AuthResult<Json<Value>> {
+pub(super) async fn list<H: Host>(
+    State(auth): State<Arc<H>>,
+    h: HeaderMap,
+) -> AuthResult<Json<Value>> {
     let db = auth.connect()?;
     let s = auth.current(&db, &h).await?;
     let keys = auth
@@ -64,7 +82,9 @@ pub(super) async fn revoke<H: Host>(
 ) -> AuthResult<Code> {
     let s = auth.recheck(&h, input.password).await?;
     let db = auth.connect()?;
-    let n = auth.write(&db, Op::Revoke(&s.id, &input.id.to_string())).await?;
+    let n = auth
+        .write(&db, Op::Revoke(&s.id, &input.id.to_string()))
+        .await?;
     if n != 1 {
         return Err(bad());
     }

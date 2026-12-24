@@ -27,7 +27,7 @@ pub(super) async fn complete<H: Host>(
         let key = web
             .finish_passkey_registration(&reg, &challenge)
             .map_err(|_| denied())?;
-        store::add(auth.as_ref(), &db, &s, &key).await?;
+        store::add(auth.as_ref(), &db, &s, &key, None).await?;
         return Ok(Code::NO_CONTENT.into_response());
     }
     let assertion = serde_json::from_value(input.credential).map_err(|_| bad())?;
@@ -38,16 +38,27 @@ pub(super) async fn complete<H: Host>(
     if !result.user_verified() {
         return Err(denied());
     }
-    let mut key = store::load(auth.as_ref(), &db, user)
+    let key = store::load(auth.as_ref(), &db, user)
         .await?
         .into_iter()
         .find(|k| k.cred_id() == result.cred_id())
         .ok_or_else(denied)?;
-    key.update_credential(&result).ok_or_else(denied)?;
     let record = auth.factor(&db, user, input.code).await?;
+    advance(auth.as_ref(), &db, user, key, result).await?;
+    auth.issue(&db, &h, record).await
+}
+
+pub(super) async fn advance<H: Host>(
+    auth: &H,
+    db: &H::Db,
+    user: &str,
+    mut key: Passkey,
+    result: AuthenticationResult,
+) -> AuthResult<()> {
+    key.update_credential(&result).ok_or_else(denied)?;
     let n = auth
         .write(
-            &db,
+            db,
             Op::Advance {
                 key: &json!(key).to_string(),
                 counter: i64::from(result.counter()),
@@ -60,5 +71,5 @@ pub(super) async fn complete<H: Host>(
     if n != 1 {
         return Err(denied());
     }
-    auth.issue(&db, &h, record).await
+    Ok(())
 }

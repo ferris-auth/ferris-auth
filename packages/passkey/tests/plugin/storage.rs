@@ -8,6 +8,8 @@ pub struct Data {
     pending: Option<(String, i64)>,
     key: Option<(String, String)>,
     pub advanced: bool,
+    name: Option<String>,
+    credential: Option<String>,
 }
 struct Fields(Vec<Value>);
 impl Row for Fields {
@@ -63,8 +65,8 @@ impl Storage for Fixture {
                 let missing = Value::Null;
                 vec![
                     json!(id),
-                    missing.clone(),
-                    json!("sample"),
+                    json!(data.name),
+                    json!(data.credential.as_deref().unwrap_or("sample")),
                     json!(0),
                     json!("singleDevice"),
                     json!(0),
@@ -84,6 +86,11 @@ impl Storage for Fixture {
             Op::Start(_, payload, expiry, now) => {
                 assert_eq!(expiry - now, 120000);
                 data.pending = Some((payload.to_owned(), expiry));
+            }
+            Op::Enroll(r, d) => {
+                data.name = d.name.map(str::to_owned);
+                data.credential = Some(r.credential.to_owned());
+                data.key = Some((r.id.to_owned(), r.key.to_owned()));
             }
             Op::Add(r) => {
                 assert_eq!((r.user, r.session), (USER, "first"));

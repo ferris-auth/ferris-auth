@@ -12,16 +12,27 @@ pub(super) async fn start<S: Storage>(
     options: Value,
     state: Value,
 ) -> AuthResult<Json<Value>> {
+    let handle = save(store, db, state).await?;
+    Ok(Json(
+        json!({"handle":handle,"options":options["publicKey"]}),
+    ))
+}
+
+pub(super) async fn save<S: Storage>(store: &S, db: &S::Db, state: Value) -> AuthResult<String> {
     let mut seed = [0; 32];
     getrandom::fill(&mut seed).map_err(unavailable)?;
     let handle = URL_SAFE_NO_PAD.encode(seed);
     let now = now_millis();
     store.write(db, Op::Prune(now)).await?;
     let data = json!({"handle":digest(&handle),"state":state}).to_string();
-    store
+    if store
         .write(db, Op::Start(&id(), &data, now + 120_000, now))
-        .await?;
-    Ok(Json(json!({"handle":handle,"options":options["publicKey"]})))
+        .await?
+        != 1
+    {
+        return Err(unavailable(()));
+    }
+    Ok(handle)
 }
 
 pub(super) async fn take<S: Storage>(store: &S, db: &S::Db, handle: &str) -> AuthResult<Value> {
@@ -29,7 +40,11 @@ pub(super) async fn take<S: Storage>(store: &S, db: &S::Db, handle: &str) -> Aut
         return Err(denied());
     }
     let data = store
-        .read(db, Op::Take(&digest(handle), now_millis()), store::first_text)
+        .read(
+            db,
+            Op::Take(&digest(handle), now_millis()),
+            store::first_text,
+        )
         .await?
         .into_iter()
         .next()

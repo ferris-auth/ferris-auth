@@ -14,8 +14,6 @@ enum P {
     Counter,
     #[sea_orm(iden = "publicKey")]
     PublicKey,
-    #[sea_orm(iden = "deviceType")]
-    DeviceType,
     #[sea_orm(iden = "backedUp")]
     BackedUp,
     #[sea_orm(iden = "createdAt")]
@@ -41,7 +39,11 @@ pub fn build(db: DbBackend, op: Op<'_>) -> Statement {
                     .from(user::Entity)
                     .and_where(Expr::col(U::Username).eq(n))
                     .and_where(Expr::col(U::Id).in_subquery(members))
-                    .and_where(Expr::col(U::Banned).eq(false).or(Expr::col(U::BanExpires).lte(t))),
+                    .and_where(
+                        Expr::col(U::Banned)
+                            .eq(false)
+                            .or(Expr::col(U::BanExpires).lte(t)),
+                    ),
             )
         }
         Load(u) => db.build(
@@ -51,7 +53,8 @@ pub fn build(db: DbBackend, op: Op<'_>) -> Statement {
                 .and_where(owner(u))
                 .limit(10),
         ),
-        Add(r) => register::add(db, r),
+        Add(r) => register::add(db, r, Default::default()),
+        Enroll(r, details) => register::add(db, r, details),
         Metadata(u) => db.build(
             Query::select()
                 .columns([

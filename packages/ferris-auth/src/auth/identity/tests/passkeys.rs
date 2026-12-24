@@ -94,3 +94,5 @@ pub(super) async fn register(app: &Router, cookie: &str) -> SoftPasskey {
     assert_eq!(post(app, cookie, finish, data).await.status(), 401);
     key
 }
+
+mod browser;

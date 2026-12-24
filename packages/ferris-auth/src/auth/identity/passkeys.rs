@@ -8,6 +8,7 @@ use crate::auth::{
 use auth_passkey::host::{Host, Principal};
 use axum::response::Response;
 
+mod browser;
 mod storage;
 
 impl From<SessionResponse> for Principal {
@@ -44,17 +45,69 @@ impl Host for Auth {
         let name = super::super::credentials::normalize_username(username).ok_or_else(denied)?;
         Ok((permit, name))
     }
-    async fn factor(&self, db: &Self::Db, user: &str, code: Option<String>) -> AuthResult<Self::Verified> {
+    async fn factor(
+        &self,
+        db: &Self::Db,
+        user: &str,
+        code: Option<String>,
+    ) -> AuthResult<Self::Verified> {
         let record = self
             .adapter
-            .one(db, Operation::ById(self.managed, user, now_millis()), read_user)
+            .one(
+                db,
+                Operation::ById(self.managed, user, now_millis()),
+                read_user,
+            )
             .await
             .map_err(unavailable)?
             .ok_or_else(denied)?;
         super::factor(self, db, &record, code).await?;
         Ok(record)
     }
-    async fn issue(&self, db: &Self::Db, h: &HeaderMap, record: Self::Verified) -> AuthResult<Response> {
+    async fn issue(
+        &self,
+        db: &Self::Db,
+        h: &HeaderMap,
+        record: Self::Verified,
+    ) -> AuthResult<Response> {
         create_session(db, h, record, self, Default::default()).await
+    }
+
+    async fn enrollment(&self, db: &Self::Db, h: &HeaderMap) -> AuthResult<Principal> {
+        let mut session = lookup_on(db, h, self).await?.ok_or_else(denied)?;
+        let created = chrono::DateTime::parse_from_rfc3339(&session.session.created_at)
+            .map_err(unavailable)?
+            .timestamp_millis();
+        if self.managed
+            || session.session.impersonated_by.is_some()
+            || !(0..86_400_000).contains(&(now_millis() - created))
+        {
+            return Err((Code::FORBIDDEN, "Session is not fresh"));
+        }
+        session.user.name = session.user.email.clone();
+        session.user.username = session.user.email.clone();
+        Ok(session.into())
+    }
+
+    async fn admit_discovery(&self, h: &HeaderMap) -> AuthResult<Self::Attempt> {
+        let permit = super::super::sign_in::admit(self)?;
+        let captcha = h
+            .get("cf-turnstile-response")
+            .and_then(|v| v.to_str().ok())
+            .map(str::to_owned);
+        self.identity.challenge(captcha).await?;
+        Ok(permit)
+    }
+
+    async fn issue_on(
+        &self,
+        db: &Self::Db,
+        h: &HeaderMap,
+        record: Self::Verified,
+        registration: Option<Value>,
+    ) -> AuthResult<Response> {
+        let issued =
+            crate::auth::issue::create_session_on(db, h, record, self, Default::default()).await?;
+        browser::response(self, db, issued, registration).await
     }
 }
