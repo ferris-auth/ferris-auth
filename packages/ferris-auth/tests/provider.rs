@@ -106,3 +106,6 @@ async fn contract(app: &axum::Router, cookie: &str) {
         call(app, &keep, 200).await;
     }
 }
+
+#[path = "protocol/wire.rs"]
+mod wire;
