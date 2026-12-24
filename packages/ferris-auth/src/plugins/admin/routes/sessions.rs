@@ -1,14 +1,18 @@
 use super::*;
 use crate::{adapters::Operation, auth::cookie};
 use auth_core::storage::admin::Op;
-use axum::http::HeaderMap;
+use axum::{
+    Extension,
+    http::{HeaderMap, Uri},
+};
 type Reply = AuthResult<Response>;
 
 pub(super) async fn handle(
     State(auth): State<Arc<Auth>>,
     headers: HeaderMap,
-    uri: axum::http::Uri,
-    policy: Option<axum::Extension<AdminReadPolicy>>,
+    uri: Uri,
+    policy: Option<Extension<AdminReadPolicy>>,
+    default_ban: Option<Extension<AdminDefaultBanDuration>>,
     Json(data): Json<Value>,
 ) -> Reply {
     let db = auth.database.connect().map_err(unavailable)?;
@@ -17,7 +21,8 @@ pub(super) async fn handle(
         .await
         .map_err(unavailable)?;
     let policy = policy.as_ref().map(|p| &p.0);
-    let result = perform(&auth, &tx, &headers, uri.path(), data, policy).await;
+    let duration = default_ban.map(|v| v.0).unwrap_or_default();
+    let result = perform(&auth, &tx, &headers, uri.path(), data, policy, duration).await;
     if result.as_ref().is_ok_and(|r| r.status().is_success()) {
         tx.commit().await.map_err(unavailable)?;
     } else {
@@ -26,7 +31,7 @@ pub(super) async fn handle(
     result
 }
 
-async fn perform(auth: &Auth, tx: &Connection, headers: &HeaderMap, path: &str, data: Value, policy: Option<&AdminReadPolicy>) -> Reply {
+async fn perform(auth: &Auth, tx: &Connection, headers: &HeaderMap, path: &str, data: Value, policy: Option<&AdminReadPolicy>, duration: AdminDefaultBanDuration) -> Reply {
     let listing = path == "/admin/list-user-sessions";
     let Some(current) = session::lookup_on(tx, headers, auth).await? else {
         return Ok(error(S::UNAUTHORIZED, "UNAUTHORIZED", "Authentication required"));
@@ -41,7 +46,7 @@ async fn perform(auth: &Auth, tx: &Connection, headers: &HeaderMap, path: &str, 
         return profile::update(auth,tx,&current.user,data).await;
     }
     if matches!(path, "/admin/set-role" | "/admin/ban-user" | "/admin/unban-user") {
-        return policy::update(auth, tx, &current.user, path, data).await;
+        return policy::update(auth, tx, &current.user, path, data, duration).await;
     }
     if current.user.role != "superadmin" {
         return Ok(if listing {
@@ -60,7 +65,7 @@ async fn perform(auth: &Auth, tx: &Connection, headers: &HeaderMap, path: &str, 
     }
     let invalid = || error(S::BAD_REQUEST, "VALIDATION_ERROR", "Invalid request");
     if path == "/admin/revoke-user-session" {
-        // A list response exposes only the non-secret session id.
+        // Lists expose session IDs only.
         let digest;
         let op = match (data.get("sessionToken"), data.get("sessionId")) {
             (Some(Value::String(token)), None) if !token.is_empty() => {

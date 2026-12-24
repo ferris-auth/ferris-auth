@@ -2,12 +2,18 @@ use super::*;
 use crate::adapters::Operation::Admin;
 use auth_core::storage::admin::{Field, Op, Plan};
 
+/// Default ban duration in seconds for standalone admin routes.
+/// Install with `axum::Extension`. Zero preserves indefinite bans.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct AdminDefaultBanDuration(pub u32);
+
 pub(super) async fn update(
     auth: &Auth,
     tx: &Connection,
     actor: &crate::auth::User,
     path: &str,
     body: Value,
+    default_ban: AdminDefaultBanDuration,
 ) -> AuthResult<Response> {
     let roles = path == "/admin/set-role";
     if actor.role != "superadmin" {
@@ -56,20 +62,34 @@ pub(super) async fn update(
             Some(Value::String(s)) => s,
             _ => return Ok(invalid()),
         };
-        let until = match body.get("banExpiresIn") {
-            None => None,
+        let seconds = match body.get("banExpiresIn") {
+            None => 0,
             Some(n) => match n.as_i64() {
-                Some(0) => None,
-                Some(s) if (1..=253402300799 - now / 1000).contains(&s) => Some(now + s * 1000),
+                Some(s) => s,
                 _ => return Ok(invalid()),
             },
         };
+        let seconds = if seconds == 0 && auth.managed.is_none() {
+            i64::from(default_ban.0)
+        } else {
+            seconds
+        };
+        if !(0..=253402300799 - now / 1000).contains(&seconds) {
+            return Ok(invalid());
+        }
+        let until = (seconds != 0).then_some(now + seconds * 1000);
         Op::Ban(id, Some(reason), until, now)
     } else {
         Op::Ban(id, None, None, now)
     };
     let not_found = || error(S::NOT_FOUND, "USER_NOT_FOUND", "User not found");
-    if auth.adapter.execute(tx, Admin(op)).await.map_err(unavailable)? != 1 {
+    if auth
+        .adapter
+        .execute(tx, Admin(op))
+        .await
+        .map_err(unavailable)?
+        != 1
+    {
         return Ok(not_found());
     }
     if roles || ban {
