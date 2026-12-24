@@ -35,7 +35,7 @@ pub(super) async fn update(
             return Ok(Some(error(
                 S::BAD_REQUEST,
                 "USERNAME_IS_ALREADY_TAKEN",
-                "Username is already taken",
+                "Username is already taken. Please try another.",
             )));
         }
         username = Some(name);
