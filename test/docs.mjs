@@ -11,7 +11,7 @@ let browser
 try {
   const source=join(sandbox,'site')
   const exporter=fileURLToPath(new URL('../scripts/export_docs.py',import.meta.url))
-  execFileSync('python3',['-IB',exporter,source])
+  execFileSync('/usr/bin/python3',['-IB',exporter,source])
   execFileSync(process.execPath,['build.mjs'],{cwd:source})
   const root=realpathSync(join(source,'dist'))
   function siteFile(path) {
