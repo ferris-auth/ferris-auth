@@ -32,9 +32,9 @@ pub(crate) async fn consume(
     action: &str,
     policy: KeyPolicy,
 ) -> Result<Value> {
-    let invalid = err(401, "INVALID_API_KEY");
+    let invalid = || err(401, "INVALID_API_KEY");
     if raw.len() != 64 {
-        return Err(invalid);
+        return Err(invalid());
     }
     let t = now();
     let digest = hash(raw);
@@ -43,14 +43,14 @@ pub(crate) async fn consume(
         .await?
         .next()
         .await?
-        .ok_or(invalid)?;
+        .ok_or_else(invalid)?;
     if row.get::<i64>(2)? != 1 {
         return Err(err(401, "KEY_DISABLED"));
     }
     if row.get::<i64>(3)? <= t {
         let id = row.get::<String>(0)?;
         if db.execute(Op::PurgeExpired(&id, &digest, config, org, t)).await? != 1 {
-            return Err(invalid);
+            return Err(invalid());
         }
         return Err(err(401, "KEY_EXPIRED"));
     }
