@@ -3,6 +3,7 @@ use crate::auth::tests::{body, request};
 use crate::plugins::*;
 use axum::http::Method;
 mod fixture;
+mod immutable;
 
 #[tokio::test]
 async fn standalone_username_self_update_respects_order_and_identity() {
