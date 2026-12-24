@@ -1,0 +1,7 @@
+C key_manual_disable.keyId text! - 1 0
+F key_manual_disable.keyId key_scope.keyId 0 NO ACTION / CASCADE / NONE
+I key_manual_disable sqlite_autoindex_key_manual_disable_1 pk 1 0 keyId:BINARY:0
+S table key_manual_disable key_manual_disable CREATE TABLE key_manual_disable (  keyId TEXT PRIMARY KEY NOT NULL REFERENCES key_scope(keyId) ON DELETE CASCADE )
+S trigger key_manual_disable_on_enabled_write apikey CREATE TRIGGER key_manual_disable_on_enabled_write  AFTER UPDATE OF enabled ON apikey BEGIN  DELETE FROM key_manual_disable WHERE keyId=OLD.id; END
+S trigger key_manual_disable_on_key_delete apikey CREATE TRIGGER key_manual_disable_on_key_delete  AFTER DELETE ON apikey BEGIN  DELETE FROM key_manual_disable WHERE keyId=OLD.id; END
+S trigger key_manual_disable_on_scope_delete key_scope CREATE TRIGGER key_manual_disable_on_scope_delete  AFTER DELETE ON key_scope BEGIN  DELETE FROM key_manual_disable WHERE keyId=OLD.keyId; END

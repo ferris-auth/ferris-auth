@@ -3,6 +3,8 @@ use ferris_auth::{Builder, Config, plugins::*};
 mod contract;
 #[path = "schema/profiles.rs"]
 mod profiles;
+#[path = "schema/provenance.rs"]
+mod provenance;
 use contract::*;
 use profiles::*;
 
@@ -18,7 +20,9 @@ async fn installed_profiles_match_upstream() {
         );
         let (b, c) = profile(p);
         let _app = b.build(db.clone(), c).await.unwrap();
-        let rows = sqlite(&db.connect().unwrap()).await;
+        let conn = db.connect().unwrap();
+        let rows = sqlite(&conn).await;
+        provenance::sqlite(&conn, p).await;
         catalog(p, false, &state(p), rows);
     }
 }
@@ -53,6 +57,7 @@ async fn postgres_profiles_match_upstream() {
             )
         }
         catalog(p, true, &state(p), rows);
+        provenance::postgres(&db, p).await;
     }
 }
 
@@ -89,4 +94,5 @@ async fn native_profile_matches_migrated_sqlite_catalog() {
         include_str!("schema/sqlite-O.txt")
     );
     assert_eq!(got, expected);
+    provenance::sqlite(&conn, FULL).await;
 }

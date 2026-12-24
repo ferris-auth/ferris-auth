@@ -1,0 +1,4 @@
+S function auth_clear_manual_key_disable
+S index key_manual_disable_pkey
+S table key_manual_disable
+S trigger key_manual_disable_on_enabled_write apikey

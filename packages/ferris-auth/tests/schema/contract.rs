@@ -58,6 +58,10 @@ pub fn catalog(profile: &str, pg: bool, extra: &str, rows: Vec<String>) {
     if profile == FULL {
         assert_eq!(expected.len(), 115)
     }
+    if profile.split_whitespace().any(|v| v == "api-key") {
+        // Private provenance is exact. Keep the shared field count above separate.
+        assert!(expected.insert("key_manual_disable.keyId text! - pk key_scope.keyId.CASCADE".into()));
+    }
     let mut helpers = extra.split_whitespace().collect::<BTreeSet<_>>();
     let mut seen = BTreeSet::new();
     for line in rows {
