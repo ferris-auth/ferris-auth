@@ -94,3 +94,6 @@ async fn resource_lifecycle() {
 }
 #[path = "links.rs"]
 mod links;
+
+#[path = "resources/listing.rs"]
+mod listing;

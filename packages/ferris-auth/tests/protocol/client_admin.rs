@@ -36,6 +36,11 @@ async fn server_only_management() {
         serde_json::from_slice(&axum::body::to_bytes(r.into_body(), 8192).await.unwrap()).unwrap()
     };
     let v = req(ManagedClient::Create(input()), 201).await;
+    for key in ["client_name", "redirect_uris", "token_endpoint_auth_method", "scope"] {
+        assert_eq!(v[key], input()[key]);
+    }
+    assert!(v["client_id"].as_str().is_some_and(|id| !id.is_empty()));
+    assert!(v.get("client_secret").is_none());
     assert_eq!(v["resources"], json!([]));
     let update = || ManagedClient::Update {
         client_id: v["client_id"].as_str().unwrap().into(),
