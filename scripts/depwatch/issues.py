@@ -44,20 +44,19 @@ def group(w, seen):
     fresh = sorted(w.items.keys() - seen, key=lambda m:w.items[m][0])
     if not fresh:
         return None
-    lines = ['New dependency versions are available.', '']
+    lines = []
     if w.config_url:
         lines.append(f'[Dependency configuration](<{w.config_url}>)\n')
     if w.notes:
         lines.append('Partial scan. Check the Actions log for skipped sources.\n')
     for m in fresh:
         label, current, best, link = w.items[m]
-        link = link.replace("@", "%40")
         src = ', '.join(f'`{x}`' for x in sorted(w.locations.get(m, ())))
         lines.extend([f'- [{label}](<{link}>) {" / ".join(sorted(current))} → {best} ({src})', m])
     lines.extend(['', '- [ ] Review release notes and compatibility.',
                   '- [ ] Update pins and lockfiles in a reviewed change.',
                   '- [ ] Run the repository tests before merging.'])
-    body = '\n'.join(lines).replace("@", "&#64;")
+    body = '\n'.join(lines)
     if len(body.encode()) > 60000:
         raise ValueError('issue too large')
     return dict(title=f'Review dependency updates ({len(fresh)})', body=body)

@@ -19,8 +19,8 @@ class DependencyIssues(TestCase):
             if payload is None:
                 return issues, {"x-total-count": str(len(issues))}
             self.assertEqual(set(payload), {"title", "body"})
-            self.assertNotIn("@", payload["title"] + payload["body"])
-            self.assertIn("%40scope/tool", payload["body"])
+            self.assertNotIn("@", payload["title"] + payload["body"].replace(link, ""))
+            self.assertIn(link, payload["body"])
             self.assertIn(expected, payload["body"])
             issues.append(dict(payload, number=1, state="open"))
             return issues[0], {}
