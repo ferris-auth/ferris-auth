@@ -52,7 +52,7 @@ libSQL build requires no SQLx driver.
 ```sh
 python3 -B test/layout.py
 cargo test --locked --workspace --all-targets
-cargo test --locked --workspace --all-targets --features sea-orm
+cargo test --locked --workspace --all-targets --features better-auth/sea-orm
 ```
 
 See the [switch test](../../../../packages/better-auth/tests/adapter.rs),

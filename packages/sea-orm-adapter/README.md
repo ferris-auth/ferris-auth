@@ -19,6 +19,6 @@ MySQL and MariaDB remain deferred.
 
 Run `python3 -B test/layout.py` at the root and test both
 `cargo test --locked --workspace --all-targets` and the same command
-with `--features sea-orm`. The [guard](../../test/routing.py) checks
+with `--features better-auth/sea-orm`. The [guard](../../test/routing.py) checks
 runtime source boundaries. The tests cover rollback, MFA, passkeys,
 membership and key verification with synthetic data.

@@ -53,7 +53,7 @@ jobs:
               tar xf -
               cargo test --quiet --workspace --all-targets --locked
               cargo run --quiet --locked --example quickstart
-              cargo test --quiet --workspace --all-targets --locked --features sea-orm
+              cargo test --quiet --workspace --all-targets --locked --features better-auth/sea-orm
               cargo run --quiet --locked -p better-auth-sea-orm-adapter --example dialects
               if [ "$HAS_POSTGRES" = 1 ]; then
                 cargo test --quiet --workspace --all-targets --locked --features better-auth/postgres
