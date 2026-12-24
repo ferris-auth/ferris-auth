@@ -10,6 +10,7 @@ impl Service {
             || (config.private.is_some() && config.client.is_none())
             || (config.dynamic && config.clients.is_none())
             || (config.query_key.is_some() && config.client.is_none())
+            || (config.continuation_page.is_some() && config.query_key.is_none())
         {
             return Err(fail());
         }

@@ -26,6 +26,28 @@ async fn prelogin(State(s): State<Arc<Server>>, Json(p): Json<Prelogin>) -> Resu
     })
     .await
 }
+impl Service {
+    /// Select a same-origin consent page for an authenticated, signed continuation.
+    /// The page does not receive a code and still needs explicit user consent.
+    pub fn continuation_consent_page(mut self, page: &str) -> io::Result<Self> {
+        if self.continuation_page.is_some()
+            || !(2..=256).contains(&page.len())
+            || !page.strip_prefix('/').is_some_and(|path| {
+                path.split('/').all(|part| {
+                    !part.is_empty()
+                        && part
+                            .bytes()
+                            .all(|b| b.is_ascii_alphanumeric() || b"_-".contains(&b))
+                })
+            })
+        {
+            return Err(fail());
+        }
+        self.continuation_page = Some(page.into());
+        Ok(self)
+    }
+}
+
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Continue {
@@ -44,12 +66,18 @@ async fn resume(
     let req = signed::validate(&s, &p.oauth_query)?;
     ensure([p.selected, p.created, p.post_login].contains(&Some(true)))?;
     owner(&s, &h, async |_, _, _| {
-        let query = serde_urlencoded::to_string(req).map_err(|_| Denied)?;
-        // Redirect only to our own consent flow. The browser must still approve.
-        Ok(
-            Json(json!({"redirect":true,"url":format!("{}/oauth2/authorize?{query}",s.issuer)}))
-                .into_response(),
-        )
+        let url = if let Some(page) = &s.continuation_page {
+            // The query was authenticated above. Re-encode the pairs to keep
+            // delimiters inside values and preserve repeated ba_param fields.
+            let pairs: Vec<(String, String)> =
+                serde_urlencoded::from_str(&p.oauth_query).map_err(|_| Denied)?;
+            let query = serde_urlencoded::to_string(pairs).map_err(|_| Denied)?;
+            format!("{page}?{query}")
+        } else {
+            let query = serde_urlencoded::to_string(req).map_err(|_| Denied)?;
+            format!("{}/oauth2/authorize?{query}", s.issuer)
+        };
+        Ok(Json(json!({"redirect":true,"url":url})).into_response())
     })
     .await
 }

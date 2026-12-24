@@ -1,4 +1,6 @@
 use super::*;
+#[path = "continuation_page.rs"]
+mod consent_page;
 use base64::{Engine, engine::general_purpose::STANDARD};
 use ring::hmac;
 const PRE: &str = "/api/auth/oauth2/public-client-prelogin";

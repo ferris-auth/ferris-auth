@@ -25,6 +25,7 @@ pub struct Service {
     pub(super) oidc: bool,
     pub(super) dynamic: bool,
     pub(super) query_key: Option<Arc<ring::hmac::Key>>,
+    pub(super) continuation_page: Option<String>,
     pub(super) revoke_jwt: bool,
     pub(super) permit: fn(&Account) -> bool,
 }
@@ -48,6 +49,7 @@ impl Service {
             oidc: false,
             dynamic: false,
             query_key: None,
+            continuation_page: None,
             revoke_jwt: false,
             permit: |_| false,
         })
