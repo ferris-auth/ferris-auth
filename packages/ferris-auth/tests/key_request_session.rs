@@ -23,7 +23,8 @@ async fn exercise(adapter: Adapter) {
     let before = f.number("SELECT count(*) FROM session").await;
     f.exec("UPDATE apikey SET remaining=4").await;
     let raw = f.key["key"].as_str().unwrap();
-    let request = |path| get(&f.enabled, path, &[("x-api-key", raw)]);
+    let headers = [("x-api-key", raw)];
+    let request = |path| get(&f.enabled, path, &headers);
     let (status, set_cookie, body) = request("get-session").await;
     assert_eq!(status, 200);
     assert!(!set_cookie);
