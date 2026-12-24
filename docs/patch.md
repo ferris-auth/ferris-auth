@@ -7,7 +7,7 @@ remain available. Use the numeric Rust prerelease suffix when comparing
 versions. The workspace version identifies the stable upstream release.
 Direct workspace publication stays disabled. Each newer upstream base
 starts at `-rust.1` and advances independently to `-rust.2` and beyond.
-Legacy `better-auth` lockfiles still work. Import `ferris_auth` from .8.
+Move legacy `better-auth` pins to `ferris-auth` and import `ferris_auth`.
 
 ## Install
 
@@ -64,7 +64,7 @@ release artifacts are unsigned.
   Linux dependencies to check offline package resolution.
 - Run Cargo access checks on main to verify publisher identity and scope
   with a read-only request. A separate anonymous step checks registry
-  configuration, indexes and downloads against both registry baselines.
+  configuration, indexes and downloads against the Ferris Auth .8 baseline.
 - In Rust patch on main, leave confirm as `dry-run` and retry blank to
   test without publishing. Enter the current full main SHA to publish.
   Unchanged package code does not consume another number.

@@ -4,14 +4,13 @@ import http.client
 import json
 
 from crate_registry import API, DL, PUBLIC_READS, SERVER, entry, request
-from crate_stage import OLD_NAMES as NAMES, NAMES as CURRENT
+from crate_stage import NAMES
 from patch import git
 from patch_gate import REPO
 
-from release_policy import ANCHORS, BASELINE, WITHDRAWN
+from release_policy import WITHDRAWN
 
-VERSION = BASELINE[1:]
-SOURCE = ANCHORS[BASELINE]
+VERSION = '1.7.32-rust.8'
 
 
 def checksums(version, source):
@@ -29,14 +28,14 @@ def checksums(version, source):
         conn.close()
 
 
-def check(version=VERSION, source=SOURCE):
+def check():
+    version = VERSION
     public = request('/config.json')
     if PUBLIC_READS:
         if json.loads(public) != {'auth-required': False, 'api': API, 'dl': API + DL}:
             raise ValueError('unexpected public configuration')
-        manifest = checksums(version, source)
-    names = NAMES if 'v'+version in ANCHORS else CURRENT
-    for name in names:
+        manifest = checksums(version, git('rev-parse', 'refs/tags/v'+version))
+    for name in NAMES:
         idx = f'/{name[:2]}/{name[2:4]}/{name}'
         dl = f'{DL}/{name}/{version}/download'
         if PUBLIC_READS:
@@ -55,4 +54,3 @@ def check(version=VERSION, source=SOURCE):
 
 if __name__ == '__main__':
     check()
-    check("1.7.32-rust.8", git("rev-parse", "refs/tags/v1.7.32-rust.8"))
