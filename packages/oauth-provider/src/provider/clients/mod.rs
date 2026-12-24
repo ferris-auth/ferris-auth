@@ -31,6 +31,12 @@ impl Service {
         self.clients = Some(policy);
         self
     }
+    /// Attach the configured resource on server-only client creation.
+    /// The live account must pass both create and resource link policies.
+    pub fn admin_client_default_resource(mut self) -> Self {
+        self.admin_default_resource = true;
+        self
+    }
     /// Server-only administrator requests use the same ownership checks.
     pub async fn manage_client(
         &self,
@@ -83,7 +89,13 @@ async fn run(
             return Ok(Json(out).into_response());
         }
         if matches!(action, Create | AdminCreate) {
-            return write::create(tx, org, input, cl, action == AdminCreate).await;
+            let admin = action == AdminCreate;
+            let default = if admin && s.admin_default_resource {
+                Some((s.resources.ok_or(Denied)?, &a))
+            } else {
+                None
+            };
+            return write::create(tx, org, input, cl, admin, default).await;
         }
         let key = key.ok_or(Denied)?;
         let Some(old) = read::all(tx, org, Some(key)).await?.pop() else {

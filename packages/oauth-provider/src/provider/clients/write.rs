@@ -6,12 +6,13 @@ async fn result(
     key: &str,
     admin: bool,
     created: bool,
+    resource: Option<&str>,
 ) -> Result<Response> {
     let mut item = read::all(tx, org, Some(key)).await?.pop().ok_or(Denied)?;
     if admin {
         item["client_credentials_scopes"] = json!([]);
         if created {
-            item["resources"] = json!([]);
+            item["resources"] = json!(resource.into_iter().collect::<Vec<_>>());
         }
     }
     let status = if created {
@@ -24,11 +25,21 @@ async fn result(
 pub(super) async fn create(
     tx: &Connection,
     org: &str,
-    input: Value,
+    mut input: Value,
     cl: &Client,
     admin: bool,
+    default: Option<(ResourcePolicy, &Account)>,
 ) -> Result<Response> {
     let key = random_token();
+    if let Some((policy, account)) = default {
+        if !policy(account, ResourceAction::Link(&key), Some(&cl.resource)) {
+            return Ok(StatusCode::UNAUTHORIZED.into_response());
+        }
+        if let Some(resources) = input.as_object_mut().ok_or(Denied)?.remove("resources") {
+            ensure(resources.as_array().is_some_and(Vec::is_empty))?;
+        }
+        resources::require_active(tx, &cl.resource, &cl.scope).await?;
+    }
     let mut fields = validate(cl, None, &input, admin)?;
     fields.extend([
         id().into(),
@@ -56,7 +67,11 @@ pub(super) async fn create(
         ]))
         .values_panic(fields.into_iter().map(Into::into));
     write(tx, &q).await?;
-    result(tx, org, &key, admin, true).await
+    let resource = default.map(|_| cl.resource.as_str());
+    if let Some(resource) = resource {
+        ensure(resources::insert_link(tx, resource, &key).await? == 1)?;
+    }
+    result(tx, org, &key, admin, true, resource).await
 }
 
 pub(super) async fn update(
@@ -81,7 +96,7 @@ pub(super) async fn update(
         q.value(k, v);
     }
     write(tx, &q).await?;
-    result(tx, org, key, admin, false).await
+    result(tx, org, key, admin, false, None).await
 }
 
 pub(super) async fn remove(tx: &Connection, org: &str, key: &str) -> Result<Response> {
