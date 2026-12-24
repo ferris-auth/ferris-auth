@@ -38,9 +38,6 @@ fn human_identity(managed: bool, org: Option<&str>) -> Select<user::Entity> {
     users(managed)
         .filter(U::Id.in_subquery(members.into_query()))
         .filter(U::Role.is_in(["user", "admin", "superadmin"]))
-        .apply_if(now, |q, now| {
-            q.filter(Condition::any().add(U::Banned.eq(false)).add(U::BanExpires.lte(now)))
-        })
 }
 
 fn human(managed: bool, now: i64, org: Option<&str>) -> Select<user::Entity> {
