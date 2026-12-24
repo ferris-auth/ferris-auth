@@ -30,6 +30,7 @@ impl Builder {
             || self.adapter_name() != "sea-orm"
             || ((config.self_service || config.resources.is_some() || config.clients.is_some())
                 && config.client.is_none())
+            || (!config.grants.is_empty() && config.private.is_none())
             || (config.private.is_some() && config.client.is_none())
             || (config.dynamic && config.clients.is_none())
             || (config.query_key.is_some() && config.client.is_none())

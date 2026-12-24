@@ -16,6 +16,8 @@ mod continuation;
 mod handler;
 #[path = "protocol/host.rs"]
 mod host;
+#[path = "protocol/machines.rs"]
+mod machines;
 #[path = "protocol/negative.rs"]
 mod negative;
 #[path = "protocol/oidc.rs"]

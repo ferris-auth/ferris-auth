@@ -25,6 +25,16 @@ impl Service {
         "token_endpoint_auth_methods_supported":["none"],
         "authorization_response_iss_parameter_supported":true,
         "scopes_supported":[s.client.as_ref()?.scope]});
+        if !s.grants.is_empty() {
+            v["grant_types_supported"] = json!(["authorization_code", "client_credentials"]);
+            v["token_endpoint_auth_methods_supported"] = json!(["none", "client_secret_post"]);
+            for scope in s.grants.iter().flat_map(|g| &g.scopes) {
+                let all = v["scopes_supported"].as_array_mut()?;
+                if !all.contains(&json!(scope)) {
+                    all.push(json!(scope));
+                }
+            }
+        }
         if s.private.is_some() {
             v["introspection_endpoint"] = json!(format!("{base}/oauth2/introspect"));
             v["introspection_endpoint_auth_methods_supported"] = json!(["client_secret_post"]);

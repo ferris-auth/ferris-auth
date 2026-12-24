@@ -30,6 +30,7 @@ pub struct Service {
     pub(super) self_service: bool,
     pub(super) resources: Option<ResourcePolicy>,
     pub(super) clients: Option<ClientPolicy>,
+    pub(super) grants: Vec<MachineGrant>,
     pub(super) private: Option<ConfidentialPolicy>,
     pub(super) oidc: bool,
     pub(super) dynamic: bool,
@@ -54,6 +55,7 @@ impl Service {
             self_service: false,
             resources: None,
             clients: None,
+            grants: Vec::new(),
             private: None,
             oidc: false,
             dynamic: false,
@@ -92,29 +94,6 @@ impl Service {
             return Err(fail());
         }
         self.tool = Some(tool);
-        Ok(self)
-    }
-    /// Opt in to form authorization and signed-in client and consent endpoints.
-    /// Limits consent changes to the active organization and reductions of scope.
-    pub fn self_service(mut self) -> Self {
-        self.self_service = true;
-        self
-    }
-    /// Application extension for immediate, targeted JWT disconnection.
-    pub fn targeted_revocation(mut self) -> Self {
-        self.revoke_jwt = true;
-        self
-    }
-    /// Optional application claim. Never derive tenancy from inbound claims.
-    pub fn organization_claim(mut self, name: &str) -> io::Result<Self> {
-        if !name.ends_with("_id")
-            || name == "client_id"
-            || name.len() > 64
-            || !name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
-        {
-            return Err(fail());
-        }
-        self.org_claim = Some(name.into());
         Ok(self)
     }
 }

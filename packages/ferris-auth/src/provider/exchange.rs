@@ -5,14 +5,22 @@ use tickets::Grant;
 
 pub async fn token(State(s): State<Arc<Server>>, h: HeaderMap, b: Bytes) -> Result<Response> {
     machine(&h)?;
-    let t: Token = form(&h, &b)?;
-    if t.grant_type != "authorization_code" {
+    #[derive(Deserialize)]
+    struct GrantType {
+        grant_type: String,
+    }
+    let grant: GrantType = form(&h, &b)?;
+    if grant.grant_type == "client_credentials" && !s.grants.is_empty() {
+        return confidential::grants::token(&s, &h, &b).await;
+    }
+    if grant.grant_type != "authorization_code" {
         return Ok((
             StatusCode::BAD_REQUEST,
             Json(json!({"error":"unsupported_grant_type"})),
         )
             .into_response());
     }
+    let t: Token = form(&h, &b)?;
     Ok(match issue(&s, t).await {
         Ok(body) => Json(body).into_response(),
         Err(_) => (

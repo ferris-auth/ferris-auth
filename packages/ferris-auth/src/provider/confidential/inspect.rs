@@ -45,6 +45,11 @@ pub(super) async fn endpoint(
             return Ok(inactive());
         }
         let Ok(v) = s.verified(raw, true) else {
+            if !s.grants.is_empty() {
+                return Ok(grants::inspect(&s, tx, raw, &key, &org)
+                    .await
+                    .unwrap_or_else(|_| inactive()));
+            }
             return Ok(inactive());
         };
         let mut q = Query::select();

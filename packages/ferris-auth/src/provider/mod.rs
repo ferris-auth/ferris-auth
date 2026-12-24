@@ -31,7 +31,7 @@ mod client;
 mod clients;
 pub use clients::{ClientAction, ClientPolicy, ManagedClient};
 mod confidential;
-pub use confidential::{ConfidentialAction, ConfidentialPolicy};
+pub use confidential::{ConfidentialAction, ConfidentialPolicy, MachineGrant};
 mod config;
 mod db;
 mod discovery;

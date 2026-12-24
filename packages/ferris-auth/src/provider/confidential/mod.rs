@@ -1,4 +1,6 @@
 use super::*;
+pub(super) mod grants;
+pub use grants::MachineGrant;
 mod assertion;
 mod inspect;
 mod keys;
