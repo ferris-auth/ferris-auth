@@ -107,8 +107,8 @@ pub(super) async fn create_session_on(
         return Err(super::identity::denied());
     }
     let mut response = with_session_cookie(
-        Json(if let Some(project) = auth.managed {
-            super::managed::body(project, &user, &session)
+        Json(if let Some(policy) = auth.managed {
+            super::managed::body(policy.project_session, &user, &session)
         } else {
             let mut out = serde_json::json!({"redirect":opts.callback.is_some(),"user":user});
             if let Some(url) = &opts.callback {

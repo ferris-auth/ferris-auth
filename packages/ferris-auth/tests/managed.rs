@@ -1,5 +1,15 @@
-use ferris_auth::{Builder, Config, plugins::*};
+use ferris_auth::{Builder, Config, HostIdentity, SessionProjection, plugins::*};
 use std::sync::Arc;
+
+fn fixture_identity(project_session: SessionProjection) -> HostIdentity {
+    HostIdentity {
+        project_session,
+        normalize_username: None,
+        honor_sign_in_options: false,
+        expose_management_routes: false,
+        legacy_passkey_routes: true,
+    }
+}
 
 #[tokio::test]
 async fn managed_never_installs_on_an_empty_store() {
@@ -29,7 +39,9 @@ async fn managed_never_installs_on_an_empty_store() {
             db.clone(),
             config,
             "test",
-            |user, session, _| serde_json::json!({ "user":user,"session":session })
+            fixture_identity(
+                |user, session, _| serde_json::json!({ "user":user,"session":session })
+            )
         )
         .await
         .is_err()

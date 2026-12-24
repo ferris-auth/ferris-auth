@@ -21,8 +21,8 @@ pub(super) async fn get_session(State(auth): State<Arc<Auth>>, headers: HeaderMa
     if found.is_none() && session_digest(&headers).is_some() {
         return Ok(with_session_cookie(Json(found), "", 0));
     }
-    if let Some(project) = auth.managed {
-        return Ok(Json(found.map(|f| super::managed::body(project, &f.user, &f.session))).into_response());
+    if let Some(policy) = auth.managed {
+        return Ok(Json(found.map(|f| super::managed::body(policy.project_session, &f.user, &f.session))).into_response());
     }
     Ok(Json(found).into_response())
 }

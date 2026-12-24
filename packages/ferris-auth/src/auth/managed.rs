@@ -36,6 +36,16 @@ pub type SessionProjection = fn(
     expires_at_ms: i64,
 ) -> serde_json::Value;
 
+/// Route and compatibility choices supplied by the consuming service.
+#[derive(Clone, Copy)]
+pub struct HostIdentity {
+    pub project_session: SessionProjection,
+    pub normalize_username: Option<fn(&str) -> Option<String>>,
+    pub honor_sign_in_options: bool,
+    pub expose_management_routes: bool,
+    pub legacy_passkey_routes: bool,
+}
+
 pub(super) fn body(
     project: SessionProjection,
     user: &User,
@@ -53,12 +63,12 @@ pub(crate) fn routes(
     c: crate::Config,
     p: auth_core::Registry,
     context: &'static str,
-    projection: SessionProjection,
+    identity_policy: HostIdentity,
     adapter: crate::adapters::Adapter,
 ) -> io::Result<Router> {
     origin::validate(&c.origin)?;
     let h = HeaderValue::from_str(&c.origin).map_err(io::Error::other)?;
     let mut identity = identity::configure(c, &p)?;
     identity.set_context(context);
-    Ok(build(db, h, identity, p, Some(projection), adapter))
+    Ok(build(db, h, identity, p, Some(identity_policy), adapter))
 }

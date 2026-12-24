@@ -43,7 +43,7 @@ pub use admin::{bootstrap, bootstrap_with};
 
 struct Auth {
     adapter: crate::adapters::Adapter,
-    managed: Option<managed::SessionProjection>,
+    managed: Option<managed::HostIdentity>,
     plugins: auth_core::Registry,
     identity: identity::Settings,
     database: Arc<Database>,
@@ -107,7 +107,7 @@ fn build(
     origin: HeaderValue,
     identity: identity::Settings,
     plugins: auth_core::Registry,
-    managed: Option<managed::SessionProjection>,
+    managed: Option<managed::HostIdentity>,
     adapter: crate::adapters::Adapter,
 ) -> Router {
     let auth = Arc::new(Auth {
@@ -122,13 +122,12 @@ fn build(
     let mut r = Router::new()
         .route("/get-session", get(session::get_session))
         .route("/sign-out", post(session::sign_out));
+    let management = managed.is_none_or(|policy| policy.expose_management_routes);
     if auth.plugins.has("username") {
-        r = sign_in::mount(r, managed.is_some());
+        r = sign_in::mount(r, !management);
     }
-    if managed.is_none() {
-        r = r
-            .merge(api::routes(&auth.plugins))
-            .merge(admin::routes::router(&auth.plugins));
+    if management {
+        r = api::mount_management(r, &auth.plugins);
     }
     r.layer(DefaultBodyLimit::max(4096))
         .merge(identity::routes(&auth))

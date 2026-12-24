@@ -80,7 +80,7 @@ pub(super) async fn sign_in(
     if input.username.is_empty() || password.is_empty() {
         return Err(denied());
     }
-    let (username, legacy) = match route::login_name(auth.managed.is_some(), &input.username) {
+    let (username, legacy) = match route::login_name(&auth, &input.username) {
         Ok(pair) => pair,
         Err(e) => return Ok(e),
     };

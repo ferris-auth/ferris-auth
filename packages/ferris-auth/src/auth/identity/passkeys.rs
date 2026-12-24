@@ -42,7 +42,9 @@ impl Host for Auth {
     ) -> AuthResult<(Self::Attempt, String)> {
         let permit = super::super::sign_in::admit(self)?;
         self.identity.challenge(captcha).await?;
-        let name = super::super::credentials::normalize_username(username).ok_or_else(denied)?;
+        let normalize = self.managed.and_then(|policy| policy.normalize_username)
+            .unwrap_or(super::super::credentials::normalize_username);
+        let name = normalize(username).ok_or_else(denied)?;
         Ok((permit, name))
     }
     async fn factor(

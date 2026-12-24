@@ -77,12 +77,13 @@ pub(super) fn routes(auth: &Auth) -> Router<Arc<Auth>> {
     let mut router = Router::new().route("/identity/config", get(settings::config));
     if auth.plugins.has("two-factor") {
         router = router.merge(factors::routes());
-        if auth.managed.is_none() {
+        if auth.managed.is_none_or(|policy| policy.expose_management_routes) {
             router = router.merge(factors::standalone());
         }
     }
     if auth.plugins.has("passkey") {
-        router = router.merge(auth_passkey::routes::<Auth>(auth.managed.is_some()));
+        let legacy = auth.managed.is_some_and(|policy| policy.legacy_passkey_routes);
+        router = router.merge(auth_passkey::routes::<Auth>(legacy));
     }
     router.layer(axum::extract::DefaultBodyLimit::max(32768))
 }

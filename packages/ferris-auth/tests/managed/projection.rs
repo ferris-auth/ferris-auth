@@ -40,9 +40,9 @@ async fn a_consumer_can_project_only_an_issued_or_current_session() {
     ferris_auth::bootstrap(&db, "fixture", "fixture@example.test", PASSWORD)
         .await
         .unwrap();
-    let app = profile().managed_routes(db, config(), "fixture", |user, session, expires| {
+    let app = profile().managed_routes(db, config(), "fixture", fixture_identity(|user, session, expires| {
         json!({"principal":user["username"],"sid":session["id"],"expires":expires})
-    }).await.unwrap();
+    })).await.unwrap();
     let call = |method: &str, uri: &str, cookie: &str, body: Value| {
         app.clone().oneshot(
             Request::builder()
