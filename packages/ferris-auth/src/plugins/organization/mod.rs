@@ -95,3 +95,5 @@ mod lookups;
 mod invites;
 #[path = "routes/active.rs"]
 mod active;
+#[path = "routes/limits.rs"]
+mod limits;

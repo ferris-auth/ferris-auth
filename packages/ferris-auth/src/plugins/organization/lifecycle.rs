@@ -24,6 +24,17 @@ pub(super) async fn create(
             return Err(err(403, "YOU_HAVE_REACHED_THE_MAXIMUM_NUMBER_OF_ORGANIZATIONS"));
         }
     }
+    if options.teams && options.default_team {
+        if options.maximum_teams == Some(0) {
+            return Err(err(400, "YOU_HAVE_REACHED_THE_MAXIMUM_NUMBER_OF_TEAMS"));
+        }
+        if options.maximum_members_per_team == Some(0) {
+            return Err(err(403, "TEAM_MEMBER_LIMIT_REACHED"));
+        }
+        if input(b, "name")?.trim().chars().count() > 64 {
+            return Err(err(400, "VALIDATION_ERROR"));
+        }
+    }
     let mut made = provision::create(
         adapter,
         db,

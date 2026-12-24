@@ -27,7 +27,13 @@ pub(super) async fn teams_of(adapter: Adapter, db: &Connection, a: &Actor, b: &V
     Ok(json!(list))
 }
 
-pub(super) async fn remove_team(adapter: Adapter, db: &Connection, a: &Actor, b: &Value) -> Result<Value> {
+pub(super) async fn remove_team(
+    adapter: Adapter,
+    db: &Connection,
+    a: &Actor,
+    b: &Value,
+    allow_all: bool,
+) -> Result<Value> {
     a.require_admin("YOU_ARE_NOT_ALLOWED_TO_DELETE_TEAMS_IN_THIS_ORGANIZATION")?;
     let team = input(b, "teamId")?;
     let org = &a.org;
@@ -43,7 +49,7 @@ pub(super) async fn remove_team(adapter: Adapter, db: &Connection, a: &Actor, b:
     if !found {
         return Err(err(400, "TEAM_NOT_FOUND"));
     }
-    if !others {
+    if !others && !allow_all {
         return Err(err(400, "UNABLE_TO_REMOVE_LAST_TEAM"));
     }
     for op in [

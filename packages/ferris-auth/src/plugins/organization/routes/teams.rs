@@ -3,7 +3,11 @@ pub(super) async fn create(adapter: Adapter, db: &Connection, o: &str, name: &st
     let (team, t) = (id(), now());
     if adapter
         .execute(db, Operation::Org(Op::NewTeam(&team, o, name, t)))
-        .await? != 1 { return Err(err(500,"DATABASE_ERROR")); }
+        .await?
+        != 1
+    {
+        return Err(err(500, "DATABASE_ERROR"));
+    }
     Ok(json!({"id":team,"organizationId":o,"name":name,"createdAt":date(t)?,"updatedAt":date(t)?}))
 }
 pub(super) async fn add(adapter: Adapter, db: &Connection, team: &str, user: &str) -> Result<Value> {
@@ -28,11 +32,14 @@ pub(super) async fn route(
     a: &Actor,
     path: &str,
     b: &Value,
+    options: OrganizationOptions,
 ) -> Result<Value> {
     let o = a.org.as_str();
     match path {
         "/organization/list-user-teams" => return manage::teams_of(adapter, db, a, b).await,
-        "/organization/remove-team" => return manage::remove_team(adapter, db, a, b).await,
+        "/organization/remove-team" => {
+            return manage::remove_team(adapter, db, a, b, options.allow_removing_all_teams).await;
+        }
         "/organization/list-team-members" => {
             let team = b["teamId"]
                 .as_str()
@@ -58,15 +65,15 @@ pub(super) async fn route(
         }
         "/organization/create-team" => {
             a.require_admin("YOU_ARE_NOT_ALLOWED_TO_CREATE_TEAMS_IN_THIS_ORGANIZATION")?;
-            return create(adapter, db, o, input(b, "name")?).await;
+            let name = input(b, "name")?;
+            limits::name(adapter, db, o, name, None, options).await?;
+            return create(adapter, db, o, name).await;
         }
         "/organization/update-team" => a.require_admin("YOU_ARE_NOT_ALLOWED_TO_UPDATE_THIS_TEAM")?,
         "/organization/add-team-member" => {
             a.require_admin("YOU_ARE_NOT_ALLOWED_TO_CREATE_A_NEW_TEAM_MEMBER")?
         }
-        "/organization/remove-team-member" => {
-            a.require_admin("YOU_ARE_NOT_ALLOWED_TO_REMOVE_A_TEAM_MEMBER")?
-        }
+        "/organization/remove-team-member" => a.require_admin("YOU_ARE_NOT_ALLOWED_TO_REMOVE_A_TEAM_MEMBER")?,
         _ => return Err(err(404, "NOT_FOUND")),
     }
     let team = input(b, "teamId")?;
@@ -76,5 +83,5 @@ pub(super) async fn route(
         .next()
         .await?
         .ok_or(err(400, "TEAM_NOT_FOUND"))?;
-    team_change::change(adapter, db, o, team, path, b).await
+    team_change::change(adapter, db, o, team, path, b, options).await
 }

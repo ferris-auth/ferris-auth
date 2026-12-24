@@ -51,6 +51,7 @@ pub(super) async fn route(
     a: &Actor,
     path: &str,
     b: &Value,
+    options: OrganizationOptions,
 ) -> Result<Value> {
     match path {
         "/organization/set-active-team" => {
@@ -79,5 +80,5 @@ pub(super) async fn route(
         }
         _ => {}
     }
-    teams::route(adapter, db, a, path, b).await
+    teams::route(adapter, db, a, path, b, options).await
 }

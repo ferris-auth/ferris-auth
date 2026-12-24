@@ -40,6 +40,9 @@ impl Service<'_> {
                 return Err(err(400, "TEAM_NOT_FOUND"));
             }
         }
+        if let Some(team) = team {
+            limits::seat(self.adapter, self.db, &a.org, team, None, self.options).await?;
+        }
         let at = now();
         let expires = at + i64::from(self.options.invitation_expires_in) * 1000;
         if expires <= at {

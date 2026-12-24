@@ -24,7 +24,7 @@ pub(super) async fn read(
     out["members"] = list["members"].take();
     out["invitations"] = invitations(adapter, db, a, enabled).await?;
     if enabled {
-        out["teams"] = teams::route(adapter, db, a, "/organization/list-teams", body).await?;
+        out["teams"] = teams::route(adapter, db, a, "/organization/list-teams", body,Default::default()).await?;
     }
     Ok(out)
 }

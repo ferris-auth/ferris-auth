@@ -20,7 +20,9 @@ pub(super) async fn check(app: &Router, c: &str, other: &str, db: &Postgres) {
 
     let login = json!({"username":"invitee","password":PASSWORD});
     let (_, cookie) = send(app, "", "sign-in/username", login, 200).await;
-    let teams = send(app, other, "organization/list-teams", Value::Null, 200).await.0;
+    let teams = send(app, other, "organization/list-teams", Value::Null, 200)
+        .await
+        .0;
     let data = json!({"email":email,"role":"member","teamId":teams[0]["id"]});
     let create = "organization/invite-member";
     let i = send(app, other, create, data.clone(), 200).await.0;
@@ -38,9 +40,15 @@ pub(super) async fn check(app: &Router, c: &str, other: &str, db: &Postgres) {
             .unwrap(),
         1
     );
-    let inbox = send(app, &cookie, "organization/list-user-invitations", Value::Null, 200)
-        .await
-        .0;
+    let inbox = send(
+        app,
+        &cookie,
+        "organization/list-user-invitations",
+        Value::Null,
+        200,
+    )
+    .await
+    .0;
     assert_eq!(inbox[0]["id"], i["id"]);
     let answer = send(app, &cookie, accept, act.clone(), 200).await.0;
     assert_eq!(answer["invitation"]["status"], "accepted");
@@ -55,7 +63,11 @@ pub(super) async fn check(app: &Router, c: &str, other: &str, db: &Postgres) {
     send(app, &cookie, set, json!({"teamId":null}), 200).await;
     send(app, &cookie, set, json!({"teamId":teams[0]["id"]}), 200).await;
     let seat = json!({"teamId":teams[0]["id"],"userId":me["user"]["id"]});
-    send(app, other, "organization/remove-team-member", seat, 200).await;
+    let over = json!({"role":"member","teamId":teams[0]["id"],"email":"extra@example.test"});
+    send(app, other, create, over, 403).await;
+    send(app, other, "organization/add-team-member", seat.clone(), 200).await;
+    send(app, other, "organization/remove-team-member", seat.clone(), 200).await;
+    send(app, other, "organization/remove-team-member", seat, 400).await;
     let me = send(app, &cookie, "get-session", Value::Null, 200).await.0;
     assert!(me["session"]["activeTeamId"].is_null());
     assert!(me["user"]["id"].is_string());

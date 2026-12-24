@@ -82,8 +82,8 @@ impl Configured {
                 lifecycle::manage(adapter, db, &a, path, b, self.0).await
             }
             "/organization/remove-member" => org::remove(adapter, db, &a, b, self.0.teams).await,
-            _ if self.0.teams && self.0.active_teams => active::route(adapter,db,session,&a,path,b).await,
-            _ if self.0.teams => teams::route(adapter, db, &a, path, b).await,
+            _ if self.0.teams && self.0.active_teams => active::route(adapter,db,session,&a,path,b,self.0).await,
+            _ if self.0.teams => teams::route(adapter, db, &a, path, b,self.0).await,
             _ => Err(err(404, "NOT_FOUND")),
         }
     }

@@ -70,6 +70,9 @@ pub(in crate::plugins::organization) async fn join(
             return Err(err(400, "TEAM_NOT_FOUND"));
         }
     }
+    if let Some(team) = team {
+        limits::seat(adapter, db, org, team, None, options).await?;
+    }
     let count = adapter
         .query(db, Operation::Org(Op::Lifecycle(Change::Size(org))))
         .await?

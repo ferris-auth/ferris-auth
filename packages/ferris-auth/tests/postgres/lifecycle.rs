@@ -4,7 +4,9 @@ mod invitations;
 pub(crate) fn registration(teams: bool) -> auth_core::Plugin {
     organization_with(OrganizationOptions {
         teams,
-        active_teams:teams,
+        active_teams: teams,
+        maximum_teams:Some(2),
+        maximum_members_per_team:Some(2),
         allow_user_to_create_organization: true,
         disable_organization_deletion: false,
         ..Default::default()

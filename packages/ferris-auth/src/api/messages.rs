@@ -1,3 +1,5 @@
+mod team;
+use team::team;
 pub(super) fn message(code: &str) -> &str {
     match code {
         "KEY_NOT_FOUND"=>"API Key not found",
@@ -45,6 +47,6 @@ pub(super) fn message(code: &str) -> &str {
         "EMAIL_VERIFICATION_REQUIRED_FOR_INVITATION" =>
             "Email verification required to view or list invitations for the session email",
         "YOU_ARE_NOT_ALLOWED_TO_DELETE_THIS_TEAM" => "You are not allowed to delete this team",
-        _ => code,
+        _ => team(code),
     }
 }

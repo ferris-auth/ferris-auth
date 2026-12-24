@@ -64,6 +64,11 @@ the active organization in one transaction. A failure leaves the grant pending.
 Synthetic tests exercise retry, expiry, replay, ignored writes, revoked
 inviter authority, and a PostgreSQL router round trip.
 
+From `test/reference`, with the locked JavaScript dependencies installed,
+run `node organization-invitations.mjs` to check 24 requests against the
+native handler. The separate Rust tests cover corresponding behavior and
+additional policy guards. This is not an exhaustive differential test.
+
 Remaining differences include delivery and lifecycle callbacks, custom
 permissions and fields, multiple roles, multi-team invites and dynamic limits. The strict profile requires a pre-existing eligible
 session and verified email for actionable invitations. No installed application profiles are converted.

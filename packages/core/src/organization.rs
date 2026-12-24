@@ -13,6 +13,9 @@ pub struct OrganizationOptions {
     pub invitation_limit: usize,
     pub invitation_expires_in: u32,
     pub default_team: bool,
+    pub maximum_teams: Option<usize>,
+    pub maximum_members_per_team: Option<usize>,
+    pub allow_removing_all_teams: bool,
 }
 impl Default for OrganizationOptions {
     fn default() -> Self {
@@ -26,6 +29,9 @@ impl Default for OrganizationOptions {
             invitation_limit: 100,
             invitation_expires_in: 172800,
             default_team: true,
+            maximum_teams: None,
+            maximum_members_per_team: None,
+            allow_removing_all_teams: false,
         }
     }
 }
