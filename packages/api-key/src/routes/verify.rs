@@ -31,6 +31,7 @@ pub(crate) async fn consume(
     resource: &str,
     action: &str,
     policy: KeyPolicy,
+    retry_ms: &mut Option<i64>,
 ) -> Result<Value> {
     let invalid = || err(401, "INVALID_API_KEY");
     if raw.len() != 64 {
@@ -102,11 +103,11 @@ pub(crate) async fn consume(
         return Err(err(429, "USAGE_EXCEEDED"));
     }
     let prior = row.get::<i64>(5)?;
-    let count = match row.get::<Option<i64>>(6)? {
-        Some(start) if start > t - 86400000 => prior,
-        _ => 0,
-    };
+    const WINDOW_MS: i64 = 86_400_000;
+    let start = row.get::<Option<i64>>(6)?.filter(|s| *s > t - WINDOW_MS);
+    let count = if start.is_some() { prior } else { 0 };
     if !(0..10).contains(&count) {
+        *retry_ms = start.map(|s| WINDOW_MS - t.saturating_sub(s).max(0));
         return Err(err(429, "RATE_LIMIT_EXCEEDED"));
     }
     // The transaction also rolls back any refill on failure.
