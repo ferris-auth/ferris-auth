@@ -33,10 +33,8 @@ test does not imply complete plugin parity.
   reads, rename, terminal disable and server-only expired key cleanup.
 * Last login cookie name, lifetime and synchronous method resolution.
 
-These additions are standalone routes. Host-managed routing remains separate.
-The strict profile requires an active membership, a human account, session
-eligibility and proof of any required second factor. Self-demotion and
-virtual-to-human changes are refused. Limit callbacks to the trusted origin.
+See [parity and integration boundaries](parity-boundaries.md) for remaining
+library gaps and the separation between consumer policy and upstream behavior.
 
 [Standalone administrator review](content/docs/plugins/admin.md) covers
 detached account removal and read-only, same-organization impersonation.
