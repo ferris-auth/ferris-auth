@@ -4,9 +4,9 @@ use super::*;
 async fn link_and_resource_revisions_invalidate_authority() {
     let svc = service()
         .resource_privileges(|_, action, _| !matches!(action, ResourceAction::Link("blocked")));
-    let (_d, c, app) = with_service(svc).await;
+    let (_d, c, app) = with_service(svc.clone()).await;
     let cookie = login(&app).await;
-    let agent = Agent(app.clone(), cookie.clone());
+    let agent = Agent(svc, cookie.clone(), c.clone());
     let p = path("mcp");
     let link = format!("{p}/clients/{CLIENT}");
     let post = async |target: &str, code| agent.request("POST", target, json!({}), code).await;
@@ -46,10 +46,11 @@ async fn no_grant_by_default() {
     let (_d, _, app) = local().await;
     let cookie = login(&app).await;
     assert_eq!(send(&app, BASE, &cookie, "", None).await.0, 404);
-    let (_d, _, app) = with_service(service().resource_privileges(|_, _, _| false)).await;
+    let svc = service().resource_privileges(|_, _, _| false);
+    let (_d, c, app) = with_service(svc.clone()).await;
     let cookie = login(&app).await;
     call(&app, &issue(&app, &cookie).await, 200).await;
-    Agent(app, cookie)
+    Agent(svc, cookie, c)
         .request("GET", "", Value::Null, 401)
         .await;
 }

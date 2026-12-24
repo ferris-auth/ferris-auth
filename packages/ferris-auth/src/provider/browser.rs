@@ -1,7 +1,7 @@
 use super::*;
 use auth_sea_orm::sea_query::JoinType;
-impl Server {
-    pub async fn browser_account(&self, db: &Connection, h: &HeaderMap) -> Result<Account> {
+impl Service {
+    pub(super) async fn browser_account(&self, db: &Connection, h: &HeaderMap) -> Result<Account> {
         let cookie = singleton(h, "cookie").ok_or(Denied)?;
         ensure(
             cookie
@@ -13,7 +13,7 @@ impl Server {
         let key = session_digest(h).ok_or(Denied)?;
         self.account(db, "token", &key).await
     }
-    pub async fn account(&self, db: &Connection, field: &'static str, v: &str) -> Result<Account> {
+    pub(super) async fn account(&self, db: &Connection, field: &'static str, v: &str) -> Result<Account> {
         let mut q = Query::select();
         q.columns([("s", "userId"), ("s", "activeOrganizationId")])
             .expr_as(Expr::col(("m", "id")), "membershipId")
@@ -48,7 +48,7 @@ impl Server {
             home: r.get::<i64>(5)? == 1,
         })
     }
-    pub fn approved(&self, a: &Account) -> Result<()> {
+    pub(super) fn approved(&self, a: &Account) -> Result<()> {
         ensure((self.permit)(a))
     }
 }

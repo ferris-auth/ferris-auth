@@ -72,19 +72,15 @@ pub(super) async fn find(c: &Connection, key: &str) -> Result<Option<Value>> {
     Ok(rows(c, Some(key), |_| true).await?.pop())
 }
 
-pub(super) async fn list(State(s): State<Arc<Server>>, h: HeaderMap) -> Result<Response> {
-    admin(&s, &h, ResourceAction::List, None, async |c, a| {
-        let allow = s.resources.ok_or(Denied)?;
+pub(super) async fn list(ctx: Context<'_>) -> Result<Response> {
+    admin(ctx, ResourceAction::List, None, async |c, a| {
+        let allow = ctx.service.resources.ok_or(Denied)?;
         Ok(Json(rows(c, None, |k| allow(a, ResourceAction::Read, Some(k))).await?).into_response())
     })
     .await
 }
-pub(super) async fn get_one(
-    State(s): State<Arc<Server>>,
-    h: HeaderMap,
-    Path(key): Path<String>,
-) -> Result<Response> {
-    admin(&s, &h, ResourceAction::Read, Some(&key), async |c, _| {
+pub(super) async fn get_one(ctx: Context<'_>, key: String) -> Result<Response> {
+    admin(ctx, ResourceAction::Read, Some(&key), async |c, _| {
         Ok(match find(c, &key).await? {
             Some(value) => Json(value).into_response(),
             None => absent("resource", &key),

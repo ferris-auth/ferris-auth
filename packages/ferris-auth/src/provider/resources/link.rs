@@ -1,14 +1,9 @@
 use super::*;
 use auth_sea_orm::sea_query::OnConflict;
 
-pub(super) async fn add(
-    State(s): State<Arc<Server>>,
-    h: HeaderMap,
-    Path((key, client)): Path<(String, String)>,
-) -> Result<Response> {
+pub(super) async fn add(ctx: Context<'_>, key: String, client: String) -> Result<Response> {
     admin(
-        &s,
-        &h,
+        ctx,
         ResourceAction::Link(&client),
         Some(&key),
         async |tx, _| {
@@ -45,14 +40,9 @@ pub(super) async fn add(
     )
     .await
 }
-pub(super) async fn remove(
-    State(s): State<Arc<Server>>,
-    h: HeaderMap,
-    Path((key, client)): Path<(String, String)>,
-) -> Result<Response> {
+pub(super) async fn remove(ctx: Context<'_>, key: String, client: String) -> Result<Response> {
     admin(
-        &s,
-        &h,
+        ctx,
         ResourceAction::Unlink(&client),
         Some(&key),
         async |tx, _| {

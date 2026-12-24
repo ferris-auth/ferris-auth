@@ -1,26 +1,27 @@
 use super::*;
-use axum::{
-    body::{Body, to_bytes},
-    http::Request,
-};
-use ferris_auth::provider::ResourceAction;
+use axum::body::to_bytes;
+use ferris_auth::provider::{ResourceAction, ResourceCommand, Service};
 use serde_json::Value;
-use tower::ServiceExt;
-
 const BASE: &str = "/api/auth/admin/oauth2/resources";
-
-struct Agent(axum::Router, String);
+struct Agent(Service, String, libsql::Connection);
 impl Agent {
     async fn request(&self, method: &str, path: &str, body: Value, code: u16) -> Value {
-        let req = Request::builder()
-            .method(method)
-            .uri(format!("{BASE}{path}"))
-            .header("origin", origin())
-            .header("cookie", &self.1)
-            .header("content-type", "application/json")
-            .body(Body::from(body.to_string()))
-            .unwrap();
-        let r = self.0.clone().oneshot(req).await.unwrap();
+        use ResourceCommand::*;
+        let (key, client) = path.split_once("/clients/").unwrap_or((path, ""));
+        let request = match (method, key, client) {
+            ("GET", "", _) => List,
+            ("GET", _, _) => Read(key.into()),
+            ("POST", "", _) => Create(body),
+            ("PATCH", _, _) => Update(key.into(), body),
+            ("DELETE", _, "") => Delete(key.into()),
+            ("POST", _, _) => Link(key.into(), client.into()),
+            ("DELETE", _, _) => Unlink(key.into(), client.into()),
+            _ => unreachable!(),
+        };
+        let mut h = axum::http::HeaderMap::new();
+        h.insert("cookie", self.1.parse().unwrap());
+        h.insert("origin", origin().parse().unwrap());
+        let r = self.0.manage_resource(&self.2, &h, request).await;
         assert_eq!(r.status(), code);
         if !r.status().is_success() {
             return Value::Null;
@@ -29,22 +30,15 @@ impl Agent {
     }
 }
 fn path(name: &str) -> String {
-    let url = format!("{}/{name}", origin());
-    format!(
-        "/{}",
-        serde_urlencoded::to_string([("x", url)])
-            .unwrap()
-            .strip_prefix("x=")
-            .unwrap()
-    )
+    format!("{}/{name}", origin())
 }
-
 #[tokio::test]
 async fn resource_lifecycle() {
     let svc = service()
         .resource_privileges(|a, _, k| a.home && k.is_none_or(|k| !k.ends_with("/hidden")));
-    let (_d, c, app) = with_service(svc).await;
-    let agent = Agent(app.clone(), login(&app).await);
+    let (_d, c, app) = with_service(svc.clone()).await;
+    let agent = Agent(svc, login(&app).await, c.clone());
+    assert_eq!(send(&app, BASE, &agent.1, "", None).await.0, 404);
     let n = Value::Null;
     let key = format!("{}/reports", origin());
     let p = path("reports");

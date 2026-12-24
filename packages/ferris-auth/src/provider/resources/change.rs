@@ -1,13 +1,9 @@
 use super::*;
 use record::{FIELDS, fields};
 
-pub(super) async fn create(
-    State(s): State<Arc<Server>>,
-    h: HeaderMap,
-    Json(body): Json<Value>,
-) -> Result<Response> {
+pub(super) async fn create(ctx: Context<'_>, body: Value) -> Result<Response> {
     let k = body["identifier"].as_str().ok_or(Denied)?;
-    admin(&s, &h, ResourceAction::Create, Some(k), async |tx, _| {
+    admin(ctx, ResourceAction::Create, Some(k), async |tx, _| {
         if secure(k).is_none() {
             return Ok((
                 StatusCode::BAD_REQUEST,
@@ -36,13 +32,8 @@ pub(super) async fn create(
     .await
 }
 
-pub(super) async fn update(
-    State(s): State<Arc<Server>>,
-    h: HeaderMap,
-    Path(k): Path<String>,
-    Json(body): Json<Value>,
-) -> Result<Response> {
-    admin(&s, &h, ResourceAction::Update, Some(&k), async |tx, _| {
+pub(super) async fn update(ctx: Context<'_>, k: String, body: Value) -> Result<Response> {
+    admin(ctx, ResourceAction::Update, Some(&k), async |tx, _| {
         let Some(old) = read::find(tx, &k).await? else {
             return Ok(absent("resource", &k));
         };
@@ -65,12 +56,8 @@ pub(super) async fn update(
     .await
 }
 
-pub(super) async fn remove(
-    State(s): State<Arc<Server>>,
-    h: HeaderMap,
-    Path(k): Path<String>,
-) -> Result<Response> {
-    admin(&s, &h, ResourceAction::Delete, Some(&k), async |tx, _| {
+pub(super) async fn remove(ctx: Context<'_>, k: String) -> Result<Response> {
+    admin(ctx, ResourceAction::Delete, Some(&k), async |tx, _| {
         let mut q = Query::delete();
         q.from_table("oauthResource")
             .and_where(Expr::col("identifier").eq(k.as_str()));

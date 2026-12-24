@@ -37,7 +37,7 @@ mod mount;
 mod provision;
 mod resource;
 mod resources;
-pub use resources::{ResourceAction, ResourcePolicy};
+pub use resources::{ResourceAction, ResourceCommand, ResourcePolicy};
 mod self_service;
 mod session;
 mod tickets;

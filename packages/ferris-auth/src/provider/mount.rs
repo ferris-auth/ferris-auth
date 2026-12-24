@@ -61,9 +61,6 @@ impl Builder {
                 .route("/api/auth/oauth2/consent", post(approve::consent))
                 .route("/api/auth/oauth2/token", post(exchange::token))
                 .route("/api/auth/oauth2/revoke", post(access::revoke));
-            if state.resources.is_some() {
-                r = resources::routes(r);
-            }
             if state.self_service {
                 r = self_service::routes(r);
             }
