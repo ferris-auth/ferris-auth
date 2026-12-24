@@ -8,6 +8,7 @@ use uuid::Uuid;
 mod dispatch;
 #[path = "routes/select.rs"]
 mod select;
+pub(crate) use org::list as user_organizations;
 #[path = "routes/role.rs"]
 mod role;
 #[path = "routes/details.rs"]

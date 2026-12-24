@@ -1,6 +1,6 @@
 use super::*;
 
-pub(super) async fn list(adapter:Adapter,db:&Connection,user:&str)->Result<Value>{
+pub(crate) async fn list(adapter:Adapter,db:&Connection,user:&str)->Result<Value>{
     let mut rows = adapter.query(db, Operation::Org(Op::Organizations(user))).await?;
     let mut out = vec![];
     while let Some(r) = rows.next().await? {

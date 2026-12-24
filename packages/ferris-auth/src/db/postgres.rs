@@ -12,7 +12,7 @@ use sea_orm::{
 };
 use std::io;
 
-pub(crate) async fn install(db: &DatabaseConnection, p: &Registry) -> io::Result<TeamDates> {
+pub(crate) async fn install(db: &DatabaseConnection, p: &Registry) -> io::Result<StandaloneSchema> {
     let failed = |_: DbErr| io::Error::other("Cannot initialize or verify authentication schema");
     let tx = db
         .begin_with_config(Some(IsolationLevel::Serializable), None)

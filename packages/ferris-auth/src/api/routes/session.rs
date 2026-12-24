@@ -7,18 +7,31 @@ use super::{
 use crate::adapters::Operation;
 use axum::{
     Json,
-    extract::State,
+    Extension, extract::State,
     http::HeaderMap,
     response::{IntoResponse, Response},
 };
 
 use std::sync::Arc;
-pub(super) async fn get_session(State(auth): State<Arc<Auth>>, headers: HeaderMap) -> AuthResult<Response> {
+pub(super) async fn get_session(
+    State(auth): State<Arc<Auth>>,
+    capability: Option<Extension<super::schema::StandaloneSchema>>,
+    headers: HeaderMap,
+) -> AuthResult<Response> {
     if auth.managed.is_none() && auth.plugins.has("admin") && super::admin::routes::support::present(&headers) {
         return super::admin::routes::support::read(&auth, &headers).await;
     }
     let found = session_for_headers(&auth, &headers).await?;
     if found.is_none() && session_digest(&headers).is_some() {
+        if auth.managed.is_none() && capability.is_some_and(|c| c.unselected) {
+            let db = auth.database.connect().map_err(unavailable)?;
+            let unselected = super::users::unselected::read(auth.adapter, &db, &auth.plugins, &headers)
+                .await
+                .map_err(unavailable)?;
+            if let Some(value) = unselected {
+                return Ok(Json(value).into_response());
+            }
+        }
         return Ok(with_session_cookie(Json(found), "", 0));
     }
     if let Some(policy) = auth.managed {

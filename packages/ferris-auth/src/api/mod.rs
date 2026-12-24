@@ -11,13 +11,17 @@ use axum::{
 use serde_json::{Value, json};
 
 mod registration;
+mod nullable_selection;
 pub(super) use registration::routes;
 async fn dispatch(State(auth): State<Arc<Auth>>, req: Request) -> AuthResult<Response> {
+    let schema = req.extensions().get::<StandaloneSchema>().copied().unwrap_or_default();
+    if auth.managed.is_none() && schema.unselected && nullable_selection::matches(req.uri().path()) {
+        return nullable_selection::dispatch(&auth, req).await;
+    }
     let session = session::session_for_headers(&auth, req.headers())
         .await?
         .ok_or_else(identity::denied)?
         .session;
-    let schema = req.extensions().get::<StandaloneSchema>().copied().unwrap_or_default();
     let path = req.uri().path().to_owned();
     let invalid = || (StatusCode::BAD_REQUEST, "Invalid request");
     let input: Value = if req.method() == axum::http::Method::GET {
@@ -54,13 +58,15 @@ async fn dispatch(State(auth): State<Arc<Auth>>, req: Request) -> AuthResult<Res
         .await
         {
             Ok(value) => Json(value).into_response(),
-            Err(e) => (
-                StatusCode::from_u16(e.status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR),
-                Json(json!({"code":e.code,"message":e.message()})),
-            )
-                .into_response(),
+            Err(e) => api_error(e),
         },
     )
+}
+fn api_error(e: ApiError) -> Response {
+    (
+        StatusCode::from_u16(e.status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR),
+        Json(json!({"code":e.code,"message":e.message()})),
+    ).into_response()
 }
 async fn execute(
     adapter: Adapter,

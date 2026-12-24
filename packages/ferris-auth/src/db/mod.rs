@@ -21,19 +21,26 @@ pub(crate) async fn install(
 ) -> io::Result<StandaloneSchema> {
     let legacy = plan::batches(p);
     let fresh = team_dates::nullable_sqlite(&legacy);
-    install_batches(database, fresh, legacy, adapter, plan::count_guards(p), p.has("api-key")).await
+    let (versions, fresh) = sqlite_plan(fresh, &legacy, p.has("api-key"));
+    install_batches(database, fresh, versions, adapter, plan::count_guards(p)).await
+}
+
+fn sqlite_plan(
+    fresh: Vec<String>,
+    legacy: &[String],
+    keys: bool,
+) -> (SchemaVersions, Vec<String>) {
+    let extension = keys.then(|| auth_api_key::provenance::SQLITE.to_owned());
+    SchemaVersions::install_plan(fresh, legacy, extension)
 }
 
 async fn install_batches(
     database: &Database,
     fresh: Vec<String>,
-    legacy: Vec<String>,
+    versions: SchemaVersions,
     adapter: Adapter,
     guards: Option<String>,
-    key_provenance: bool,
 ) -> io::Result<StandaloneSchema> {
-    let extension = key_provenance.then(|| auth_api_key::provenance::SQLITE.to_owned());
-    let (versions, fresh) = SchemaVersions::install_plan(fresh, &legacy, extension);
     let db = database.connect().map_err(failed)?;
     let tx = db
         .transaction_with_behavior(TransactionBehavior::Immediate)

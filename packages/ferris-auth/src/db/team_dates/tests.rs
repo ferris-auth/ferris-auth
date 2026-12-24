@@ -25,7 +25,9 @@ async fn fresh_and_old_markers_keep_their_own_storage_layout() {
             .unwrap();
         let adapter = selected();
         assert_eq!(
-            super::super::install_batches(&db, batches.clone(), legacy.clone(), adapter, None, false)
+            super::super::install_batches(
+                &db, batches.clone(), SchemaVersions::new(&batches, &legacy), adapter, None,
+            )
                 .await
                 .unwrap().dates,
             want
@@ -91,7 +93,8 @@ async fn provenance_is_only_selected_for_a_new_recognized_marker() {
         let adapter = selected();
         let fresh = old.is_none();
         if let Some(batches) = old {
-            super::super::install_batches(&db, batches, legacy.clone(), adapter, None, false)
+            let versions = SchemaVersions::new(&batches, &legacy);
+            super::super::install_batches(&db, batches, versions, adapter, None)
                 .await.unwrap();
         }
         for _ in 0..2 {

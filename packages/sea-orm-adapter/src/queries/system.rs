@@ -8,6 +8,10 @@ use sea_orm::{
 pub fn build(db: DbBackend, op: Op<'_>) -> Statement {
     use Op::*;
     match op {
+        ReadUnselected { digest, now, teams, factors } => {
+            super::unselected::lookup(db, digest, now, teams, factors)
+        }
+        ChangeSelection { session,user,target,at } => super::unselected::change(db,session,user,target,at),
         LastLogin { method, digest, now } => db.build(
             Query::update().table("user").value("lastLoginMethod", method).and_where(
                 Expr::col("id").in_subquery(

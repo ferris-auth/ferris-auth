@@ -2,6 +2,18 @@
 pub enum Op<'a> {
     Marker(&'a str),
     ReadMarkers,
+    ReadUnselected {
+        digest: &'a str,
+        now: i64,
+        teams: bool,
+        factors: bool,
+    },
+    ChangeSelection {
+        session: &'a str,
+        user: &'a str,
+        target: Option<&'a str>,
+        at: i64,
+    },
     SaveMarker(&'a str),
     Admin {
         id: &'a str,
