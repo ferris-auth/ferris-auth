@@ -6,7 +6,8 @@ async fn resource_accepts_only_the_scope_configured_by_the_consumer() {
     let scope = "fixture:observe";
     let seed = [41; 32];
     let origin = origin();
-    let builder = || Service::new(&origin, "fixture-scope", &seed).unwrap();
+    let kid = uuid::Uuid::now_v7().to_string();
+    let builder = || Service::new(&origin, &kid, &seed).unwrap();
     let resource = format!("{origin}/mcp");
     assert!(
         builder()
