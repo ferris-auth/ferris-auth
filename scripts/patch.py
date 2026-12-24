@@ -1,4 +1,5 @@
 """Plan locally or publish a tested main revision."""
+from hashlib import sha256
 import os
 import subprocess
 import sys
@@ -14,6 +15,25 @@ def git(*args):
     }).strip()
 
 
+# Generated website assets only. Changes require reviewing the new bytes.
+MEDIA = {
+    "docs/website/static/assets/ferris/ferris.svg":
+        "1d221b1c39c1a95700f5ce2f6eabe3ba3ff1dbab9c4afc64820830591f8b5e93",
+    "docs/website/static/avatar.png":
+        "bd13ca883351c5fc65d26adc7a74f82c915edcd73dea93e838c8139b79d57625",
+}
+
+
+def check_file(path, root=Path(".")):
+    file = root / path
+    if path in MEDIA:
+        if (file.is_symlink() or not file.is_file() or file.stat().st_size > 65536
+                or sha256(file.read_bytes()).hexdigest() != MEDIA[path]):
+            raise ValueError(f"unapproved media {path}")
+    elif file.stat().st_size >= 4000:
+        raise ValueError(f"oversized file {path}")
+
+
 def check():
     if git("status", "--porcelain"):
         raise ValueError("dirty checkout")
@@ -22,8 +42,7 @@ def check():
         raise ValueError("unexpected workspace configuration")
     for path in git("ls-files", "-z").split("\0"):
         if path and path not in ("Cargo.lock", "test/reference/package-lock.json"):
-            if Path(path).stat().st_size >= 4000:
-                raise ValueError(f"oversized file {path}")
+            check_file(path)
     return git("rev-parse", "HEAD")
 
 

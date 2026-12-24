@@ -1,14 +1,30 @@
-# Ferris Auth
+<p align="center">
+  <a href="https://ferris-auth.github.io/">
+    <img src="docs/website/static/assets/ferris/ferris.svg" width="288" alt="Ferris Auth home — a rusty crab wearing a police cap and badge">
+  </a>
+</p>
 
-Minimum supported Rust version (MSRV) for this source tree is 1.94.0. See the [toolchain policy](docs/content/docs/installation.md#rust-toolchain).
+<h1 align="center"><a href="https://ferris-auth.github.io/">Ferris Auth</a></h1>
 
-[JWT](docs/content/docs/plugins/jwt.md) and [OAuth with MCP](docs/content/docs/plugins/mcp.md) are opt-in SeaORM profiles.
+<p align="center">
+  <a href="https://ferris-auth.github.io/docs/">Documentation</a> ·
+  <a href="https://ferris-auth.github.io/docs/setup/">Quickstart</a> ·
+  <a href="https://crates.io/crates/ferris-auth">crates.io</a>
+</p>
 
-**[Read the Rust documentation](docs/README.md)** · [Quickstart](docs/content/docs/installation.md) · [SeaORM adapter](docs/content/docs/adapters/sea-orm.md)
+Rust authentication for Axum with libSQL or optional [PostgreSQL](docs/content/docs/adapters/postgres.md).
+This prerelease targets Better Auth 1.7.32. Check [supported features](docs/v1.7.32.md)
+and [test progress](PROGRESS.md) before adopting it.
 
-[v1.7.32 pre-release scope and limitations](docs/v1.7.32.md)
-See the [package map](docs/layout.md), [test progress](PROGRESS.md) and [main library](packages/ferris-auth/src/lib.rs).
-Work in progress targeting Better Auth 1.7.32. Independent Rust authentication on Axum with libSQL or optional [PostgreSQL](docs/content/docs/adapters/postgres.md). See [Cargo installation and prereleases](docs/patch.md) for crates.io and the previous registry. See PROGRESS.md before use.
+Rust 1.94.0 or newer is required. See the [toolchain policy](docs/content/docs/installation.md#rust-toolchain)
+and [Cargo installation guide](docs/patch.md).
+
+[JWT](docs/content/docs/plugins/jwt.md) and [OAuth with MCP](docs/content/docs/plugins/mcp.md)
+are opt-in [SeaORM](docs/content/docs/adapters/sea-orm.md) profiles.
+
+## Explore the library
+
+[Documentation in this repository](docs/README.md) · [Package map](docs/layout.md) · [Library source](packages/ferris-auth/src/lib.rs)
 
 Run cargo test --workspace --locked and cargo run --locked --example parity. The example reads one JSON request per stdin line against a temporary synthetic database. For example
 
