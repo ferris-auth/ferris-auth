@@ -1,6 +1,6 @@
 import { db,ids,messages } from './library.mjs'
 import { clean,client } from './wire.mjs'
-import { action } from './sample.mjs'
+import { action,credentials } from './sample.mjs'
 import { writeFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 const models=['session','member','team','teamMember','apikey','passkey','twoFactor',
@@ -40,6 +40,6 @@ export function save(file){
   assert.equal(rows.length,new Set(rows.map(r=>r.id)).size)
   const json=rows.map(r=>JSON.stringify(r)).join('\n')+'\n'
   for(const msg of messages)assert.ok(!json.includes('"'+msg.code+'"'))
-  assert.ok(!json.includes('offline-fixture-only'))
+  assert.ok(!json.includes(credentials.password))
   writeFileSync(file+'.jsonl',json,{mode:0o600})
 }

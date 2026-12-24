@@ -38,7 +38,7 @@ def run():
     absent = "--reference-only" in sys.argv
     with TemporaryDirectory() as tmp:
         for name, flow in flows.items():
-            a = normalized(invoke(*js, flow, tmp))
+            a = normalized(invoke(*js, flow, tmp, native=True))
             b = [None]*len(flow) if absent else normalized(invoke(*rs, flow, tmp))
             blocked = False
             for (step, _), x, y in zip(flow, a, b, strict=True):

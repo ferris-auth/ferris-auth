@@ -16,7 +16,7 @@ def run():
         for name,flow in flows.items():
             right=normalized(invoke(*rs,flow,tmp))
             for label,cmd in [("original",js),("od",od)]:
-                left=normalized(invoke(*cmd,flow,tmp))
+                left=normalized(invoke(*cmd,flow,tmp,native=True))
                 blocked=False
                 for (step,_),a,b in zip(flow,left,right,strict=True):
                     tag,note=split(name,step,a,b)

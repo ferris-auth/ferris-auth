@@ -1,9 +1,12 @@
+RUST_FIXTURE_PASSWORD = "offline-fixture-only"
+
+
 def post(path, body):
     return dict(method="POST", path="/api/auth/" + path, body=body)
 
 
 def login(**fields):
-    data = dict(username="sample", password="offline-fixture-only")
+    data = dict(username="sample", password=RUST_FIXTURE_PASSWORD)
     return post("sign-in/username", data | fields)
 
 

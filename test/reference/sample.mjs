@@ -1,7 +1,8 @@
 import {company,db,ids} from './library.mjs'
 import { hashPassword } from 'better-auth/crypto'
+import { randomBytes } from 'node:crypto'
 
-export const credentials={username:'sample',password:'offline-fixture-only'}
+export const credentials={username:'sample',password:process.env.FERRIS_TEST_PASSWORD ?? randomBytes(24).toString('base64url')}
 company()
 db.prepare('UPDATE organization SET name=?,slug=? WHERE id=?').run('Home','home',ids.org)
 db.prepare('UPDATE user SET username=?,displayUsername=?,name=?,email=? WHERE id=?')
