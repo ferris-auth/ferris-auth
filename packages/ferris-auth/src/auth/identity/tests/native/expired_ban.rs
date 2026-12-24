@@ -10,8 +10,9 @@ async fn successful_standalone_session_clears_only_an_expired_ban() {
     ban(crate::auth::now_millis() + 60_000).await.unwrap();
     let sign = |password| post(&app, "", LOGIN, json!({"username":"fixture","password":password}));
     let denied = sign(PASSWORD).await;
-    assert_eq!(denied.status(), 401);
+    assert_eq!(denied.status(), 403);
     assert!(!denied.headers().contains_key("set-cookie"));
+    assert_eq!(body(denied).await["code"], "BANNED_USER");
     assert!(get(&app, &old_cookie, "/get-session").await.is_null());
 
     ban(1_i64).await.unwrap();

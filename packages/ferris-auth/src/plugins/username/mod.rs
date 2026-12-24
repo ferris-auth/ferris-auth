@@ -1,4 +1,5 @@
 mod availability;
+mod ban;
 mod update;
 mod write;
 pub(super) mod input;
@@ -21,9 +22,8 @@ use tokio::task::spawn_blocking;
 use zeroize::Zeroizing;
 
 use super::{
-    Auth, AuthResult, User,
+    Auth, AuthResult,
     credentials::{normalize_username, valid_password, verify_password},
-    read_user,
     session::create_session,
     unavailable,
 };
@@ -94,19 +94,7 @@ pub(super) async fn sign_in(
     let attempts = admit(&auth)?;
     auth.identity.challenge(input.turnstile).await?;
     let connection = auth.database.connect().map_err(unavailable)?;
-    use crate::adapters::Operation;
-    let record: Option<(Option<String>, User)> = auth
-        .adapter
-        .one(
-            &connection,
-            Operation::Login(auth.managed.is_some(), &username, super::now_millis()),
-            |r| {
-                let u = read_user(r)?;
-                Ok((r.optional_text("password")?, u))
-            },
-        )
-        .await
-        .map_err(unavailable)?;
+    let record = ban::credential(&auth, &connection, &username).await?;
     let (hash, user) = match record {
         Some((hash, user)) => (hash, Some(user)),
         None => (None, None),
@@ -125,6 +113,9 @@ pub(super) async fn sign_in(
         return Ok(e);
     }
     let user = user.filter(|_| verified).ok_or_else(denied)?;
+    if let Some(rejected) = ban::denial(&auth, &user) {
+        return Ok(rejected);
+    }
     if let Some(r) = auth.login_challenge(&headers, &user, hash, mfa, &opts).await? {
         attempts.1 = 0;
         return Ok(r);
