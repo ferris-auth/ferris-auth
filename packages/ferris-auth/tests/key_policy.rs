@@ -45,6 +45,21 @@ async fn run(selected: Adapter) {
     assert_eq!(k["metadata"]["env"], "demo");
     assert_eq!(k["remaining"], 1);
     let raw = k["key"].as_str().unwrap();
+    let wrong_config = p
+        .verify_api_key(sql, db, raw, "organization", &f.org, "workspace", "read")
+        .await
+        .unwrap();
+    assert_eq!(wrong_config["valid"], false);
+    assert_eq!(wrong_config["error"]["code"], "INVALID_API_KEY");
+    assert!(wrong_config["key"].is_null());
+    let listed = p
+        .call(sql, db, &f.member, "/api-key/list", json!({"configId":"user"}))
+        .await
+        .unwrap();
+    let issued = &listed["apiKeys"][0];
+    assert_eq!(issued["remaining"], 1);
+    assert_eq!(issued["requestCount"], 0);
+    assert!(issued["lastRefillAt"].is_null());
     let check = |action| p.verify(sql, db, raw, "user", &f.org, "workspace", action);
     assert!(
         verify_key(db, raw, "user", &f.org, "workspace", "read")
