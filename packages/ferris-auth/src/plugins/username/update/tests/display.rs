@@ -47,6 +47,7 @@ async fn standalone_display_validator_observes_configured_write_stage() {
         .unwrap()
         .unwrap();
     assert_eq!(stored.get::<i64>(0).unwrap(), 0);
+    drop(stored); // Release the read before writing through the router.
 
     for (router, value, expected) in [
         (&before, "ADA", "ADA"),
