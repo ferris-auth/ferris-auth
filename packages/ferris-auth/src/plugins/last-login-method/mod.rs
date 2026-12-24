@@ -1,4 +1,4 @@
-pub use auth_core::last_login::LastLoginOptions;
+pub use auth_core::last_login::{BeforeStoreCookie, LastLoginOptions};
 use axum::{
     http::{HeaderValue, header},
     response::Response,
@@ -30,23 +30,29 @@ pub(crate) fn issued_cookie(r: &Response) -> Option<&str> {
     if !r.status().is_success() {
         return None;
     }
-    let mut values = r.headers().get_all(header::SET_COOKIE).iter().filter_map(|h| {
-        let cookie = h.to_str().ok()?;
-        let value = cookie.strip_prefix("__Host-better-auth.session_token=")?;
-        (!cookie.contains("Max-Age=0")).then_some(value.split(';').next()?)
-    });
+    let mut values = r
+        .headers()
+        .get_all(header::SET_COOKIE)
+        .iter()
+        .filter_map(|h| {
+            let cookie = h.to_str().ok()?;
+            let value = cookie.strip_prefix("__Host-better-auth.session_token=")?;
+            (!cookie.contains("Max-Age=0")).then_some(value.split(';').next()?)
+        });
     let value = values.next()?;
     (!value.is_empty() && values.next().is_none()).then_some(value)
 }
 pub(crate) fn method<'a>(path: &'a str, opts: &LastLoginOptions) -> Option<&'a str> {
     let value = (opts.custom_resolve_method)(path).or_else(|| resolve_method(path))?;
     ((1..=64).contains(&value.len())
-        && value.bytes().all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b)))
+        && value
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b)))
     .then_some(value)
 }
 
 // Only after the session issuer has committed and set a fresh cookie.
-pub(crate) fn after(path: &str, r: &mut Response, opts: Option<&LastLoginOptions>) {
+pub(crate) async fn after(path: &str, r: &mut Response, opts: Option<&LastLoginOptions>) {
     if issued_cookie(r).is_none() {
         return;
     }
@@ -61,6 +67,14 @@ pub(crate) fn after(path: &str, r: &mut Response, opts: Option<&LastLoginOptions
     let Some(method) = method(path, o).filter(|m| (o.before_store_cookie)(path, m)) else {
         return;
     };
+    if let Some(review) = o.before_store_cookie_async {
+        if !matches!(
+            tokio::time::timeout(std::time::Duration::from_secs(1), review(path, method)).await,
+            Ok(true)
+        ) {
+            return;
+        }
+    }
     let value = format!(
         "{}={method}; Max-Age={}; Path=/; Secure; SameSite=Lax",
         o.cookie_name, o.max_age

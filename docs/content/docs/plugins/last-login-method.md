@@ -12,6 +12,14 @@ let builder = Builder::default().plugin(last_login_method()).unwrap();
 assert!(builder.plugins().has("last-login-method"));
 ```
 
+## Cookie approval
+
+Set `before_store_cookie_async` to check whether the readable hint should
+be written after successful sign-in. The synchronous veto runs first.
+The async check sees the route and resolved method. A denial or one-second
+timeout skips the hint. The session and optional database method keep
+their own lifecycle.
+
 ## Optional database storage
 
 Set `LastLoginOptions::store_in_database` to `true` on a fresh standalone

@@ -1,3 +1,9 @@
+use std::{future::Future, pin::Pin};
+
+/// Asynchronous cookie decision with access only to the route and method.
+pub type BeforeStoreCookie =
+    for<'a> fn(&'a str, &'a str) -> Pin<Box<dyn Future<Output = bool> + Send + 'a>>;
+
 /// Readable, non-authoritative cookie settings. Callbacks see the route only,
 /// never request headers, credentials or user data.
 #[derive(Clone, Debug)]
@@ -7,6 +13,7 @@ pub struct LastLoginOptions {
     pub store_in_database: bool,
     pub custom_resolve_method: fn(&str) -> Option<&'static str>,
     pub before_store_cookie: fn(&str, &str) -> bool,
+    pub before_store_cookie_async: Option<BeforeStoreCookie>,
 }
 impl Default for LastLoginOptions {
     fn default() -> Self {
@@ -16,6 +23,7 @@ impl Default for LastLoginOptions {
             store_in_database: false,
             custom_resolve_method: |_| None,
             before_store_cookie: |_, _| true,
+            before_store_cookie_async: None,
         }
     }
 }
@@ -33,7 +41,8 @@ impl LastLoginOptions {
 }
 impl crate::Registry {
     pub fn stores_last_login(&self) -> bool {
-        self.last_login_options().is_some_and(|options| options.store_in_database)
+        self.last_login_options()
+            .is_some_and(|options| options.store_in_database)
     }
     pub fn last_login_options(&self) -> Option<&LastLoginOptions> {
         self.0.iter().find_map(|p| match p {

@@ -1,6 +1,6 @@
 use super::*;
 use axum::response::IntoResponse;
-fn apply(o: &LastLoginOptions, ok: bool, clear: bool) -> Vec<String> {
+async fn apply(o: &LastLoginOptions, ok: bool, clear: bool) -> Vec<String> {
     let mut r = ().into_response();
     if !ok {
         *r.status_mut() = axum::http::StatusCode::UNAUTHORIZED;
@@ -12,7 +12,7 @@ fn apply(o: &LastLoginOptions, ok: bool, clear: bool) -> Vec<String> {
     };
     r.headers_mut()
         .append(header::SET_COOKIE, HeaderValue::from_static(v));
-    after("/sign-in/username", &mut r, Some(o));
+    after("/sign-in/username", &mut r, Some(o)).await;
     r.headers()
         .get_all(header::SET_COOKIE)
         .iter()
@@ -20,8 +20,8 @@ fn apply(o: &LastLoginOptions, ok: bool, clear: bool) -> Vec<String> {
         .map(|v| v.to_str().unwrap().to_owned())
         .collect()
 }
-#[test]
-fn successful_issue_only() {
+#[tokio::test]
+async fn successful_issue_only() {
     let mut o = LastLoginOptions {
         cookie_name: "__Host-method".into(),
         max_age: 120,
@@ -29,16 +29,16 @@ fn successful_issue_only() {
         ..Default::default()
     };
     assert_eq!(
-        apply(&o, true, false),
+        apply(&o, true, false).await,
         ["__Host-method=password; Max-Age=120; Path=/; Secure; SameSite=Lax"]
     );
-    assert!(apply(&o, false, false).is_empty());
-    assert!(apply(&o, true, true).is_empty());
+    assert!(apply(&o, false, false).await.is_empty());
+    assert!(apply(&o, true, true).await.is_empty());
     o.before_store_cookie = |_, _| false;
-    assert!(apply(&o, true, false).is_empty());
+    assert!(apply(&o, true, false).await.is_empty());
     o.before_store_cookie = |_, _| true;
     o.custom_resolve_method = |_| Some("x; Domain=other");
-    assert!(apply(&o, true, false).is_empty());
+    assert!(apply(&o, true, false).await.is_empty());
 }
 #[test]
 fn configuration_and_defaults() {
@@ -60,4 +60,26 @@ fn configuration_and_defaults() {
     assert_eq!(resolve_method("/callback/example"), Some("example"));
     assert_eq!(resolve_method("/sign-in/email"), Some("email"));
     assert_eq!(resolve_method("/sign-out"), None);
+}
+
+#[tokio::test]
+async fn asynchronous_decision_has_a_deadline_and_preserves_sync_veto() {
+    let mut o = LastLoginOptions {
+        before_store_cookie_async: Some(|path, method| {
+            Box::pin(async move {
+                tokio::task::yield_now().await;
+                path == "/sign-in/username" && method == "username"
+            })
+        }),
+        ..Default::default()
+    };
+    assert_eq!(apply(&o, true, false).await.len(), 1);
+    assert!(apply(&o, false, false).await.is_empty());
+    o.before_store_cookie_async = Some(|_, _| Box::pin(async { false }));
+    assert!(apply(&o, true, false).await.is_empty());
+    o.before_store_cookie_async = Some(|_, _| Box::pin(std::future::pending()));
+    assert!(apply(&o, true, false).await.is_empty());
+    o.before_store_cookie = |_, _| false;
+    o.before_store_cookie_async = Some(|_, _| panic!("sync veto must short-circuit"));
+    assert!(apply(&o, true, false).await.is_empty());
 }

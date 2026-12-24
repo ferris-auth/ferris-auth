@@ -37,7 +37,7 @@ pub(super) async fn browser_origin(
             let write = last_login::remember(&auth, &path, &response, options);
             let _ = timeout(Duration::from_secs(2), write).await;
         }
-        crate::plugins::last_login_method::after(&path, &mut response, options);
+        crate::plugins::last_login_method::after(&path, &mut response, options).await;
     }
     let headers = response.headers_mut();
     headers.insert(
