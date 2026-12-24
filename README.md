@@ -1,51 +1,54 @@
 <p align="center">
   <a href="https://ferris-auth.github.io/">
-    <img src="docs/website/static/assets/ferris/ferris.svg" width="288" alt="Ferris Auth home — a rusty crab in a police cap and badge raising one claw">
+    <img src="docs/website/static/assets/ferris/ferris.svg" width="288" alt="Ferris Auth home — a rusty crab in a police cap raising one claw">
   </a>
 </p>
 
 <h1 align="center"><a href="https://ferris-auth.github.io/">Ferris Auth</a></h1>
 
-<p align="center">
-  <a href="https://ferris-auth.github.io/docs/">Documentation</a> ·
-  <a href="https://ferris-auth.github.io/docs/setup/">Quickstart</a> ·
-  <a href="https://crates.io/crates/ferris-auth">crates.io</a>
-</p>
+**[Documentation](https://ferris-auth.github.io/docs/)** · [Quickstart](https://ferris-auth.github.io/docs/setup/) · [crates.io](https://crates.io/crates/ferris-auth) · [Release](https://github.com/ferris-auth/ferris-auth/releases/tag/v1.7.32-rust.10)
 
-Rust authentication for Axum with libSQL or optional [PostgreSQL](docs/content/docs/adapters/postgres.md).
-This prerelease targets Better Auth 1.7.32. Check [supported features](docs/v1.7.32.md)
-and [test progress](PROGRESS.md) before adopting it.
+Rust authentication for Axum with libSQL or optional [PostgreSQL](docs/content/docs/adapters/postgres.md). Requires Rust 1.94.0 or newer.
 
 Ferris Auth is an independent Rust implementation inspired by Better Auth.
 It is not affiliated with or endorsed by Better Auth, the Rust Project, or the Rust Foundation.
 
-Rust 1.94.0 or newer is required. See the [toolchain policy](docs/content/docs/installation.md#rust-toolchain)
-and [Cargo installation guide](docs/patch.md).
+## Plugin and feature support
 
-[JWT](docs/content/docs/plugins/jwt.md) and [OAuth with MCP](docs/content/docs/plugins/mcp.md)
-are opt-in [SeaORM](docs/content/docs/adapters/sea-orm.md) profiles.
+This table describes **1.7.32-rust.10**, targeting [Better Auth 1.7.32](https://github.com/better-auth/better-auth/releases/tag/v1.7.32).
 
-## Explore the library
+| Feature | Released support |
+| --- | --- |
+| Axum, libSQL, PostgreSQL | **Supported.** Direct libSQL or explicit SeaORM. PostgreSQL requires the `postgres` feature. |
+| Username, Admin | **Partial.** Username sessions and administrator reads. Public sign-up and admin writes are outside this release. |
+| Organizations and Teams | **Partial.** Membership reads and selected team and member operations. No client organization creation, invitation delivery or active-organization switching. |
+| Two-factor, Passkey | **Partial.** TOTP, recovery codes and WebAuthn through Ferris ceremony routes. Standard upstream passkey routes and discoverable sign-in are outside this release. |
+| Last Login Method, Captcha | **Partial.** A cookie hint and optional Turnstile on supported sign-in routes. |
+| API Key | **Partial.** Scoped user and organization keys with finite budgets. Automatic refill and key-backed identities are outside this release. |
+| JWT, OAuth Provider, MCP | **Partial.** Opt-in SeaORM profiles with Ed25519/JWKS, PKCE for pre-registered clients and stateless JSON MCP. Refresh, dynamic client registration and streaming are outside this release. |
+| Phone Number, Agent Auth, SSO, SCIM | **Not ported.** Phone OTP is a standalone helper. |
+| Sign-in and sessions | **Not ported.** Anonymous, Custom Session, Email OTP, Generic OAuth, Magic Link, Multi Session, OAuth Popup, OAuth Proxy, One Tap, Sign In With Ethereum. |
+| Tokens and devices | **Not ported.** Bearer, Device Authorization, CIMD, One-Time Token. |
+| Utilities and clients | **Not ported.** Have I Been Pwned, i18n, OpenAPI, Test Utils, Electron, Expo. |
+| Payments and integrations | **Not ported.** Autumn, Commet, Creem, Dodo Payments, Polar, Stripe, Dub. [Upstream catalog](https://better-auth.com/docs/plugins) |
 
-[Documentation in this repository](docs/README.md) · [Package map](docs/layout.md) · [Library source](packages/ferris-auth/src/lib.rs)
+**Review only.** Expanded admin and team management, additional factor operations, discoverable passkeys, API-key refills and further JWT/OAuth/MCP behavior. See [release limits](docs/v1.7.32.md) and [test progress](PROGRESS.md).
 
-Run cargo test --workspace --locked and cargo run --locked --example parity. The example reads one JSON request per stdin line against a temporary synthetic database. For example
+## Get started
 
-    {"method":"POST","path":"/api/auth/sign-in/username","body":{"username":"sample","password":"offline-fixture-only"}}
-    {"method":"GET","path":"/api/auth/get-session"}
-    {"method":"POST","path":"/api/auth/sign-out","body":{}}
+In your Cargo project, install the published prerelease.
 
-For comparison use Node 26, Python 3.11+ and the exact versions in test/reference/package.json. Run npm ci --ignore-scripts inside test/reference, generate surface.json there with node surface.mjs and run python3 -B test/compare/run.py at the root. Use RUST_CMD pointing to the absolute compiled parity example for fast repeat runs.
+```sh
+cargo add ferris-auth@=1.7.32-rust.10
+```
 
-Derived from MIT-licensed Rust components and Better Auth plugin contracts. See LICENSE and LICENSE-BETTER-AUTH.md. The TypeScript implementation is only an offline differential reference.
+From a Ferris Auth source checkout, run the tests and the standalone example.
 
-Use Builder::default().plugin(...) to register the desired plugins in order, then call build with a dedicated database and Config. See [the runnable example](packages/ferris-auth/examples/parity.rs). No plugins are registered by default. Enabling two-factor requires an application-specific keyring. Never share databases, session cookies or encryption keys between applications.
+```sh
+cargo test --workspace --locked
+cargo run --locked --example quickstart
+```
 
-### Upgrading libSQL consumers
+Register plugins explicitly with `Builder::default().plugin(...)`. Use a dedicated database and keyring. libSQL consumers need `libsql = "0.10.0"`. See the [router example](packages/ferris-auth/examples/quickstart.rs), [package map](docs/layout.md) and [plugin guides](docs/README.md#plugin-guides).
 
-When using this source revision, align application and test dependencies on
-`libsql = "0.10.0"` before passing a database or connection into the library.
-The 0.9 and 0.10 types are distinct. Keep existing database files and keyrings.
-The schema marker, Argon2id password records, encrypted TOTP records and
-unpadded base64url digests retain their previous formats. The workspace tests
-include synthetic records produced with the earlier dependencies.
+Derived from MIT-licensed Rust components and Better Auth plugin contracts. See [LICENSE](LICENSE) and [upstream attribution](LICENSE-BETTER-AUTH.md).
