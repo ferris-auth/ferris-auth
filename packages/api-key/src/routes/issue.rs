@@ -1,6 +1,6 @@
 use super::*;
 pub(super) async fn create(
-    db: &Connection,
+    db: Store<'_, impl Compiler>,
     a: &Actor,
     b: &Value,
     c: &str,
@@ -30,15 +30,19 @@ pub(super) async fn create(
     let permissions = json!({"workspace":["read"]});
     let (k, t) = (id(), now());
     let expiry = t + 2_592_000_000;
-    db.execute("INSERT INTO apikey(id,configId,name,start,referenceId,key,enabled,expiresAt,
-        createdAt,updatedAt,permissions,rateLimitEnabled,rateLimitMax,rateLimitTimeWindow,requestCount)
-        VALUES(?,?,?,?,?,?,1,?,?,?,?,1,10,86400000,0)",
-        params![k.as_str(),c,name,start,r,hash(&raw),expiry,t,t,permissions.to_string()]).await?;
-    db.execute(
-        "INSERT INTO key_scope(keyId,organizationId,issuerId) VALUES(?,?,?)",
-        params![k.as_str(), a.org.as_str(), a.user.as_str()],
-    )
+    db.execute(Op::Create(NewKey {
+        id: &k,
+        config: c,
+        name,
+        start,
+        reference: r,
+        digest: &hash(&raw),
+        expires: expiry,
+        now: t,
+        permissions: &permissions.to_string(),
+    }))
     .await?;
+    db.execute(Op::Scope(&k, &a.org, &a.user)).await?;
     let mut out = output::load(db, &k).await?;
     out["key"] = Value::String(raw);
     Ok(out)

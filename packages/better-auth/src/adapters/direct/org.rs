@@ -1,0 +1,35 @@
+mod sql;
+use auth_core::storage::org::Op::{self, *};
+use libsql::{Result, Value, params};
+macro_rules! bind {
+    ($sql:expr, $($arg:expr),+ $(,)?) => {
+        Ok(($sql.into(),params![$($arg),+].into_iter().collect::<Result<Vec<_>>>()?))
+    }
+}
+pub(crate) fn build(op: Op<'_>) -> Result<(String, Vec<Value>)> {
+    match op {
+        Actor(session, t) => bind!(sql::ACTOR, session, t),
+        Role(user, org) => bind!(sql::ROLE, user, org),
+        Members(org, one, user) => bind!(sql::MEMBERS, org, one as i64, user),
+        TeamMembers(team, org) => bind!(sql::TEAM_MEMBERS, team, org),
+        Organizations(user) => bind!(sql::ORGANIZATIONS, user),
+        Target(org, id) => bind!(sql::TARGET, org, id),
+        ClearTeams(user, org) => bind!(sql::CLEAR_TEAMS, user, org),
+        ClearSessions(user, org) => bind!(sql::CLEAR_SESSIONS, user, org),
+        Remove(id, org) => bind!(sql::REMOVE, id, org),
+        Owner(user) => bind!(sql::OWNER, user),
+        Slug(slug) => bind!(sql::SLUG, slug),
+        Create(id, name, slug, t) => bind!(sql::CREATE, id, name, slug, t),
+        AddOwner(id, org, user, t) => bind!(sql::ADD_OWNER, id, org, user, t),
+        Rename(name, t, team, org) => bind!(sql::RENAME, name, t, team, org),
+        Created(team) => bind!(sql::CREATED, team),
+        Member(org, user) => bind!(sql::MEMBER, org, user),
+        DropMember(team, user) => bind!(sql::DROP_MEMBER, team, user),
+        ClearActive(user, team, org) => bind!(sql::CLEAR_ACTIVE, user, team, org),
+        NewTeam(id, org, name, t) => bind!(sql::NEW_TEAM, id, org, name, t, t),
+        Add(id, team, user, key, t) => bind!(sql::ADD, id, team, user, key, t),
+        Membership(team, user) => bind!(sql::MEMBERSHIP, team, user),
+        Teams(org) => bind!(sql::TEAMS, org),
+        Team(team, org) => bind!(sql::TEAM, team, org),
+    }
+}

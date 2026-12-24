@@ -1,13 +1,13 @@
 use super::*;
-pub(super) async fn list(db: &Connection, a: &Actor, path: &str) -> Result<Value> {
+pub(super) async fn list(
+    adapter: Adapter,
+    db: &Connection,
+    a: &Actor,
+    path: &str,
+) -> Result<Value> {
     let one = path == "/organization/get-active-member";
-    let mut rows = db
-        .query(
-            "SELECT m.id,m.userId,m.role,m.createdAt,u.name,u.email,u.image
-        FROM member m JOIN user u ON m.userId=u.id WHERE m.organizationId=? AND
-        (?=0 OR m.userId=?) ORDER BY m.id",
-            params![a.org.as_str(), one as i64, a.user.as_str()],
-        )
+    let mut rows = adapter
+        .query(db, Operation::Org(Op::Members(&a.org, one, &a.user)))
         .await?;
     let mut all = vec![];
     while let Some(r) = rows.next().await? {
@@ -27,24 +27,24 @@ pub(super) async fn list(db: &Connection, a: &Actor, path: &str) -> Result<Value
     Ok(json!({"members":all,"total":all.len()}))
 }
 // Reconfirm the current tenant only. Switching requires host policy.
-pub(super) async fn select(db: &Connection, a: &Actor, b: &Value) -> Result<Value> {
+pub(super) async fn select(
+    adapter: Adapter,
+    db: &Connection,
+    a: &Actor,
+    b: &Value,
+) -> Result<Value> {
     if input(b, "organizationId")? != a.org {
         return Err(err(403, "FORBIDDEN"));
     }
-    let all = org::start(db, "", &a.user, "/organization/list", b).await?;
+    let all = org::start(adapter, db, "", &a.user, "/organization/list", b).await?;
     all.as_array()
         .and_then(|list| list.iter().find(|v| v["id"] == a.org))
         .cloned()
         .ok_or(err(400, "ORGANIZATION_NOT_FOUND"))
 }
-pub(super) async fn team(db: &Connection, a: &Actor, id: &str) -> Result<Value> {
-    let mut rows = db
-        .query(
-            "SELECT tm.id,tm.userId,tm.createdAt FROM teamMember tm
-        JOIN team t ON tm.teamId=t.id JOIN member m ON m.userId=tm.userId
-        AND m.organizationId=t.organizationId WHERE tm.teamId=? AND t.organizationId=?",
-            [id, a.org.as_str()],
-        )
+pub(super) async fn team(adapter: Adapter, db: &Connection, a: &Actor, id: &str) -> Result<Value> {
+    let mut rows = adapter
+        .query(db, Operation::Org(Op::TeamMembers(id, &a.org)))
         .await?;
     let mut all = vec![];
     let mut allowed = false;

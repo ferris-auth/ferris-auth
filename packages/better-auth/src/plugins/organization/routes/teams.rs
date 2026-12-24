@@ -1,27 +1,28 @@
 use super::*;
-pub(super) async fn create(db: &Connection, o: &str, name: &str) -> Result<Value> {
+pub(super) async fn create(
+    adapter: Adapter,
+    db: &Connection,
+    o: &str,
+    name: &str,
+) -> Result<Value> {
     let (team, t) = (id(), now());
-    db.execute(
-        "INSERT INTO team(id,organizationId,name,createdAt,updatedAt,memberCount)
-        VALUES(?,?,?,?,?,0)",
-        params![team.as_str(), o, name, t, t],
-    )
-    .await?;
+    adapter
+        .execute(db, Operation::Org(Op::NewTeam(&team, o, name, t)))
+        .await?;
     Ok(json!({"id":team,"organizationId":o,"name":name,"createdAt":date(t)?,"updatedAt":date(t)?}))
 }
-pub(super) async fn add(db: &Connection, team: &str, user: &str) -> Result<Value> {
+pub(super) async fn add(
+    adapter: Adapter,
+    db: &Connection,
+    team: &str,
+    user: &str,
+) -> Result<Value> {
     let key = hash(&json!([team, user]).to_string());
-    db.execute(
-        "INSERT INTO teamMember(id,teamId,userId,membershipKey,createdAt)
-        VALUES(?,?,?,?,?) ON CONFLICT DO NOTHING",
-        params![id(), team, user, key, now()],
-    )
-    .await?;
-    let row = db
-        .query(
-            "SELECT id,createdAt FROM teamMember WHERE teamId=? AND userId=?",
-            [team, user],
-        )
+    adapter
+        .execute(db, Operation::Org(Op::Add(&id(), team, user, &key, now())))
+        .await?;
+    let row = adapter
+        .query(db, Operation::Org(Op::Membership(team, user)))
         .await?
         .next()
         .await?
@@ -31,20 +32,20 @@ pub(super) async fn add(db: &Connection, team: &str, user: &str) -> Result<Value
         "teamId":team,"userId":user}),
     )
 }
-pub(super) async fn route(db: &Connection, a: &Actor, path: &str, b: &Value) -> Result<Value> {
+pub(super) async fn route(
+    adapter: Adapter,
+    db: &Connection,
+    a: &Actor,
+    path: &str,
+    b: &Value,
+) -> Result<Value> {
     let o = a.org.as_str();
     match path {
         "/organization/list-team-members" => {
-            return members::team(db, a, input(b, "teamId")?).await;
+            return members::team(adapter, db, a, input(b, "teamId")?).await;
         }
         "/organization/list-teams" => {
-            let mut rows = db
-                .query(
-                    "SELECT id,name,createdAt,updatedAt FROM team
-                WHERE organizationId=? ORDER BY id",
-                    [o],
-                )
-                .await?;
+            let mut rows = adapter.query(db, Operation::Org(Op::Teams(o))).await?;
             let mut teams = vec![];
             while let Some(row) = rows.next().await? {
                 teams.push(
@@ -57,7 +58,7 @@ pub(super) async fn route(db: &Connection, a: &Actor, path: &str, b: &Value) -> 
         }
         "/organization/create-team" => {
             a.require_admin("YOU_ARE_NOT_ALLOWED_TO_CREATE_TEAMS_IN_THIS_ORGANIZATION")?;
-            return create(db, o, input(b, "name")?).await;
+            return create(adapter, db, o, input(b, "name")?).await;
         }
         "/organization/update-team" => {
             a.require_admin("YOU_ARE_NOT_ALLOWED_TO_UPDATE_THIS_TEAM")?
@@ -71,13 +72,11 @@ pub(super) async fn route(db: &Connection, a: &Actor, path: &str, b: &Value) -> 
         _ => return Err(err(404, "NOT_FOUND")),
     }
     let team = input(b, "teamId")?;
-    db.query(
-        "SELECT id FROM team WHERE id=? AND organizationId=?",
-        [team, o],
-    )
-    .await?
-    .next()
-    .await?
-    .ok_or(err(400, "TEAM_NOT_FOUND"))?;
-    team_change::change(db, o, team, path, b).await
+    adapter
+        .query(db, Operation::Org(Op::Team(team, o)))
+        .await?
+        .next()
+        .await?
+        .ok_or(err(400, "TEAM_NOT_FOUND"))?;
+    team_change::change(adapter, db, o, team, path, b).await
 }

@@ -1,0 +1,92 @@
+use auth_core::storage::org::Op;
+use sea_orm::{
+    DbBackend, Statement,
+    sea_query::{Expr, ExprTrait, Order, Query},
+};
+pub(super) mod columns;
+use columns::Col::*;
+pub(super) mod read;
+mod writes;
+
+pub fn build(db: DbBackend, op: Op<'_>) -> Statement {
+    match op {
+        Op::Actor(id, t) => read::actor(db, id, t),
+        Op::Role(user, org) => read::role(db, user, org),
+        Op::Members(org, one, user) => read::members(db, org, one, user),
+        Op::TeamMembers(team, org) => read::team_members(db, team, org),
+        Op::Organizations(user) => read::organizations(db, user),
+        Op::Target(org, id) => db.build(
+            Query::select()
+                .columns([UserId, Role])
+                .from(Member)
+                .and_where(Expr::col(OrganizationId).eq(org))
+                .and_where(Expr::col(Id).eq(id)),
+        ),
+        Op::ClearTeams(user, org) => writes::clear(db, user, org),
+        Op::ClearSessions(user, org) => db.build(
+            Query::delete()
+                .from_table(Session)
+                .and_where(Expr::col(UserId).eq(user))
+                .and_where(Expr::col(ActiveOrganizationId).eq(org)),
+        ),
+        Op::Remove(id, org) => db.build(
+            Query::delete()
+                .from_table(Member)
+                .and_where(Expr::col(Id).eq(id))
+                .and_where(Expr::col(OrganizationId).eq(org)),
+        ),
+        Op::Owner(user) => read::owner(db, user),
+        Op::Slug(slug) => db.build(
+            Query::select()
+                .column(Id)
+                .from(Organization)
+                .and_where(Expr::col(Slug).eq(slug)),
+        ),
+        Op::Create(id, name, slug, t) => writes::create(db, id, name, slug, t),
+        Op::AddOwner(id, org, user, t) => writes::owner(db, id, org, user, t),
+        Op::Rename(name, t, team, org) => writes::rename(db, name, t, team, org),
+        Op::Created(team) => db.build(
+            Query::select()
+                .column(CreatedAt)
+                .from(Team)
+                .and_where(Expr::col(Id).eq(team)),
+        ),
+        Op::Member(org, user) => db.build(
+            Query::select()
+                .column(Id)
+                .from(Member)
+                .and_where(Expr::col(OrganizationId).eq(org))
+                .and_where(Expr::col(UserId).eq(user)),
+        ),
+        Op::DropMember(team, user) => db.build(
+            Query::delete()
+                .from_table(TeamMember)
+                .and_where(Expr::col(TeamId).eq(team))
+                .and_where(Expr::col(UserId).eq(user)),
+        ),
+        Op::ClearActive(user, team, org) => writes::clear_active(db, user, team, org),
+        Op::NewTeam(id, org, name, t) => writes::new_team(db, id, org, name, t),
+        Op::Add(id, team, user, key, t) => writes::add(db, id, team, user, key, t),
+        Op::Membership(team, user) => db.build(
+            Query::select()
+                .columns([Id, CreatedAt])
+                .from(TeamMember)
+                .and_where(Expr::col(TeamId).eq(team))
+                .and_where(Expr::col(UserId).eq(user)),
+        ),
+        Op::Teams(org) => db.build(
+            Query::select()
+                .columns([Id, Name, CreatedAt, UpdatedAt])
+                .from(Team)
+                .and_where(Expr::col(OrganizationId).eq(org))
+                .order_by(Id, Order::Asc),
+        ),
+        Op::Team(team, org) => db.build(
+            Query::select()
+                .column(Id)
+                .from(Team)
+                .and_where(Expr::col(Id).eq(team))
+                .and_where(Expr::col(OrganizationId).eq(org)),
+        ),
+    }
+}

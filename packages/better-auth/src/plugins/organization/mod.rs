@@ -1,10 +1,12 @@
 //! Server-only operations. Never accept a session ID directly from HTTP.
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
-use libsql::{Connection, TransactionBehavior, params};
+use libsql::{Connection, TransactionBehavior};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use uuid::Uuid;
 mod dispatch;
+use crate::adapters::{Adapter, Operation};
+use auth_core::storage::org::Op;
 #[path = "routes/members.rs"]
 mod members;
 #[path = "routes/org.rs"]
@@ -73,10 +75,21 @@ impl Organization {
         path: &str,
         body: Value,
     ) -> Result<Value> {
+        self.call_with(Adapter::default(), db, session_id, path, body)
+            .await
+    }
+    pub async fn call_with(
+        self,
+        adapter: Adapter,
+        db: &Connection,
+        session_id: &str,
+        path: &str,
+        body: Value,
+    ) -> Result<Value> {
         let tx = db
             .transaction_with_behavior(TransactionBehavior::Immediate)
             .await?;
-        let result = self.dispatch(&tx, session_id, path, &body).await;
+        let result = self.dispatch(adapter, &tx, session_id, path, &body).await;
         if result.is_ok() {
             tx.commit().await?;
         } else {
@@ -91,7 +104,18 @@ impl Organization {
         name: &str,
         slug: &str,
     ) -> Result<Value> {
-        provision::provision(db, owner, name, slug, self.teams).await
+        self.provision_with(Adapter::default(), db, owner, name, slug)
+            .await
+    }
+    pub async fn provision_with(
+        self,
+        adapter: Adapter,
+        db: &Connection,
+        owner: &str,
+        name: &str,
+        slug: &str,
+    ) -> Result<Value> {
+        provision::provision(adapter, db, owner, name, slug, self.teams).await
     }
 }
 

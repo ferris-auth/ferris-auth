@@ -5,14 +5,9 @@ pub(super) fn date(t: i64) -> Result<String> {
         .ok_or(err(500, "INVALID_DATE"))
 }
 // Explicit allowlist. Neither key nor opaque storage metadata can escape.
-pub(super) async fn load(db: &Connection, id: &str) -> Result<Value> {
+pub(super) async fn load(db: Store<'_, impl Compiler>, id: &str) -> Result<Value> {
     let r = db
-        .query(
-            "SELECT id,name,start,configId,referenceId,enabled,expiresAt,
-        createdAt,updatedAt,requestCount,lastRequest,permissions,rateLimitEnabled,
-        rateLimitTimeWindow,rateLimitMax,remaining FROM apikey WHERE id=?",
-            [id],
-        )
+        .query(Op::Output(id))
         .await?
         .next()
         .await?

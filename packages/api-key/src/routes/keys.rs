@@ -1,5 +1,10 @@
 use super::*;
-pub(super) async fn route(db: &Connection, a: &Actor, path: &str, b: &Value) -> Result<Value> {
+pub(super) async fn route(
+    db: Store<'_, impl Compiler>,
+    a: &Actor,
+    path: &str,
+    b: &Value,
+) -> Result<Value> {
     if b.get("userId").is_some() {
         return Err(err(401, "UNAUTHORIZED_SESSION"));
     }
@@ -22,22 +27,7 @@ pub(super) async fn route(db: &Connection, a: &Actor, path: &str, b: &Value) -> 
         "/api-key/delete" => {
             let key = input(b, "keyId")?;
             let count = db
-                .execute(
-                    "DELETE FROM apikey WHERE id=? AND configId=? AND referenceId=?
-                AND EXISTS(SELECT 1 FROM key_scope WHERE keyId=apikey.id
-                AND organizationId=? AND (apikey.configId='organization' OR issuerId=?))
-                AND (configId='user' OR EXISTS(
-                    SELECT 1 FROM member WHERE organizationId=apikey.referenceId
-                    AND userId=? AND role='owner'))",
-                    params![
-                        key,
-                        config,
-                        reference,
-                        a.org.as_str(),
-                        a.user.as_str(),
-                        a.user.as_str()
-                    ],
-                )
+                .execute(Op::Delete(key, config, reference, &a.org, &a.user))
                 .await?;
             if count != 1 {
                 return Err(err(404, "KEY_NOT_FOUND"));
@@ -46,12 +36,7 @@ pub(super) async fn route(db: &Connection, a: &Actor, path: &str, b: &Value) -> 
         }
         "/api-key/list" => {
             let mut rows = db
-                .query(
-                    "SELECT id FROM apikey
-                JOIN key_scope ON keyId=apikey.id WHERE configId=? AND referenceId=?
-                AND organizationId=? AND (configId='organization' OR issuerId=?) ORDER BY id",
-                    params![config, reference, a.org.as_str(), a.user.as_str()],
-                )
+                .query(Op::List(config, reference, &a.org, &a.user))
                 .await?;
             let mut keys = Vec::new();
             while let Some(row) = rows.next().await? {

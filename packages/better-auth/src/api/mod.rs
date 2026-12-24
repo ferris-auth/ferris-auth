@@ -1,4 +1,5 @@
 use super::*;
+use crate::adapters::{Adapter, Operation};
 use axum::{
     Json,
     extract::{Request, State},
@@ -59,7 +60,16 @@ async fn dispatch(State(auth): State<Arc<Auth>>, req: Request) -> AuthResult<Res
     }
     let db = auth.database.connect().map_err(unavailable)?;
     Ok(
-        match execute(&db, &session.id, &path, input, auth.plugins.teams()).await {
+        match execute(
+            auth.adapter,
+            &db,
+            &session.id,
+            &path,
+            input,
+            auth.plugins.teams(),
+        )
+        .await
+        {
             Ok(value) => Json(value).into_response(),
             Err(e) => (
                 StatusCode::from_u16(e.status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR),
@@ -70,6 +80,7 @@ async fn dispatch(State(auth): State<Arc<Auth>>, req: Request) -> AuthResult<Res
     )
 }
 async fn execute(
+    adapter: Adapter,
     db: &Connection,
     session: &str,
     path: &str,
@@ -77,14 +88,22 @@ async fn execute(
     teams: bool,
 ) -> Result<Value, ApiError> {
     if path.starts_with("/api-key/") {
-        return auth_api_key::call(db, session, path, body)
-            .await
-            .map_err(|e| ApiError {
-                code: e.code,
-                status: e.status,
-            });
+        return auth_api_key::call_with(
+            move |op| adapter.parts(Operation::Keys(op)),
+            db,
+            session,
+            path,
+            body,
+        )
+        .await
+        .map_err(|e| ApiError {
+            code: e.code,
+            status: e.status,
+        });
     }
-    Organization { teams }.call(db, session, path, body).await
+    Organization { teams }
+        .call_with(adapter, db, session, path, body)
+        .await
 }
 use crate::plugins::organization::{ApiError, Organization};
 use libsql::Connection;

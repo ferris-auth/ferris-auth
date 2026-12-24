@@ -1,6 +1,7 @@
 use super::*;
 /// Trusted bootstrap only. Never mount as a client endpoint.
 pub async fn provision(
+    adapter: Adapter,
     db: &Connection,
     owner_id: &str,
     name: &str,
@@ -10,7 +11,7 @@ pub async fn provision(
     let tx = db
         .transaction_with_behavior(TransactionBehavior::Immediate)
         .await?;
-    let result = create(&tx, owner_id, name, slug, enabled).await;
+    let result = create(adapter, &tx, owner_id, name, slug, enabled).await;
     if result.is_ok() {
         tx.commit().await?
     } else {
@@ -20,6 +21,7 @@ pub async fn provision(
 }
 
 async fn create(
+    adapter: Adapter,
     db: &Connection,
     user: &str,
     name: &str,
@@ -36,17 +38,14 @@ async fn create(
     {
         return Err(err(400, "INVALID_INPUT"));
     }
-    db.query(
-        "SELECT id FROM user WHERE id=? AND role IN ('user','admin','superadmin')
-        AND coalesce(banned,0)=0",
-        [user],
-    )
-    .await?
-    .next()
-    .await?
-    .ok_or(err(403, "FORBIDDEN"))?;
-    if db
-        .query("SELECT id FROM organization WHERE slug=?", [slug])
+    adapter
+        .query(db, Operation::Org(Op::Owner(user)))
+        .await?
+        .next()
+        .await?
+        .ok_or(err(403, "FORBIDDEN"))?;
+    if adapter
+        .query(db, Operation::Org(Op::Slug(slug)))
         .await?
         .next()
         .await?
@@ -55,20 +54,15 @@ async fn create(
         return Err(err(400, "ORGANIZATION_ALREADY_EXISTS"));
     }
     let (o, m, t) = (id(), id(), now());
-    db.execute(
-        "INSERT INTO organization(id,name,slug,createdAt) VALUES(?,?,?,?)",
-        params![o.as_str(), name, slug, t],
-    )
-    .await?;
-    db.execute(
-        "INSERT INTO member(id,organizationId,userId,role,createdAt)
-        VALUES(?,?,?,'owner',?)",
-        params![m.as_str(), o.as_str(), user, t],
-    )
-    .await?;
+    adapter
+        .execute(db, Operation::Org(Op::Create(&o, name, slug, t)))
+        .await?;
+    adapter
+        .execute(db, Operation::Org(Op::AddOwner(&m, &o, user, t)))
+        .await?;
     if enabled {
-        let team = teams::create(db, &o, name).await?;
-        teams::add(db, team["id"].as_str().unwrap(), user).await?;
+        let team = teams::create(adapter, db, &o, name).await?;
+        teams::add(adapter, db, team["id"].as_str().unwrap(), user).await?;
     }
     Ok(json!({"id":o,"name":name,"slug":slug,"createdAt":date(t)?,
         "members":[{"id":m,"userId":user,"organizationId":o,"role":"owner","createdAt":date(t)?}]}))

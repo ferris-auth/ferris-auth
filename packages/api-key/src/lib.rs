@@ -1,7 +1,7 @@
 //! Server-only operations. Never accept a session ID directly from HTTP.
-use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
-use libsql::{params, Connection, TransactionBehavior};
-use serde_json::{json, Value};
+use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
+use libsql::{Connection, TransactionBehavior};
+use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use uuid::Uuid;
 #[path = "routes/issue.rs"]
@@ -12,7 +12,12 @@ mod keys;
 mod output;
 #[path = "routes/verify.rs"]
 mod verify;
-pub use verify::verify_key;
+pub use verify::{verify_key, verify_key_with};
+pub mod direct;
+mod store;
+use auth_core::storage::keys::{NewKey, Op};
+pub use store::Compiler;
+use store::Store;
 #[derive(Debug)]
 pub struct ApiError {
     pub status: u16,
@@ -52,10 +57,19 @@ struct Actor {
     role: String,
 }
 pub async fn call(db: &Connection, session_id: &str, path: &str, body: Value) -> Result<Value> {
+    call_with(direct::build, db, session_id, path, body).await
+}
+pub async fn call_with(
+    compile: impl Compiler,
+    db: &Connection,
+    session_id: &str,
+    path: &str,
+    body: Value,
+) -> Result<Value> {
     let tx = db
         .transaction_with_behavior(TransactionBehavior::Immediate)
         .await?;
-    let result = dispatch(&tx, session_id, path, &body).await;
+    let result = dispatch(Store(&tx, compile), session_id, path, &body).await;
     if result.is_ok() {
         tx.commit().await?;
     } else {
@@ -63,14 +77,14 @@ pub async fn call(db: &Connection, session_id: &str, path: &str, body: Value) ->
     }
     result
 }
-async fn dispatch(db: &Connection, session: &str, path: &str, b: &Value) -> Result<Value> {
+async fn dispatch(
+    db: Store<'_, impl Compiler>,
+    session: &str,
+    path: &str,
+    b: &Value,
+) -> Result<Value> {
     let row = db
-        .query(
-            "SELECT s.userId, s.activeOrganizationId FROM eligible_session s
-        JOIN user u ON u.id=s.userId WHERE s.id=? AND s.expiresAt>?2 AND s.allowedFrom<=?2
-        AND u.role IN ('user','admin','superadmin')",
-            params![session, now()],
-        )
+        .query(Op::Actor(session, now()))
         .await?
         .next()
         .await?
@@ -83,10 +97,7 @@ async fn dispatch(db: &Connection, session: &str, path: &str, b: &Value) -> Resu
         return Err(denied);
     }
     let role = db
-        .query(
-            "SELECT role FROM member WHERE userId=? AND organizationId=?",
-            params![user.clone(), org.clone()],
-        )
+        .query(Op::Role(&user, &org))
         .await?
         .next()
         .await?

@@ -1,6 +1,7 @@
 use super::*;
 
 pub(super) async fn start(
+    adapter: Adapter,
     db: &Connection,
     _session: &str,
     user: &str,
@@ -10,12 +11,8 @@ pub(super) async fn start(
     if path == "/organization/create" {
         return Err(err(403, "YOU_ARE_NOT_ALLOWED_TO_CREATE_A_NEW_ORGANIZATION"));
     }
-    let mut rows = db
-        .query(
-            "SELECT o.id,o.name,o.slug,o.createdAt,o.logo,o.metadata FROM organization o
-        JOIN member m ON m.organizationId=o.id WHERE m.userId=? ORDER BY o.id",
-            [user],
-        )
+    let mut rows = adapter
+        .query(db, Operation::Org(Op::Organizations(user)))
         .await?;
     let mut out = vec![];
     while let Some(r) = rows.next().await? {
@@ -25,14 +22,17 @@ pub(super) async fn start(
     Ok(json!(out))
 }
 
-pub(super) async fn remove(db: &Connection, a: &Actor, b: &Value, enabled: bool) -> Result<Value> {
+pub(super) async fn remove(
+    adapter: Adapter,
+    db: &Connection,
+    a: &Actor,
+    b: &Value,
+    enabled: bool,
+) -> Result<Value> {
     a.require_admin("YOU_ARE_NOT_ALLOWED_TO_DELETE_THIS_MEMBER")?;
     let mid = input(b, "memberIdOrEmail")?;
-    let row = db
-        .query(
-            "SELECT userId,role FROM member WHERE organizationId=? AND id=?",
-            params![a.org.as_str(), mid],
-        )
+    let row = adapter
+        .query(db, Operation::Org(Op::Target(&a.org, mid)))
         .await?
         .next()
         .await?
@@ -47,22 +47,15 @@ pub(super) async fn remove(db: &Connection, a: &Actor, b: &Value, enabled: bool)
     }
     let org = a.org.as_str();
     if enabled {
-        db.execute(
-            "DELETE FROM teamMember WHERE userId=? AND teamId IN
-        (SELECT id FROM team WHERE organizationId=?)",
-            params![user.as_str(), org],
-        )
-        .await?;
+        adapter
+            .execute(db, Operation::Org(Op::ClearTeams(&user, org)))
+            .await?;
     }
-    db.execute(
-        "DELETE FROM session WHERE userId=? AND activeOrganizationId=?",
-        params![user.as_str(), org],
-    )
-    .await?;
-    db.execute(
-        "DELETE FROM member WHERE id=? AND organizationId=?",
-        params![mid, org],
-    )
-    .await?;
+    adapter
+        .execute(db, Operation::Org(Op::ClearSessions(&user, org)))
+        .await?;
+    adapter
+        .execute(db, Operation::Org(Op::Remove(mid, org)))
+        .await?;
     Ok(json!({"member":{"id":mid,"role":role,"organizationId":org,"userId":user}}))
 }
