@@ -1,3 +1,6 @@
+pub(super) mod input;
+mod route;
+pub(super) use route::mount;
 use std::{
     sync::Arc,
     time::{Duration, Instant},
@@ -44,11 +47,7 @@ fn throttled() -> (StatusCode, &'static str) {
 }
 
 pub(super) fn admit(auth: &Auth) -> AuthResult<tokio::sync::OwnedMutexGuard<(Instant, u8)>> {
-    let mut attempts = auth
-        .attempts
-        .clone()
-        .try_lock_owned()
-        .map_err(|_| throttled())?;
+    let mut attempts = auth.attempts.clone().try_lock_owned().map_err(|_| throttled())?;
     if attempts.0.elapsed() >= LOGIN_WINDOW {
         *attempts = (Instant::now(), 0);
     }
@@ -66,21 +65,26 @@ pub(super) async fn sign_in(
     Json(body): Json<serde_json::Value>,
 ) -> AuthResult<Response> {
     for key in ["username", "password"] {
-        if body.get(key).is_none() {
-            let msg = format!("[body.{key}] Invalid input: expected string, received undefined");
-            return Ok(super::errors::error(
-                StatusCode::BAD_REQUEST,
-                "VALIDATION_ERROR",
-                &msg,
-            ));
+        if !body[key].is_string() {
+            return Ok(input::bad(key, body.get(key), "string"));
         }
     }
+    let opts = match input::options(&auth, &body) {
+        Ok(o) => o,
+        Err(e) => return Ok(e),
+    };
     let input: Credentials =
         serde_json::from_value(body).map_err(|_| (StatusCode::BAD_REQUEST, "Invalid request"))?;
     let password = Zeroizing::new(input.password);
-    let username = normalize_username(&input.username).ok_or_else(denied)?;
-    if !valid_password(&password) {
+    if input.username.is_empty() || password.is_empty() {
         return Err(denied());
+    }
+    let (username, legacy) = match route::login_name(auth.managed, &input.username) {
+        Ok(pair) => pair,
+        Err(e) => return Ok(e),
+    };
+    if !valid_password(&password) {
+        return legacy.map(Ok).unwrap_or_else(|| Err(denied()));
     }
     let attempts = admit(&auth)?;
     auth.identity.challenge(input.turnstile).await?;
@@ -110,8 +114,13 @@ pub(super) async fn sign_in(
     })
     .await
     .map_err(unavailable)?;
+    if user.is_none()
+        && let Some(e) = legacy
+    {
+        return Ok(e);
+    }
     let user = user.filter(|_| verified).ok_or_else(denied)?;
     super::identity::factor(&auth, &connection, &user, input.code).await?;
     attempts.1 = 0;
-    create_session(&connection, &headers, user, &auth).await
+    create_session(&connection, &headers, user, &auth, opts).await
 }

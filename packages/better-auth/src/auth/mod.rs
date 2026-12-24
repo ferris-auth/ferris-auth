@@ -95,8 +95,11 @@ struct SessionResponse {
 
 type AuthResult<T> = Result<T, (StatusCode, &'static str)>;
 
-fn unavailable(_:impl std::fmt::Display)->(StatusCode,&'static str){
-    (StatusCode::SERVICE_UNAVAILABLE,"Authentication temporarily unavailable")
+fn unavailable(_: impl std::fmt::Display) -> (StatusCode, &'static str) {
+    (
+        StatusCode::SERVICE_UNAVAILABLE,
+        "Authentication temporarily unavailable",
+    )
 }
 
 fn build(
@@ -120,9 +123,7 @@ fn build(
         .route("/get-session", get(session::get_session))
         .route("/sign-out", post(session::sign_out));
     if auth.plugins.has("username") {
-        r = r
-            .route("/sign-in/username", post(sign_in::sign_in))
-            .route("/change-password", post(password::change));
+        r = sign_in::mount(r, managed);
     }
     if !managed {
         r = r
@@ -131,10 +132,7 @@ fn build(
     }
     r.layer(DefaultBodyLimit::max(4096))
         .merge(identity::routes(&auth))
-        .layer(middleware::from_fn_with_state(
-            auth.clone(),
-            cors::browser_origin,
-        ))
+        .layer(middleware::from_fn_with_state(auth.clone(), cors::browser_origin))
         .with_state(auth)
 }
 

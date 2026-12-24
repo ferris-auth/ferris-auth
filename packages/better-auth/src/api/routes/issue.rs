@@ -17,6 +17,7 @@ pub(super) async fn create_session(
     headers: &HeaderMap,
     user: User,
     auth: &super::Auth,
+    opts: super::sign_in::input::Options,
 ) -> AuthResult<Response> {
     let transaction = connection
         .transaction_with_behavior(libsql::TransactionBehavior::Immediate)
@@ -91,13 +92,21 @@ pub(super) async fn create_session(
         return Err(super::identity::denied());
     }
     transaction.commit().await.map_err(unavailable)?;
-    Ok(with_session_cookie(
+    let mut response = with_session_cookie(
         Json(if auth.managed {
             super::managed::body(&user, &session)
         } else {
-            serde_json::json!({"redirect":false,"user":user})
+            let mut out = serde_json::json!({"redirect":opts.callback.is_some(),"user":user});
+            if let Some(url) = &opts.callback {
+                out["url"] = serde_json::json!(url.to_str().map_err(unavailable)?);
+            }
+            out
         }),
         &token,
-        SESSION_SECONDS,
-    ))
+        if opts.transient { -1 } else { SESSION_SECONDS },
+    );
+    if let Some(url) = opts.callback {
+        response.headers_mut().insert(header::LOCATION, url);
+    }
+    Ok(response)
 }

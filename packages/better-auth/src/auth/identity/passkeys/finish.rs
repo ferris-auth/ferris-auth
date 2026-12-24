@@ -74,5 +74,5 @@ pub(super) async fn complete(
     if n != 1 {
         return Err(denied());
     }
-    create_session(&db, &h, record, &auth).await
+    create_session(&db, &h, record, &auth, Default::default()).await
 }
