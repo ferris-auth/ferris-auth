@@ -1,76 +1,67 @@
 # Ferris Auth prereleases
 
-The public registry starts at `1.7.32-rust.8`. This migration preserves
-original archive checksums. Update the registry alias and regenerate the
-lockfile with the new sparse source. Historical Git tags remain available. Use the numeric Rust prerelease suffix when comparing
-versions. The workspace version identifies the stable upstream release.
-Direct workspace publication stays disabled. Each newer upstream base
-starts at `-rust.1` and advances independently to `-rust.2` and beyond.
-Move legacy `better-auth` pins to `ferris-auth` and import `ferris_auth`.
-
 ## Install
 
-Add this entry to your project's `.cargo/config.toml`.
+Check the [release page](https://github.com/ferris-auth/ferris-auth/releases)
+and [implementation limits](README.md). Once the first crates.io prerelease
+is verified, install the facade with its exact version.
+
+```sh
+cargo add ferris-auth@=1.7.32-rust.9
+```
+
+Import `ferris_auth`. Use `--features sea-orm` to enable the adapter.
+Commit the lockfile after checking all seven package sources and hashes.
+The Rust suffix is a numeric prerelease within the upstream version.
+Each new upstream series starts at `-rust.1`. This port is incomplete.
+
+Existing `1.7.32-rust.8` builds still need their original registry and lock.
+Keep this configuration for those builds only.
 
 ```toml
 [registries.ferris-auth]
 index = "sparse+https://privatedevelopment.xyz/api/packages/ferris-auth/cargo/"
 ```
 
-Add the dependency to your `Cargo.toml`.
+## Release checks
 
-```toml
-[dependencies]
-ferris-auth = { version = "=1.7.32-rust.8", registry = "ferris-auth" }
-```
+The [workflow](../.github/workflows/release.yml) runs on the original
+repository's main branch. Run `dry-run` for a plan or `smoke` for an
+additional read-only GitHub App check. Both resolve a fresh consumer from
+seven staged archives, compile it offline and print the archive hashes.
+Neither uploads packages or creates a tag. CI tests the locked workspace
+on direct libSQL, SeaORM and PostgreSQL. Pull requests have no release job.
 
-Enable `features = ["sea-orm"]` for the optional adapter. Fetches are public
-and require no registry token. Review and commit your lockfile. Fetch with
-`cargo fetch --locked` and build offline with `cargo build --frozen`.
-Check [port limitations](README.md) before using this prerelease.
+Only a protected main revision with a verified signature and a successful
+push run of the exact CI workflow can publish. Keep main stationary while
+publishing. Check the full revision, package notices and all seven hashes.
+No ordinary workspace manifest enables direct publication.
 
-## Automatic publication
+## First publication
 
-Rust patch checks pushes to main affecting packages/**, Cargo.toml or
-Cargo.lock. The complete diff includes renames. Documentation-only changes,
-other branches, tags, releases and pull requests cannot publish. Review
-workflow and publisher changes before merging into main.
+1. Configure the `crates-io` environment for main only. Bind the
+   [release App](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/workload-federation-in-github-apps)
+   to `release.yml` for push and manual dispatch. Set the public client ID
+   as `FERRIS_RELEASE_CLIENT_ID`. Run smoke before granting publication.
+2. After explicit owner approval and email verification, place a short-lived
+   publish-new-only token directly in the environment secret
+   `CARGO_BOOTSTRAP_TOKEN`. Set the repository variable `FERRIS_RELEASES`
+   to `bootstrap`. Dispatch `bootstrap` with the full approved main SHA.
+   Only this manual step can upload the initial seven names at
+   `1.7.32-rust.9`. A crate upload is irreversible.
+3. Verify published hashes, the tag, App author and prerelease. Revoke and
+   remove the bootstrap token. Configure each crate's
+   [trusted publisher](https://github.com/rust-lang/crates-io-auth-action)
+   for this repository, `release.yml`, environment `crates-io`.
+4. Set `FERRIS_RELEASES` to `github` to enable subsequent package changes
+   on main and manual `publish` with an exact SHA. These use temporary
+   crates.io OIDC credentials. Leave the variable unset to block writes.
 
-The server enforces verified signed commits. Tests run in an isolated
-Rust container with locked dependencies on the direct libSQL, PostgreSQL and
-SeaORM paths. The publisher runs only after tests pass. It checks the
-repository, owner and publisher identities and the package write scope.
-Only the publisher job requests contents write through the temporary
-job token. Keep the restricted `ferris-auth-bot` package-only write
-token in the repository's CARGO_REGISTRY_PUBLISHER secret.
+## Recovery
 
-Before reserving a number the publisher checks all previous series,
-all historical tag targets through 1.7.32-rust.7 and the latest prerelease manifest, even
-across an upstream change. Finish any pending reservation before bumping
-the workspace. Never reuse a prior base or promote its source to a new
-series. The publisher reserves a lightweight tag and packages its revision
-offline. Each archive must include both MIT notices matching the root
-copies. All internal dependencies use the same registry and exact version.
-The job verifies authenticated and anonymous reads, index metadata and
-downloaded SHA256 hashes before posting the Gitea prerelease. Tags and
-release artifacts are unsigned.
-
-## Testing and recovery
-
-- Fetch tags and run `python3 -B scripts/patch.py` in a clean checkout
-  for a local preview. Run `python3 -B -m unittest discover -s scripts`
-  for release tests and `python3 -B scripts/crate_check.py` with cached
-  Linux dependencies to check offline package resolution.
-- Run Cargo access checks on main to verify publisher identity and scope
-  with a read-only request. A separate anonymous step checks registry
-  configuration, indexes and downloads against the Ferris Auth .8 baseline.
-- In Rust patch on main, leave confirm as `dry-run` and retry blank to
-  test without publishing. Enter the current full main SHA to publish.
-  Unchanged package code does not consume another number.
-- To repair a partial upload, confirm current main and supply the existing
-  latest reservation SHA from the current series in retry. Check its tests first.
-  Matching versions are reused. Conflicts, changed anchors and withdrawn
-  versions stop publication. Never move a tag or replace an archive.
-- If a newer code push supersedes a run, check the newer run. A docs-only
-  advance leaves a tested code revision eligible. If two runs compete,
-  check the existing reservation and retry the missing publication.
+The publisher rechecks main before each upload, honors explicit rate limits
+and verifies the public sparse index and downloaded bytes. Matching packages
+survive a retry. Stop on missing or inconsistent data. After an uncertain
+response check the public registry and wait for propagation before repeating
+the same dispatch at the same revision. Never replace a package or move a tag.
+The App creates the tag and prerelease only after all seven packages verify.

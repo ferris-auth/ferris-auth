@@ -16,10 +16,10 @@ code or grants publishing rights.
 
 ## Switch the issue writer
 
-1. Keep the current Gitea writer during initial verification. On GitHub run
+1. Leave Gitea Actions disabled. On GitHub run
    each workflow from main with `dry-run`. Check the runner can read both
    public histories, including closed issues.
-2. After verification retire the two Gitea schedules. Wait for any
+2. After verification, wait for any
    outstanding issue writes to finish. Only then set the GitHub repository
    variable `FERRIS_WATCHERS` to `github`. This enables scheduled runs and
    manual `create` from the original repository's main branch.

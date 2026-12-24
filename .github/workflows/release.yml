@@ -1,0 +1,116 @@
+name: Ferris Auth prerelease
+"on":
+  push:
+    branches: [main]
+    paths: ['Cargo.toml', 'Cargo.lock', 'packages/**']
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options: [dry-run, smoke, bootstrap, publish]
+        default: dry-run
+        required: true
+      confirm:
+        description: Full main SHA for an approved publication
+        required: false
+
+permissions:
+  contents: read
+concurrency:
+  group: ferris-public-prerelease
+  cancel-in-progress: false
+
+env:
+  WRITER: ${{ vars.FERRIS_RELEASES }}
+  MODE: ${{ inputs.mode }}
+  CONFIRM: ${{ inputs.confirm }}
+  RUSTUP_TOOLCHAIN: '1.100.1'
+
+jobs:
+  plan:
+    if: >-
+      github.repository == 'ferris-auth/ferris-auth' &&
+      github.repository_id == '1510247397' && github.ref == 'refs/heads/main' &&
+      (inputs.mode == 'dry-run' || inputs.mode == 'smoke' ||
+      (github.ref_protected && (vars.FERRIS_RELEASES == 'github' ||
+      (inputs.mode == 'bootstrap' && vars.FERRIS_RELEASES == 'bootstrap'))))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 52
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      approved: ${{ steps.plan.outputs.approved }}
+    steps:
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - &rust
+        run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --no-self-update
+      - run: cargo fetch --locked
+      - id: plan
+        env:
+          CHECK_TOKEN: ${{ github.token }}
+          CARGO_PROFILE_DEV_DEBUG: '0'
+          CARGO_BUILD_JOBS: '2'
+        run: python3 -B scripts/gh_release.py plan
+  smoke:
+    needs: plan
+    if: inputs.mode == 'smoke' && github.event_name == 'workflow_dispatch'
+    environment: crates-io
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - *checkout
+      - id: app
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.FERRIS_RELEASE_CLIENT_ID }}
+          permission-contents: read
+      - run: python3 -B scripts/gh_smoke.py
+        env:
+          APP_SLUG: ${{ steps.app.outputs.app-slug }}
+          APP_READ: ${{ steps.app.outputs.token }}
+  release:
+    needs: plan
+    if: >-
+      needs.plan.outputs.approved != '' && github.ref_protected &&
+      (github.event_name == 'push' || inputs.mode == 'bootstrap' || inputs.mode == 'publish')
+    runs-on: ubuntu-24.04
+    environment: crates-io
+    timeout-minutes: 110
+    env:
+      CHECK_TOKEN: ${{ github.token }}
+      APPROVED: ${{ needs.plan.outputs.approved }}
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    steps:
+      - *checkout
+      - *rust
+      - id: crates
+        if: inputs.mode != 'bootstrap'
+        uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
+      - if: inputs.mode == 'bootstrap'
+        env:
+          PUBLISH_TOKEN: ${{ secrets.CARGO_BOOTSTRAP_TOKEN }}
+        run: python3 -B scripts/gh_release.py upload
+      - if: inputs.mode != 'bootstrap'
+        env:
+          PUBLISH_TOKEN: ${{ steps.crates.outputs.token }}
+        run: python3 -B scripts/gh_release.py upload
+      - id: app
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.FERRIS_RELEASE_CLIENT_ID }}
+          permission-contents: write
+      - run: python3 -B scripts/gh_release.py finish
+        env:
+          APP_SLUG: ${{ steps.app.outputs.app-slug }}
+          RELEASE_TOKEN: ${{ steps.app.outputs.token }}
