@@ -7,13 +7,23 @@ use auth_core::storage::admin::{Field, Op, Plan};
 #[derive(Clone, Copy, Debug, Default)]
 pub struct AdminDefaultBanDuration(pub u32);
 
+/// Standalone default ban reason, installed with `axum::Extension`.
+/// An empty value retains the built-in reason.
+#[derive(Clone, Debug)]
+pub struct AdminDefaultBanReason(pub String);
+
+pub(super) struct BanDefaults<'a> {
+    pub duration: AdminDefaultBanDuration,
+    pub reason: Option<&'a str>,
+}
+
 pub(super) async fn update(
     auth: &Auth,
     tx: &Connection,
     actor: &crate::auth::User,
     path: &str,
     body: Value,
-    default_ban: AdminDefaultBanDuration,
+    defaults: BanDefaults<'_>,
 ) -> AuthResult<Response> {
     let roles = path == "/admin/set-role";
     if actor.role != "superadmin" {
@@ -56,21 +66,25 @@ pub(super) async fn update(
         };
         Op::SetRole(id, role, now)
     } else if ban {
+        let fallback = defaults
+            .reason
+            .filter(|s| auth.managed.is_none() && !s.is_empty())
+            .unwrap_or("No reason");
         let reason = match body.get("banReason") {
-            None => "No reason",
-            Some(Value::String(s)) if s.is_empty() => "No reason",
+            None => fallback,
+            Some(Value::String(s)) if s.is_empty() => fallback,
             Some(Value::String(s)) => s,
             _ => return Ok(invalid()),
         };
-        let seconds = match body.get("banExpiresIn") {
-            None => 0,
-            Some(n) => match n.as_i64() {
-                Some(s) => s,
-                _ => return Ok(invalid()),
-            },
+        let Some(seconds) = body
+            .get("banExpiresIn")
+            .map(Value::as_i64)
+            .unwrap_or(Some(0))
+        else {
+            return Ok(invalid());
         };
         let seconds = if seconds == 0 && auth.managed.is_none() {
-            i64::from(default_ban.0)
+            i64::from(defaults.duration.0)
         } else {
             seconds
         };
