@@ -1,0 +1,32 @@
+<main id="main">
+<section class="wrap hero">
+<div class="intro">
+<a class="tag mono" href="@@release@@"><i></i>@@tag@@ <span>/</span> Pre-release ↗</a>
+<h1>Authentication<br>for <em>Rust.</em></h1>
+<p>Add sign-in, sessions and organization access to your Axum app. Start with libSQL or connect PostgreSQL through SeaORM.</p>
+<div class="actions"><a class="primary" href="/docs/setup/">Get started @@arrow@@</a>
+<a class="secondary" href="/docs/">Read the docs</a></div>
+<div class="terminal"><span aria-hidden="true">$</span><code>@@install@@</code>@@copy@@</div>
+</div>
+<div class="art"><div class="field"></div><div class="ring"></div>
+<ferris-greeting><img src="/assets/ferris/ferris.svg" width="640" height="520" alt="Ferris raising a hand to stop"></ferris-greeting>
+<div class="hint mono">@@cursor@@ Say hi to Ferris</div></div>
+</section>
+<section class="band"><div class="wrap demo">
+<div><span class="eyebrow mono">01 / Quickstart</span>
+<h2>Build your sign-in flow.</h2>
+<p>Start with an empty builder. Register username, admin and organization together for interactive sessions.</p>
+<a class="inline" href="/docs/setup/">Configure your app @@arrow@@</a>
+</div>
+<div class="editor"><div class="row"><span class="mono">src/main.rs</span>@@copy@@</div>
+<pre tabindex="0"><code><b>use</b> ferris_auth::{Builder, plugins::*};
+
+<b>let</b> builder = Builder::<em>default</em>()
+    .plugin(<em>username</em>())?
+    .plugin(<em>admin</em>())?
+    .plugin(<em>organization</em>(<b>false</b>))?;</code></pre></div>
+</div></section>
+<section class="wrap browse"><span class="eyebrow mono">02 / Guides</span><h2>Explore the plugins.</h2>
+<div class="guides">@@guides@@</div>
+<p>Ferris Auth implements selected Better Auth flows. See the <a href="@@source@@/docs">coverage notes</a> for differences and limitations.</p>
+</section></main>

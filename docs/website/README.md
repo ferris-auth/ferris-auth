@@ -1,0 +1,27 @@
+# Ferris Auth website
+
+Run from this directory in a clean Git checkout with Python 3.11 or newer.
+Use a fresh output directory for each build. Move an earlier `dist/` aside first.
+
+```sh
+python3 -B tools/build.py
+python3 -B tools/check.py
+python3 -m http.server --bind 127.0.0.1 --directory dist
+```
+
+Serve at the site root. The generator reads 14 Markdown guides and both
+licenses from this checkout. Each input must match the reviewed manifest in
+`docs/site/approved.txt`. Keep the allowlist and markup rules narrow when
+adding content. The templates, styles, interactive Ferris artwork and search
+run without external scripts, analytics or a package manager.
+
+The install command tracks public releases by ferris-release[bot]. A release
+must have a full revision and matching lightweight tag. Use the release for
+the quickstart and the main revision for guide source links.
+
+The publisher workflow lives in the ferris-auth.github.io repository. It
+requires a verified library main commit with successful push CI at that exact
+revision. It builds without repository permissions, then deploys only the
+checked static artifact. On scheduled checks it compares `release.json`
+with the published site so a change to either main or the release refreshes
+the site. A manual run can republish the same content.
