@@ -3,8 +3,8 @@ use super::*;
 #[serde(deny_unknown_fields)]
 struct Input {
     grant_type: String,
-    client_id: String,
-    client_secret: String,
+    client_id: Option<String>,
+    client_secret: Option<String>,
     resource: String,
     scope: Option<String>,
 }
@@ -12,19 +12,20 @@ struct Input {
 pub async fn token(s: &Server, h: &HeaderMap, b: &[u8]) -> Result<Response> {
     let r: Input = form(h, b)?;
     ensure(r.grant_type == "client_credentials")?;
+    let Some((client_id, secret)) =
+        posted_credentials(r.client_id.as_deref(), r.client_secret.as_deref())
+    else {
+        return Ok(invalid_posted_client());
+    };
     let c = s.connection()?;
     db::run(&c, async |tx| {
-        let Ok(org) = owner(s, tx, &r.client_id, Some(&r.client_secret)).await else {
-            return Ok((
-                StatusCode::UNAUTHORIZED,
-                Json(json!({"error":"invalid_client"})),
-            )
-                .into_response());
+        let Ok(org) = owner(s, tx, client_id, Some(secret)).await else {
+            return Ok(invalid_posted_client());
         };
         let Some(g) = s
             .grants
             .iter()
-            .find(|g| g.client == r.client_id && g.organization == org && g.resource == r.resource)
+            .find(|g| g.client == client_id && g.organization == org && g.resource == r.resource)
         else {
             return Ok((
                 StatusCode::BAD_REQUEST,

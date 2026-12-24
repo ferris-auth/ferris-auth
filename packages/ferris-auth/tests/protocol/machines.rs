@@ -1,4 +1,6 @@
 use super::*;
+#[path = "machines/credentials.rs"]
+mod credentials;
 use ferris_auth::provider::MachineGrant;
 use uuid::Uuid;
 const A: &str = "https://alpha.example.test/tools";
@@ -56,6 +58,7 @@ async fn multiple_machine_grants() {
             Some(format!("token={t}&client_id={k}&client_secret={secret}")),
         )
     };
+    credentials::check(&app).await;
     for (k, r) in [("a", A), ("b", B)] {
         let v = mint(k, r, "read+list").await.value();
         assert_eq!(v["expires_in"], 300);
