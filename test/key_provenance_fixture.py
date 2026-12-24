@@ -52,14 +52,14 @@ def seed(db, key, *, enabled=1, issuer="owner", org="scope"):
 
 def disable(db, key):
     # The runtime will include live session, ownership and scope predicates.
-    updated = db.execute(switch_sql(False), (0, 1, key, 1, 1)).rowcount
+    updated = db.execute(switch_sql(False), (0, 1, key, 1)).rowcount
     if updated:
         db.execute("INSERT INTO key_manual_disable VALUES(?)", (key,))
     return updated
 
 
 def restore(db, key):
-    return db.execute(switch_sql(True), (1, 1, key, 0, 1)).rowcount
+    return db.execute(switch_sql(True), (1, 1, key, 1)).rowcount
 
 
 def terminal(db, key):

@@ -28,11 +28,11 @@ fn authorized() -> String {
 
 pub(super) fn switch_manual(enable: bool) -> String {
     let provenance = if enable {
-        " AND EXISTS(SELECT 1 FROM key_manual_disable WHERE keyId=apikey.id)"
+        " OR (enabled=0 AND EXISTS(SELECT 1 FROM key_manual_disable WHERE keyId=apikey.id))"
     } else {
         ""
     };
     format!("UPDATE apikey SET enabled=?,updatedAt=?
-        WHERE id=? AND enabled=? AND expiresAt>?
-          AND EXISTS(SELECT 1 {ISSUER} WHERE k.id=apikey.id AND {KEY_RULES}){provenance}")
+        WHERE id=? AND (enabled=1{provenance}) AND expiresAt>?
+          AND EXISTS(SELECT 1 {ISSUER} WHERE k.id=apikey.id AND {KEY_RULES})")
 }

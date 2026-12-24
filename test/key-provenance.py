@@ -9,7 +9,7 @@ with fixture() as db:
         assert disable(db, key)
     db.execute("UPDATE apikey SET name='Edited' WHERE id='rename'")
     assert restore(db, "rename")
-    assert not restore(db, "rename")
+    assert restore(db, "rename")  # An active key accepts a repeated enable.
     db.execute("UPDATE apikey SET enabled=0 WHERE id='explicit_revoke'")
     terminal(db, "explicit_revoke")
     db.execute("DELETE FROM member WHERE id='old'")
@@ -41,7 +41,7 @@ with fixture() as db:
     db.execute("ROLLBACK TO before_disable")
     db.execute("RELEASE before_disable")
     assert db.execute("SELECT enabled FROM apikey WHERE id='rollback'").fetchone() == (1,)
-    assert not restore(db, "rollback")
+    assert db.execute("SELECT count(*) FROM key_manual_disable WHERE keyId='rollback'").fetchone() == (0,)
     assert db.execute("SELECT enabled,remaining FROM apikey WHERE id='control'"
                       ).fetchone() == (1, 2)
 print("SQLite provenance fixture passed")

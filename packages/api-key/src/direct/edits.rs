@@ -19,7 +19,6 @@ pub(super) fn build(op: Op<'_>) -> Result<(String, Vec<Value>)> {
             i64::from(enable),
             at,
             id,
-            i64::from(!enable),
             at
         ),
         MarkManual(id) => bind!("INSERT INTO key_manual_disable(keyId) VALUES(?)", id),

@@ -42,7 +42,6 @@ pub(super) fn switch_manual(db: DbBackend, id: &str, enable: bool, at: i64) -> S
         .value(UpdatedAt, at)
         .and_where(Expr::col(Id).eq(id))
         .and_where(Expr::col(Id).in_subquery(issuers))
-        .and_where(Expr::col(Enabled).eq(!enable))
         .and_where(Expr::col(ExpiresAt).gt(at));
     if enable {
         let mark = Query::select()
@@ -50,7 +49,13 @@ pub(super) fn switch_manual(db: DbBackend, id: &str, enable: bool, at: i64) -> S
             .from("key_manual_disable")
             .and_where(Expr::col(KeyId).eq(id))
             .to_owned();
-        q.and_where(Expr::exists(mark));
+        q.cond_where(
+            Cond::any().add(Expr::col(Enabled).eq(true)).add(
+                Cond::all().add(Expr::col(Enabled).eq(false)).add(Expr::exists(mark)),
+            ),
+        );
+    } else {
+        q.and_where(Expr::col(Enabled).eq(true));
     }
     db.build(&q)
 }

@@ -35,6 +35,7 @@ async fn owner_can_restore_manual_disable_but_never_terminal_disable() {
     assert_eq!(restored["enabled"], true);
     assert_eq!(restored["name"], "Renamed");
     assert!(restored.get("key").is_none());
+    assert_eq!(update(json!({"enabled":true})).await.status(), 200);
 
     assert_eq!(update(json!({"enabled":false})).await.status(), 200);
     // Models a terminal host write that sets an already-disabled key false.
