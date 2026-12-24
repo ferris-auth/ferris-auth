@@ -18,7 +18,7 @@ name: Rust patch
 
 jobs:
   test:
-    if: gitea.repository == 'privatedevelopment/ferris-auth' && gitea.ref == 'refs/heads/main'
+    if: gitea.repository == 'ferris-auth/ferris-auth' && gitea.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -62,7 +62,7 @@ jobs:
           python3 -B scripts/patch.py
   publish:
     needs: test
-    if: gitea.repository == 'privatedevelopment/ferris-auth' && gitea.ref == 'refs/heads/main' && needs.test.result == 'success' && needs.test.outputs.publish == 'yes'
+    if: gitea.repository == 'ferris-auth/ferris-auth' && gitea.ref == 'refs/heads/main' && needs.test.result == 'success' && needs.test.outputs.publish == 'yes'
     runs-on: ubuntu-latest
     permissions:
       contents: write

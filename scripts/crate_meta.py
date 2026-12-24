@@ -26,8 +26,12 @@ def prepare(name, version, archive):
                 raise ValueError('license notice mismatch')
         manifest = tomllib.load(crate.extractfile(f'{name}-{version}/Cargo.toml'))
     package = manifest['package']
+    # Preserve the signed source release's original Cargo metadata in transit.
+    legacy = version == '1.7.32-rust.8'
+    registry = 'privatedevelopment' if legacy else 'ferris-auth'
+    source = INDEX.replace('/ferris-auth/', '/privatedevelopment/') if legacy else INDEX
     if (package['name'] != name or package['version'] != version
-            or package['publish'] != ['privatedevelopment']
+            or package['publish'] != [registry]
             or 'target' in manifest or package.get('links')):
         raise ValueError('unexpected crate manifest')
     index = dict(name=name, vers=version, features=manifest.get('features', {}), deps=[])
@@ -39,7 +43,7 @@ def prepare(name, version, archive):
             internal = actual in NAMES
             if (set(spec) - {'package', 'version', 'registry-index', 'features',
                              'optional', 'default-features'}
-                    or spec.get('registry-index') != (INDEX if internal else None)
+                    or spec.get('registry-index') != (source if internal else None)
                     or internal and (spec['version'] != '=' + version
                                      or NAMES.index(actual) >= NAMES.index(name))
                     or not internal and actual.startswith(('better-auth', 'ferris-auth'))):

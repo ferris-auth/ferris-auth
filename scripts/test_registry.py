@@ -75,3 +75,11 @@ class Registry(TestCase):
         with self.assertRaisesRegex(ValueError, 'checksum'):
             reg.upload('fixture', V, self.files)
         self.assertEqual(self.writes, [NAMES[0]])
+
+    def test_existing_archive_conflict_before_writes(self):
+        name = NAMES[-1]
+        self.files[name][0]['cksum'] = '0'*64
+        self.rows[name] = json.dumps(self.files[name][0])
+        with self.assertRaisesRegex(ValueError, 'existing archive'):
+            reg.upload('fixture', V, self.files)
+        self.assertFalse(self.writes)

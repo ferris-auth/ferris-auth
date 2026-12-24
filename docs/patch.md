@@ -1,9 +1,8 @@
 # Ferris Auth prereleases
 
-The first legacy registry release is `1.7.31-rust.3`. The seven
-`1.7.31-rust.2` downloads were withdrawn because license notices were
-incomplete. The Git tags, source history, release notes and original hashes
-remain available. Use the numeric Rust prerelease suffix when comparing
+The public registry starts at `1.7.32-rust.8`. This migration preserves
+original archive checksums. Update the registry alias and regenerate the
+lockfile with the new sparse source. Historical Git tags remain available. Use the numeric Rust prerelease suffix when comparing
 versions. The workspace version identifies the stable upstream release.
 Direct workspace publication stays disabled. Each newer upstream base
 starts at `-rust.1` and advances independently to `-rust.2` and beyond.
@@ -14,15 +13,15 @@ Move legacy `better-auth` pins to `ferris-auth` and import `ferris_auth`.
 Add this entry to your project's `.cargo/config.toml`.
 
 ```toml
-[registries.privatedevelopment]
-index = "sparse+https://privatedevelopment.xyz/api/packages/privatedevelopment/cargo/"
+[registries.ferris-auth]
+index = "sparse+https://privatedevelopment.xyz/api/packages/ferris-auth/cargo/"
 ```
 
 Add the dependency to your `Cargo.toml`.
 
 ```toml
 [dependencies]
-ferris-auth = { version = "=1.7.32-rust.8", registry = "privatedevelopment" }
+ferris-auth = { version = "=1.7.32-rust.8", registry = "ferris-auth" }
 ```
 
 Enable `features = ["sea-orm"]` for the optional adapter. Fetches are public
@@ -42,7 +41,7 @@ Rust container with locked dependencies on the direct libSQL, PostgreSQL and
 SeaORM paths. The publisher runs only after tests pass. It checks the
 repository, owner and publisher identities and the package write scope.
 Only the publisher job requests contents write through the temporary
-job token. Keep the restricted `ferris-auth-bot` organization-wide package write
+job token. Keep the restricted `ferris-auth-bot` package-only write
 token in the repository's CARGO_REGISTRY_PUBLISHER secret.
 
 Before reserving a number the publisher checks all previous series,

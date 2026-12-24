@@ -4,7 +4,7 @@ import os
 from pathlib import Path
 import re
 
-REPO = 'privatedevelopment/ferris-auth'
+REPO = 'ferris-auth/ferris-auth'
 SERVER = 'https://privatedevelopment.xyz'
 MAIN = 'refs/heads/main'
 

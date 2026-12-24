@@ -1,0 +1,22 @@
+name: Copy Ferris Auth 1.7.32-rust.8
+"on": workflow_dispatch
+concurrency:
+  group: copy-ferris-auth-rust-8
+  cancel-in-progress: false
+jobs:
+  copy:
+    if: gitea.repository == 'ferris-auth/ferris-auth' && gitea.ref == 'refs/heads/main' && gitea.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: https://github.com/actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify pinned release and copy only missing archives
+        env:
+          CARGO_REGISTRY_PUBLISHER: ${{ secrets.CARGO_REGISTRY_PUBLISHER }}
+        run: python3 -B scripts/copy_registry.py
+      - name: Verify public registry without credentials
+        run: python3 -B scripts/registry_check.py

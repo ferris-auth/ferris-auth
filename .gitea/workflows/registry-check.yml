@@ -2,7 +2,7 @@ name: Cargo access checks
 "on": workflow_dispatch
 jobs:
   check:
-    if: gitea.repository == 'privatedevelopment/ferris-auth' && gitea.ref == 'refs/heads/main'
+    if: gitea.repository == 'ferris-auth/ferris-auth' && gitea.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read

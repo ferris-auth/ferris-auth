@@ -62,7 +62,7 @@ class Public(TestCase):
     @patch('publish_patch.remote', side_effect=StopIteration)
     def test_pinned_owner(self, remote, request, gate):
         request.return_value = dict(id=11, private=False, full_name=pub.REPO,
-                                    owner=dict(id=7, login='privatedevelopment'))
+                                    owner=dict(id=10, login='ferris-auth'))
         with self.assertRaises(StopIteration):
             pub.publish('a'*40)
         request.return_value['owner']['id'] = 8

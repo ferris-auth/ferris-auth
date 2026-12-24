@@ -1,7 +1,7 @@
 from pathlib import Path
 import re
 
-REPO = "privatedevelopment/ferris-auth"
+REPO = "ferris-auth/ferris-auth"
 BRANCH = "main"
 
 

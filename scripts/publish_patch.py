@@ -53,7 +53,7 @@ def publish(sha):
     repo = request('')
     owner = (repo or {}).get('owner', {})
     if (not repo or repo.get('id') != 11 or repo.get('full_name') != REPO
-            or owner.get('id') != 7 or owner.get('login') != 'privatedevelopment'
+            or owner.get('id') != 10 or owner.get('login') != 'ferris-auth'
             or repo.get('private') is not (not registry.PUBLIC_READS)):
         raise ValueError('unexpected repository or visibility')
     tip, tags = remote()

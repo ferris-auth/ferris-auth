@@ -17,9 +17,9 @@ def resolve(root, version, archives, prepared):
         (index/name).write_text(json.dumps(record) + '\n')
     (root/'.cargo').mkdir()
     (root/'.cargo/config.toml').write_text(f"""
-[registries.privatedevelopment]
+[registries.ferris-auth]
 index = "{INDEX}"
-[source.privatedevelopment]
+[source.ferris-auth]
 registry = "{INDEX}"
 replace-with = "fixture"
 [source.fixture]
@@ -31,7 +31,7 @@ name = "consumer"
 version = "0.0.0"
 edition = "2024"
 [dependencies]
-ferris-auth = {{version = "={version}", registry = "privatedevelopment", features = ["sea-orm"]}}
+ferris-auth = {{version = "={version}", registry = "ferris-auth", features = ["sea-orm"]}}
 """)
     (root/'src').mkdir()
     (root/'src/lib.rs').touch()

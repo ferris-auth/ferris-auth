@@ -34,7 +34,7 @@ class Reservation(TestCase):
     @patch.dict(os.environ, RETRY='')
     @patch('publish_patch.gate', return_value=(True, True))
     @patch('publish_patch.request', return_value={'full_name': pub.REPO, 'private': False,
-            'id': 11, 'owner': {'id': 7, 'login': 'privatedevelopment'}})
+            'id': 11, 'owner': {'id': 10, 'login': 'ferris-auth'}})
     @patch('publish_patch.release')
     def test_lightweight_and_retry(self, release, request, gate):
         root = self.enterContext(tempfile.TemporaryDirectory())

@@ -9,13 +9,13 @@ from tempfile import TemporaryDirectory
 from patch import BASE
 from patch_gate import SERVER
 
-API = SERVER + '/api/packages/privatedevelopment/cargo'
+API = SERVER + '/api/packages/ferris-auth/cargo'
 INDEX = 'sparse+' + API + '/'
 NAMES = ('ferris-auth-core', 'ferris-auth-api-key', 'ferris-auth-oauth-provider',
          'ferris-auth-mcp', 'ferris-auth-passkey', 'ferris-auth-sea-orm-adapter',
          'ferris-auth')
 OLD_NAMES = tuple(n.replace("ferris-auth", "better-auth", 1) for n in NAMES)
-CARGO = ['cargo', 'package', '--workspace', '--registry', 'privatedevelopment',
+CARGO = ['cargo', 'package', '--workspace', '--registry', 'ferris-auth',
          '--frozen', '--no-verify', '--exclude-lockfile']
 
 
@@ -31,10 +31,10 @@ def stage(root, sha, version):
         tar.extractall(root, filter='data')
     (root/'.cargo').mkdir()
     (root/'.cargo/config.toml').write_text(
-        f'[registries.privatedevelopment]\nindex = "{INDEX}"\ncredential-provider = "cargo:token"\n')
+        f'[registries.ferris-auth]\nindex = "{INDEX}"\ncredential-provider = "cargo:token"\n')
     manifest = root/'Cargo.toml'
     manifest.write_text(manifest.read_text().replace(f'"{BASE}"', f'"{version}"')
-                        .replace('publish = false', 'publish = ["privatedevelopment"]'))
+                        .replace('publish = false', 'publish = ["ferris-auth"]'))
     lock = root/'Cargo.lock'
     body, n = re.subn(r'(name = "ferris-auth[^"]*"\nversion = ")' + re.escape(BASE) + '"',
                       rf'\g<1>{version}"', lock.read_text())
@@ -43,7 +43,7 @@ def stage(root, sha, version):
     lock.write_text(body)
     for path in root.glob('packages/*/Cargo.toml'):
         path.write_text(re.sub(r'\bpath\s*=\s*"\.\./',
-            f'version = "={version}", registry = "privatedevelopment", path = "../',
+            f'version = "={version}", registry = "ferris-auth", path = "../',
             path.read_text()))
 
 

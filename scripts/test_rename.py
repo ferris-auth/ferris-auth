@@ -35,8 +35,8 @@ class Rename(TestCase):
     def test_consumer_and_index(self):
         from crate_stage import INDEX
         from patch_gate import REPO
-        self.assertEqual(REPO, 'privatedevelopment/ferris-auth')
+        self.assertEqual(REPO, 'ferris-auth/ferris-auth')
         self.assertEqual(NAMES[-1], 'ferris-auth')
         self.assertEqual(OLD_NAMES[-1], 'better-auth')
-        self.assertTrue(INDEX.endswith('/api/packages/privatedevelopment/cargo/'))
+        self.assertTrue(INDEX.endswith('/api/packages/ferris-auth/cargo/'))
         self.assertTrue(all(n.startswith('ferris-auth') for n in NAMES))
