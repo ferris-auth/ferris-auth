@@ -1,5 +1,6 @@
 use super::*;
 mod duration;
+mod reason;
 
 #[tokio::test]
 async fn role_and_ban_lifecycle() {
