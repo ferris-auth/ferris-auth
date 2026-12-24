@@ -14,47 +14,48 @@ pub async fn consent(State(s): State<Arc<Server>>, h: HeaderMap, b: Bytes) -> Re
     origin(&h, &s.origin)?;
     let choice: Choice = form(&h, &b)?;
     let c = s.connection()?;
-    let tx = db::begin(&c).await?;
-    let a = s.browser_account(&tx, &h).await?;
-    let g = Grant::take(&tx, "approval", &choice.approval).await?;
-    g.validate(&s, &tx, &a).await?;
-    let cl = s.client()?;
-    let mut out = secure(&cl.redirect).ok_or(Denied)?;
-    out.query_pairs_mut()
-        .append_pair("state", &g.request.state)
-        .append_pair("iss", &s.issuer);
-    if choice.accept {
-        let now = now_millis();
-        let mut q = Query::insert();
-        q.into_table("oauthConsent")
-            .columns([
-                "id",
-                "clientId",
-                "userId",
-                "referenceId",
-                "resources",
-                "scopes",
-                "createdAt",
-                "updatedAt",
-            ])
-            .values_panic([
-                g.id.clone().into(),
-                cl.id.clone().into(),
-                a.user.into(),
-                a.organization.into(),
-                list(&cl.resource).into(),
-                list(&cl.scope).into(),
-                now.into(),
-                now.into(),
-            ]);
-        write(&tx, &q).await?;
-        let code = g.store(&tx, "code", 60).await?;
-        out.query_pairs_mut().append_pair("code", &code);
-    } else {
-        out.query_pairs_mut().append_pair("error", "access_denied");
-    }
-    tx.commit().await?;
-    Ok(Redirect::to(out.as_str()).into_response())
+    db::run(&c, async |tx| {
+        let a = s.browser_account(tx, &h).await?;
+        let g = Grant::take(tx, "approval", &choice.approval).await?;
+        g.validate(&s, tx, &a).await?;
+        let cl = s.client()?;
+        let mut out = secure(&cl.redirect).ok_or(Denied)?;
+        out.query_pairs_mut()
+            .append_pair("state", &g.request.state)
+            .append_pair("iss", &s.issuer);
+        if choice.accept {
+            let now = now_millis();
+            let mut q = Query::insert();
+            q.into_table("oauthConsent")
+                .columns([
+                    "id",
+                    "clientId",
+                    "userId",
+                    "referenceId",
+                    "resources",
+                    "scopes",
+                    "createdAt",
+                    "updatedAt",
+                ])
+                .values_panic([
+                    g.id.clone().into(),
+                    cl.id.clone().into(),
+                    a.user.into(),
+                    a.organization.into(),
+                    list(&cl.resource).into(),
+                    list(&cl.scope).into(),
+                    now.into(),
+                    now.into(),
+                ]);
+            write(tx, &q).await?;
+            let code = g.store(tx, "code", 60).await?;
+            out.query_pairs_mut().append_pair("code", &code);
+        } else {
+            out.query_pairs_mut().append_pair("error", "access_denied");
+        }
+        Ok(Redirect::to(out.as_str()).into_response())
+    })
+    .await
 }
 
 pub async fn valid(c: &Connection, cl: &Client, a: &Account, id: &str) -> Result<()> {

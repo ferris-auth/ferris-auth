@@ -6,12 +6,9 @@ impl Service {
     /// rolls the entire enrollment back. Never persist a raw signing secret.
     pub async fn provision(&self, db: &impl Source) -> io::Result<()> {
         let c = db.auth_connection();
-        let tx = db::begin(&c).await.map_err(|_| fail())?;
-        if self.insert(&tx).await.is_err() {
-            let _ = tx.rollback().await;
-            return Err(fail());
-        }
-        tx.commit().await.map_err(|_| fail())
+        db::run(&c, async |tx| self.insert(tx).await)
+            .await
+            .map_err(|_| fail())
     }
     async fn insert(&self, c: &Connection) -> Result<()> {
         let now = now_millis();

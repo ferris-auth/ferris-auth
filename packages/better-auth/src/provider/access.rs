@@ -50,28 +50,29 @@ pub async fn revoke(State(s): State<Arc<Server>>, h: HeaderMap, b: Bytes) -> Res
             .into_response());
     }
     let c = s.connection()?;
-    let tx = db::begin(&c).await?;
-    let client = r.client_id.as_str();
-    let token = digest(&r.token);
-    let mut owned = Query::select();
-    owned
-        .column("authorizationCodeId")
-        .from("oauthAccessToken")
-        .and_where(Expr::col("clientId").eq(client))
-        .and_where(Expr::col("token").eq(token.as_str()));
-    let mut drop_consent = Query::delete();
-    drop_consent
-        .from_table("oauthConsent")
-        .and_where(Expr::col("clientId").eq(client))
-        .and_where(Expr::col("id").in_subquery(owned));
-    db::count(&tx, &drop_consent).await?;
-    let mut q = Query::update();
-    q.table("oauthAccessToken")
-        .value("revoked", now_millis())
-        .and_where(Expr::col("clientId").eq(client))
-        .and_where(Expr::col("token").eq(token))
-        .and_where(Expr::col("revoked").is_null());
-    db::count(&tx, &q).await?;
-    tx.commit().await?;
-    Ok(StatusCode::OK.into_response())
+    db::run(&c, async |tx| {
+        let client = r.client_id.as_str();
+        let token = digest(&r.token);
+        let mut owned = Query::select();
+        owned
+            .column("authorizationCodeId")
+            .from("oauthAccessToken")
+            .and_where(Expr::col("clientId").eq(client))
+            .and_where(Expr::col("token").eq(token.as_str()));
+        let mut drop_consent = Query::delete();
+        drop_consent
+            .from_table("oauthConsent")
+            .and_where(Expr::col("clientId").eq(client))
+            .and_where(Expr::col("id").in_subquery(owned));
+        db::count(tx, &drop_consent).await?;
+        let mut q = Query::update();
+        q.table("oauthAccessToken")
+            .value("revoked", now_millis())
+            .and_where(Expr::col("clientId").eq(client))
+            .and_where(Expr::col("token").eq(token))
+            .and_where(Expr::col("revoked").is_null());
+        db::count(tx, &q).await?;
+        Ok(StatusCode::OK.into_response())
+    })
+    .await
 }

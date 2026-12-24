@@ -27,45 +27,46 @@ pub async fn token(State(s): State<Arc<Server>>, h: HeaderMap, b: Bytes) -> Resu
 
 async fn issue(s: &Server, t: Token) -> Result<String> {
     let c = s.connection()?;
-    let tx = db::begin(&c).await?;
-    let grant = Grant::take(&tx, "code", &t.code).await?;
-    let cl = s.client()?;
-    let account = s.account(&tx, "id", &grant.session).await?;
-    grant.validate(s, &tx, &account).await?;
-    approve::valid(&tx, cl, &account, &grant.id).await?;
-    ensure(grant.request.exchange(&t))?;
-    let now = now_millis() / 1000;
-    let key = id();
-    let raw = s.sign(&account, &key, &grant.binding, true, now)?;
-    let mut q = Query::insert();
-    q.into_table("oauthAccessToken")
-        .columns([
-            "id",
-            "token",
-            "clientId",
-            "sessionId",
-            "userId",
-            "referenceId",
-            "authorizationCodeId",
-            "resources",
-            "expiresAt",
-            "createdAt",
-            "scopes",
-        ])
-        .values_panic([
-            key.into(),
-            digest(&raw).into(),
-            cl.id.clone().into(),
-            account.session.into(),
-            account.user.into(),
-            account.organization.into(),
-            grant.id.into(),
-            list(&cl.resource).into(),
-            ((now + 300) * 1000).into(),
-            (now * 1000).into(),
-            list(&cl.scope).into(),
-        ]);
-    write(&tx, &q).await?;
-    tx.commit().await?;
-    Ok(raw)
+    db::run(&c, async |tx| {
+        let grant = Grant::take(tx, "code", &t.code).await?;
+        let cl = s.client()?;
+        let account = s.account(tx, "id", &grant.session).await?;
+        grant.validate(s, tx, &account).await?;
+        approve::valid(tx, cl, &account, &grant.id).await?;
+        ensure(grant.request.exchange(&t))?;
+        let now = now_millis() / 1000;
+        let key = id();
+        let raw = s.sign(&account, &key, &grant.binding, true, now)?;
+        let mut q = Query::insert();
+        q.into_table("oauthAccessToken")
+            .columns([
+                "id",
+                "token",
+                "clientId",
+                "sessionId",
+                "userId",
+                "referenceId",
+                "authorizationCodeId",
+                "resources",
+                "expiresAt",
+                "createdAt",
+                "scopes",
+            ])
+            .values_panic([
+                key.into(),
+                digest(&raw).into(),
+                cl.id.clone().into(),
+                account.session.into(),
+                account.user.into(),
+                account.organization.into(),
+                grant.id.into(),
+                list(&cl.resource).into(),
+                ((now + 300) * 1000).into(),
+                (now * 1000).into(),
+                list(&cl.scope).into(),
+            ]);
+        write(tx, &q).await?;
+        Ok(raw)
+    })
+    .await
 }

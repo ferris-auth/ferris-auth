@@ -30,9 +30,20 @@ pub async fn count<S: StatementBuilder>(c: &Connection, q: &S) -> Result<u64> {
 pub async fn write<S: StatementBuilder>(c: &Connection, q: &S) -> Result<()> {
     ensure(count(c, q).await? == 1)
 }
-pub async fn begin(c: &Connection) -> Result<crate::storage::Transaction> {
-    Ok(
-        c.transaction_with_behavior(libsql::TransactionBehavior::Immediate)
-            .await?,
-    )
+/// A remote transaction's Drop only *schedules* rollback. Finish it before
+/// replying, so the next request cannot race a rejected request's write lock.
+pub async fn run<T>(c: &Connection, op: impl AsyncFnOnce(&Connection) -> Result<T>) -> Result<T> {
+    let tx = c
+        .transaction_with_behavior(libsql::TransactionBehavior::Immediate)
+        .await?;
+    match op(&tx).await {
+        Ok(value) => {
+            tx.commit().await?;
+            Ok(value)
+        }
+        Err(error) => {
+            tx.rollback().await?;
+            Err(error)
+        }
+    }
 }

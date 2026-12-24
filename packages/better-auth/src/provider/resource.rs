@@ -44,30 +44,31 @@ pub async fn handle(
 
 async fn dispatch(s: &Server, raw: &str, v: Value, h: &HeaderMap, body: &[u8]) -> Result<Response> {
     let c = s.connection()?;
-    let tx = db::begin(&c).await?;
-    let a = access::current(s, &tx, raw, &v).await?;
-    let t = s.tool.as_ref().ok_or(Denied)?;
-    if !singleton(h, "content-type")
-        .is_some_and(|v| v.split(';').next() == Some("application/json"))
-    {
-        return Ok(StatusCode::UNSUPPORTED_MEDIA_TYPE.into_response());
-    }
-    let Ok(q) = serde_json::from_slice::<auth_mcp::Request>(body) else {
-        return Ok(StatusCode::BAD_REQUEST.into_response());
-    };
-    if (q.method != "initialize" || h.contains_key("mcp-protocol-version"))
-        && singleton(h, "mcp-protocol-version") != Some(VERSION)
-    {
-        return Ok(StatusCode::BAD_REQUEST.into_response());
-    }
-    let response = match auth_mcp::dispatch(q, t.name, t.description) {
-        Action::Accepted => StatusCode::ACCEPTED.into_response(),
-        Action::Reply(v) => Json(v).into_response(),
-        Action::Call(id) => {
-            let data = (t.run)(&tx, &a).await.ok_or(Denied)?;
-            Json(auth_mcp::result(id, data)).into_response()
+    db::run(&c, async |tx| {
+        let a = access::current(s, tx, raw, &v).await?;
+        let t = s.tool.as_ref().ok_or(Denied)?;
+        if !singleton(h, "content-type")
+            .is_some_and(|v| v.split(';').next() == Some("application/json"))
+        {
+            return Ok(StatusCode::UNSUPPORTED_MEDIA_TYPE.into_response());
         }
-    };
-    tx.commit().await?;
-    Ok(response)
+        let Ok(q) = serde_json::from_slice::<auth_mcp::Request>(body) else {
+            return Ok(StatusCode::BAD_REQUEST.into_response());
+        };
+        if (q.method != "initialize" || h.contains_key("mcp-protocol-version"))
+            && singleton(h, "mcp-protocol-version") != Some(VERSION)
+        {
+            return Ok(StatusCode::BAD_REQUEST.into_response());
+        }
+        let response = match auth_mcp::dispatch(q, t.name, t.description) {
+            Action::Accepted => StatusCode::ACCEPTED.into_response(),
+            Action::Reply(v) => Json(v).into_response(),
+            Action::Call(id) => {
+                let data = (t.run)(tx, &a).await.ok_or(Denied)?;
+                Json(auth_mcp::result(id, data)).into_response()
+            }
+        };
+        Ok(response)
+    })
+    .await
 }

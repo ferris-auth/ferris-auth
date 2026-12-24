@@ -10,10 +10,23 @@ pub async fn start(
     let cl = s.client()?;
     ensure(request.matches(cl))?;
     let c = s.connection()?;
-    let tx = db::begin(&c).await?;
-    let bind = s.binding(&tx).await?;
-    let Ok(a) = s.browser_account(&tx, &h).await else {
-        tx.rollback().await?;
+    let grant = db::run(&c, async |tx| {
+        let bind = s.binding(tx).await?;
+        let Ok(a) = s.browser_account(tx, &h).await else {
+            return Ok(None);
+        };
+        s.approved(&a)?;
+        let pending = Grant {
+            id: id(),
+            request,
+            session: a.session.clone(),
+            binding: tickets::binding(&a, &bind),
+        };
+        let ticket = pending.store(tx, "approval", 300).await?;
+        Ok(Some((a, ticket)))
+    })
+    .await?;
+    let Some((a, ticket)) = grant else {
         // SameSite=Strict may omit the session on the initial navigation.
         // Only the user can resume. No query is forwarded to the login page.
         return Ok(Html(format!(
@@ -25,15 +38,6 @@ pub async fn start(
         ))
         .into_response());
     };
-    s.approved(&a)?;
-    let pending = Grant {
-        id: id(),
-        request,
-        session: a.session.clone(),
-        binding: tickets::binding(&a, &bind),
-    };
-    let ticket = pending.store(&tx, "approval", 300).await?;
-    tx.commit().await?;
     let org = Uuid::parse_str(&a.organization).map_err(|_| Denied)?;
     // The client ID and scope are restricted to simple atoms. The resource
     // must be an already canonical HTTPS URL and is escaped for HTML.
