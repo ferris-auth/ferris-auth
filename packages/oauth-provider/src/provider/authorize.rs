@@ -1,6 +1,33 @@
 use super::*;
-use axum::{extract::Query as Params, response::Html};
+use axum::{extract::Query as Params, http::header::LOCATION, response::Html};
 use tickets::Grant;
+
+pub(super) async fn get_start(
+    state: State<Arc<Server>>,
+    h: HeaderMap,
+    params: Params<Request>,
+) -> Result<Response> {
+    let s = &state.0;
+    let Some(login) = &s.authorization_login_page else {
+        return start(state, h, params).await;
+    };
+    let request = params.0;
+    ensure(request.matches(s.client()?) && (request.nonce.is_none() || s.oidc))?;
+    let c = s.connection()?;
+    let page = db::run(&c, async |tx| {
+        s.binding(tx).await?;
+        if let Ok(account) = s.browser_account(tx, &h).await {
+            s.approved(&account)?;
+            s.continuation_page.as_deref().ok_or(Denied)
+        } else {
+            Ok(login.as_str())
+        }
+    })
+    .await?;
+    let query = self_service::sign_query(s, &request)?;
+    let location = format!("{page}?{query}");
+    Ok((StatusCode::FOUND, [(LOCATION, location)]).into_response())
+}
 
 pub async fn start(
     State(s): State<Arc<Server>>,

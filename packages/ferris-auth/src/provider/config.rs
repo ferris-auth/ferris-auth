@@ -57,6 +57,12 @@ impl Service {
         Ok(self)
     }
 
+    /// Opt in to same-origin authorization GET redirects and continuation.
+    pub fn authorization_redirects(mut self, login: &str, consent: &str) -> io::Result<Self> {
+        self.inner = self.inner.authorization_redirects(login, consent)?;
+        Ok(self)
+    }
+
     pub fn organization_claim(mut self, name: &str) -> io::Result<Self> {
         self.inner = self.inner.organization_claim(name)?;
         Ok(self)

@@ -5,6 +5,7 @@ mod consent;
 mod continuation;
 mod signed;
 pub(super) use continuation::routes as continuation;
+pub(super) use signed::issue as sign_query;
 mod public;
 
 pub(super) fn routes(r: Router<Arc<Server>>) -> Router<Arc<Server>> {
