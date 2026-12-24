@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="Learn how to use Ferris Auth for Rust and Axum. Install the crate, configure sessions and explore the plugin guides.">
+<title>@@title@@</title>
+<link rel="icon" href="/avatar.png">
+<link rel="stylesheet" href="/base.css">
+<link rel="stylesheet" href="/landing.css">
+<link rel="stylesheet" href="/docs.css">
+<script src="/theme.js"></script>
+<script src="/ui.js" defer></script>
+@@greeting@@
+</head>
+<body>
+<a href="#main" class="skip">Skip to content</a>
+<header><div class="bar wrap">
+<a href="/" class="brand"><img src="/avatar.png" width="48" height="40" alt="">Ferris Auth</a>
+<nav id="links" aria-label="Primary">
+<a href="/docs/">Docs</a><a href="/docs/api/">API</a><a href="/docs/username/">Plugins</a>
+<a href="@@repo@@/releases">Releases&nbsp;↗</a>
+</nav>
+<div class="tools">
+<button id="find" aria-label="Search docs">@@search@@<span>Search docs</span><kbd>/</kbd></button>
+<a href="@@repo@@" aria-label="Ferris Auth on GitHub">@@github@@</a>
+<button id="theme" aria-label="Toggle color theme">@@moon@@</button>
+<button id="menu" aria-label="Menu" aria-controls="links" aria-expanded="false">@@menu@@</button>
+</div></div></header>
+@@content@@
+<footer><div class="wrap"><a href="/" class="brand">Ferris Auth</a>
+<span>Independent Rust port of <a href="https://github.com/better-auth/better-auth">Better Auth</a></span>
+<a href="/licenses.txt">MIT licenses</a><a href="@@repo@@">GitHub ↗</a></div></footer>
+<dialog aria-label="Documentation search">
+<div class="row">@@search@@<input id="query" type="search" placeholder="Search documentation" aria-label="Search documentation" autofocus>
+<form method="dialog"><button>Esc</button></form></div>
+<div id="results" aria-live="polite"></div>
+</dialog>
+</body></html>
