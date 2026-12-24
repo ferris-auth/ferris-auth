@@ -52,7 +52,7 @@ detached account removal and read-only, same-organization impersonation.
    configurable recovery policy and optional OTP transport. Keep replay protection.
 5. Upstream passkey ceremony contracts, including
    discoverable credentials with verified origins and user verification.
-6. Key configuration, metadata, expiry, permissions, quota and refill behavior.
+6. Key policy gaps and [standalone request sessions](api-key-request-sessions.md).
 7. Last login field readback and configurable database field name.
 8. JWT lifecycle, algorithm and claim options. OAuth provider and MCP need
    client and resource management, discovery, introspection, additional

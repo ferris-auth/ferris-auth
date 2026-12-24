@@ -26,6 +26,7 @@ mod identity;
 #[path = "../api/routes/issue.rs"]
 mod issue;
 pub(crate) mod managed;
+pub(crate) mod key_session;
 mod origin;
 #[path = "../api/routes/password.rs"]
 mod password;
