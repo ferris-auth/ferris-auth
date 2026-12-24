@@ -94,6 +94,7 @@ impl Storage for Fixture {
             }
             Op::Add(r) => {
                 assert_eq!((r.user, r.session), (USER, "first"));
+                data.credential = Some(r.credential.to_owned());
                 data.key = Some((r.id.to_owned(), r.key.to_owned()))
             }
             Op::Advance { user: USER, .. } => data.advanced = true,

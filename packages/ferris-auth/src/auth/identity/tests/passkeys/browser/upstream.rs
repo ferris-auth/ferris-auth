@@ -59,7 +59,10 @@ async fn pinned_better_auth() {
         .as_str()
         .unwrap();
     let parsed: Value = serde_json::from_slice(&URL_SAFE_NO_PAD.decode(client).unwrap()).unwrap();
-    let check = json!({"item":item,"response":proof["response"],"challenge":parsed["challenge"]});
+    let listed = get(&app, &session, "/passkey/list-user-passkeys").await;
+    assert_eq!(listed[0], item);
+    let check =
+        json!({"item":listed[0],"response":proof["response"],"challenge":parsed["challenge"]});
     writeln!(input, "{check}").unwrap();
     let result = body(post(&app, &cookie, AUTH, proof).await).await;
     let report = read();

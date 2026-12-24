@@ -87,7 +87,11 @@ async fn round_trip_with_second_factor_and_revocation() {
     }
     let keys = send(&app, "list-user-passkeys", "first", Value::Null, 200).await;
     assert_eq!(keys[0]["createdAt"], Value::Null);
-    assert!(keys[0].get("publicKey").is_none());
+    use base64::{Engine, engine::general_purpose::STANDARD};
+    let cose = STANDARD.decode(keys[0]["publicKey"].as_str().unwrap()).unwrap();
+    let fields: std::collections::BTreeMap<i32, serde_cbor_2::Value> =
+        serde_cbor_2::from_slice(&cose).unwrap();
+    assert_eq!(fields.keys().copied().collect::<Vec<_>>(), [-3, -2, -1, 1, 3]);
     send(&app, "delete-passkey", "first", json!({"id":keys[0]["id"]}), 200).await;
     send(&app, "login", "", login, 401).await;
 }
