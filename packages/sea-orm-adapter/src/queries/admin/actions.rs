@@ -23,6 +23,14 @@ pub(super) fn build(db: DbBackend, op: Action<'_>) -> Statement {
                     ),
             )
         }
+        Action::Username(id, name, display) => db.build(
+            Query::update()
+                .table("user")
+                .value("username", name)
+                .value("displayUsername", display)
+                .and_where(col("id").eq(id))
+                .and_where(col("role").is_in(["user", "admin", "superadmin"])),
+        ),
         Action::Accounts(id) => db.build(
             Query::delete()
                 .from_table("account")

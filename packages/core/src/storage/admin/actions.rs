@@ -1,6 +1,7 @@
 pub enum Action<'a> {
     Delete(&'a str),
     Accounts(&'a str),
+    Username(&'a str, Option<&'a str>, Option<&'a str>),
     Member(&'a str, &'a str),
     Start {
         id: &'a str,

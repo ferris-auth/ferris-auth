@@ -7,6 +7,9 @@ pub(super) fn build(op: Action<'_>) -> Result<(String, Vec<Value>)> {
             "DELETE FROM user WHERE id=? AND role='user'
              AND id NOT IN (SELECT userId FROM member)
              AND id NOT IN (SELECT inviterId FROM invitation)",id),
+        Action::Username(id, name, display) => bind!(
+            "UPDATE user SET username=?,displayUsername=? WHERE id=? AND role IN ('user','admin','superadmin')",
+            name,display,id),
         Action::Accounts(id) => bind!("DELETE FROM account WHERE userId=?",id),
         Action::Member(id,org) => bind!(
             "SELECT id FROM human_member WHERE userId=? AND organizationId=? AND role='member'",

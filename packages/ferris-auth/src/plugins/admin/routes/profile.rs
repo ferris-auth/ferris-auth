@@ -1,4 +1,6 @@
 use super::*;
+#[path = "profile/username.rs"]
+mod username;
 use crate::adapters::Operation::Admin;
 use auth_core::storage::admin::{Field, Op, Plan};
 
@@ -49,7 +51,7 @@ pub(super) async fn update(
             "User id cannot be updated",
         ));
     }
-    if data.keys().any(|k| !matches!(k.as_str(), "name" | "image")) {
+    if data.keys().any(|k| !matches!(k.as_str(), "name" | "image" | "username" | "displayUsername")) {
         return Ok(invalid());
     }
     let Some(old) = find(a, c, id).await? else {
@@ -74,6 +76,14 @@ pub(super) async fn update(
         None => old["image"].as_str(),
         _ => return Ok(invalid()),
     };
+    if data.keys().any(|k| matches!(k.as_str(), "username" | "displayUsername")) {
+        if a.managed {
+            return Ok(invalid());
+        }
+        if let Some(error) = username::update(a, c, id, &old, data).await? {
+            return Ok(error);
+        }
+    }
     let op = Admin(Op::Profile(id, name, image, crate::auth::now_millis()));
     if a.adapter.execute(c, op).await.map_err(unavailable)? != 1 {
         return Ok(missing());
