@@ -66,7 +66,7 @@ pub(super) fn identity(s: &Server, a: &Account, nonce: Option<&str>, now: i64) -
 async fn info(State(s): State<Arc<Server>>, h: HeaderMap) -> Response {
     let check = async {
         let raw = bearer(&h)?;
-        let v = s.verified(raw, true)?;
+        let v = s.verify_access(raw)?;
         ensure(v["scope"] == "openid")?;
         let c = s.connection()?;
         db::run(&c, async |tx| {

@@ -36,13 +36,13 @@ async fn issue(s: &Server, t: Token) -> Result<Value> {
     db::run(&c, async |tx| {
         let grant = Grant::take(tx, "code", &t.code).await?;
         let cl = s.client()?;
-        let account = s.account(tx, "id", &grant.session).await?;
+        let account = s.session_account(tx, &grant.session).await?;
         grant.validate(s, tx, &account).await?;
         approve::valid(tx, cl, &account, &grant.id).await?;
         ensure(grant.request.exchange(&t))?;
         let now = now_millis() / 1000;
         let key = id();
-        let raw = s.sign(&account, &key, &grant.binding, true, now)?;
+        let raw = s.sign(&account, &key, &grant.binding, now)?;
         let mut data = json!({"access_token":raw,"token_type":"Bearer",
             "expires_in":300,"scope":cl.scope});
         if s.oidc {

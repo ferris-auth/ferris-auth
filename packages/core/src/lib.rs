@@ -115,3 +115,6 @@ pub mod storage;
 #[cfg(feature = "postgres")]
 pub mod transport;
 pub mod last_login;
+
+#[cfg(feature = "connection")]
+pub mod connection;

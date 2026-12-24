@@ -6,7 +6,7 @@ use provision::list;
 pub async fn current(s: &Server, c: &Connection, raw: &str, v: &Value) -> Result<Account> {
     let cl = s.client()?;
     ensure(v["azp"] == cl.id && v["client_id"] == cl.id && v["scope"] == cl.scope)?;
-    let a = s.account(c, "id", text(v, "sid")?).await?;
+    let a = s.session_account(c, text(v, "sid")?).await?;
     s.approved(&a)?;
     ensure(v["sub"] == a.user && v["binding"] == tickets::binding(&a, &s.binding(c).await?))?;
     if let Some(name) = &s.org_claim {

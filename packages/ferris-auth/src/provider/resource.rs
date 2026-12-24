@@ -46,21 +46,21 @@ pub async fn handle(
     let Ok(raw) = bearer(&h) else {
         return unauthorized();
     };
-    let Ok(v) = s.verified(raw, true) else {
+    let Ok(scope) = s.oauth.presented_scope(raw) else {
         return unauthorized();
     };
-    if v["scope"] != "mcp:read" {
+    if scope != "mcp:read" {
         return challenge(&s, StatusCode::FORBIDDEN);
     }
-    dispatch(&s, raw, v, &h, &body)
+    dispatch(&s, raw, &h, &body)
         .await
         .unwrap_or_else(|_| unauthorized())
 }
 
-async fn dispatch(s: &Server, raw: &str, v: Value, h: &HeaderMap, body: &[u8]) -> Result<Response> {
+async fn dispatch(s: &Server, raw: &str, h: &HeaderMap, body: &[u8]) -> Result<Response> {
     let c = s.connection()?;
-    db::run(&c, async |tx| {
-        let a = access::current(s, tx, raw, &v).await?;
+    oauth::run(&c, async |tx| {
+        let a = s.oauth.authorized(tx, raw).await?;
 
         if !singleton(h, "content-type")
             .is_some_and(|v| v.split(';').next() == Some("application/json"))

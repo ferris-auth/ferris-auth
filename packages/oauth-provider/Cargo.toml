@@ -11,3 +11,25 @@ serde_json="1"
 serde={version="1",features=["derive"]}
 oauth2={version="5",default-features=false}
 url="2.5"
+jsonwebtoken = {version="12.0.0",default-features=false,features=["rust_crypto"],optional=true}
+ed25519-dalek = {version="3",features=["pkcs8","alloc"],optional=true}
+serde_urlencoded = {version="0.7",optional=true}
+sea-orm = { version = "=2.0.4", default-features = false, features = ["macros","runtime-tokio-rustls","sqlx-postgres"], optional = true }
+auth-sea-orm = { package = "ferris-auth-sea-orm-adapter", path = "../sea-orm-adapter", optional = true }
+chrono = {version="0.4",default-features=false,features=["std"],optional=true}
+axum = { version = "0.8", default-features = false, features = ["http1", "query", "json", "tokio"],optional=true}
+base64 = {version="0.23.1",optional=true}
+getrandom = {version="0.4.4",optional=true}
+libsql = { version = "0.10.0", default-features = false, features = ["remote", "tls"],optional=true}
+ring = {version="0.17.14",optional=true}
+sha2 = {version="0.11.3",optional=true}
+uuid = { version = "1.30.0", features = ["serde", "v7"],optional=true}
+
+[features]
+server=["auth-core/connection","auth-core/protocol","dep:jsonwebtoken","dep:ed25519-dalek","dep:serde_urlencoded","dep:auth-sea-orm","dep:chrono","dep:axum","dep:base64","dep:getrandom","dep:libsql","dep:ring","dep:sha2","dep:uuid"]
+postgres=["server","dep:sea-orm","auth-core/postgres"]
+
+[dev-dependencies]
+libsql={version="0.10.0",default-features=false,features=["core"]}
+tokio={version="1.55.0",features=["rt","macros"]}
+tower={version="0.5",features=["util"]}

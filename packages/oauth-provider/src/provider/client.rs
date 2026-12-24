@@ -1,7 +1,7 @@
 use super::*;
 use provision::list;
 impl Service {
-    pub(super) async fn live_key(&self, db: &Connection) -> Result<()> {
+    pub async fn live_key(&self, db: &Connection) -> Result<()> {
         let mut q = Query::select();
         q.column("id")
             .from("jwks")

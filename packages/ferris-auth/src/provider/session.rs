@@ -2,16 +2,14 @@ use super::*;
 pub async fn token(State(s): State<Arc<Server>>, h: HeaderMap) -> Result<Json<Value>> {
     origin(&h, &s.browser)?;
     let c = s.connection()?;
-    db::run(&c, async |tx| {
+    oauth::run(&c, async |tx| {
         s.live_key(tx).await?;
         let a = s.browser_account(tx, &h).await?;
-        let raw = s.sign(
-            &a,
-            &id(),
-            &tickets::binding(&a, "session"),
-            false,
-            now_millis() / 1000,
-        )?;
+        let t = now_millis() / 1000;
+        let v = json!({"iss":s.issuer,"aud":s.origin,"sid":a.session,"sub":a.user,
+            "iat":t,"exp":t+300,"jti":uuid::Uuid::now_v7().to_string(),
+            "binding":oauth::session_binding(&a,"session")});
+        let raw = s.key.issue("JWT", &v).ok_or(Denied)?;
         Ok(Json(json!({"token":raw})))
     })
     .await
@@ -26,10 +24,12 @@ impl Service {
     ) -> Option<Value> {
         let v = self.key.verify(raw, "JWT", &self.issuer, &self.origin)?;
         let c = source.auth_connection();
-        db::run(&c, async |tx| {
+        oauth::run(&c, async |tx| {
             self.live_key(tx).await?;
-            let a = self.account(tx, "id", claims::text(&v, "sid")?).await?;
-            ensure(v["sub"] == a.user && v["binding"] == tickets::binding(&a, "session"))?;
+            let a = self
+                .session_account(tx, v["sid"].as_str().ok_or(Denied)?)
+                .await?;
+            ensure(v["sub"] == a.user && v["binding"] == oauth::session_binding(&a, "session"))?;
             Ok(v)
         })
         .await
