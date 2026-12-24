@@ -14,6 +14,7 @@ mod policy;
 pub(in crate::auth) mod support;
 mod password;
 mod create;
+pub use create::AdminDefaultRole;
 mod profile;
 mod permission;
 pub use permission::{AdminReadAction, AdminReadPolicy};

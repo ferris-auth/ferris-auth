@@ -1,9 +1,10 @@
 use super::*;
 use crate::auth::{credentials, identity::denied, sign_in::admit};
-use axum::http::HeaderMap;
+use axum::{Extension, http::HeaderMap};
 use serde::Deserialize;
 use zeroize::Zeroizing;
 mod insert;
+pub use insert::AdminDefaultRole;
 
 #[derive(Default, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -35,6 +36,7 @@ fn forbidden() -> Response {
 pub(super) async fn handle(
     State(a): State<Arc<Auth>>,
     h: HeaderMap,
+    default_role: Option<Extension<AdminDefaultRole>>,
     Json(mut i): Json<Input>,
 ) -> AuthResult<Response> {
     let password = i.password.take().map(Zeroizing::new);
@@ -109,7 +111,7 @@ pub(super) async fn handle(
         {
             return Ok(forbidden());
         }
-        insert::write(&a, &tx, i, hash).await
+        insert::write(&a, &tx, i, hash, default_role.map(|v| v.0)).await
     }
     .await;
     if reply.as_ref().is_ok_and(|r| r.status().is_success()) {

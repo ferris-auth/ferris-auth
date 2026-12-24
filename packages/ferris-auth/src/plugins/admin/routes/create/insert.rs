@@ -6,11 +6,30 @@ use auth_core::storage::{
 };
 use uuid::Uuid;
 
+/// Standalone default for admin provisioning, installed with `axum::Extension`.
+/// Explicit user roles take precedence. Provisioning still requires a superadmin.
+#[derive(Clone, Copy, Debug, Default)]
+pub enum AdminDefaultRole {
+    #[default]
+    User,
+    Admin,
+}
+
+impl AdminDefaultRole {
+    fn as_str(self) -> &'static str {
+        match self {
+            Self::User => "user",
+            Self::Admin => "admin",
+        }
+    }
+}
+
 pub(super) async fn write(
     a: &Auth,
     tx: &Connection,
     i: Input,
     hash: Option<Zeroizing<String>>,
+    default_role: Option<AdminDefaultRole>,
 ) -> AuthResult<Response> {
     for (field, value) in [
         (Field::Email, Some(&i.email)),
@@ -45,11 +64,14 @@ pub(super) async fn write(
     }
     let id = Uuid::now_v7().to_string();
     let now = crate::auth::now_millis();
+    let default = default_role
+        .filter(|_| a.managed.is_none())
+        .unwrap_or_default();
     let record = NewUser {
         id: &id,
         name: &i.name,
         email: &i.email,
-        role: i.role.as_deref().unwrap_or("user"),
+        role: i.role.as_deref().unwrap_or(default.as_str()),
         username: i.data.username.as_deref(),
         display: i.data.display_username.as_deref(),
         now,

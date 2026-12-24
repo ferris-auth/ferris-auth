@@ -1,4 +1,5 @@
 use super::*;
+mod default_role;
 const PATH: &str = "/admin/create-user";
 const PASS: &str = "example test password for fixture";
 fn input() -> Value {
