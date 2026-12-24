@@ -1,4 +1,5 @@
 use super::*;
+use libsql::Connection;
 const N: &str = "+12025550142";
 fn ip() -> IpAddr {
     "192.0.2.1".parse().unwrap()
@@ -44,7 +45,7 @@ async fn capture(p: &Phone, c: &Connection) -> Result<String> {
     assert!(issued.len() == 6 && issued.bytes().all(|b| b.is_ascii_digit()));
     Ok(issued)
 }
-async fn never(_: &Connection, _: &str) -> Result<()> {
+async fn never(_: &crate::storage::Connection, _: &str) -> Result<()> {
     panic!("unexpected callback")
 }
 #[tokio::test]
@@ -58,7 +59,10 @@ async fn success_then_replay() -> Result<()> {
         .await?
         .unwrap();
     assert_eq!(row.get::<i64>(0)?, 32);
-    assert!((295000..=300000).contains(&(row.get::<i64>(1)? - now(p.adapter, &c).await?)));
+    assert!(
+        (295000..=300000)
+            .contains(&(row.get::<i64>(1)? - now(p.adapter, &c.auth_connection()).await?))
+    );
     assert_eq!(
         Uuid::parse_str(&row.get::<String>(2)?)
             .unwrap()
@@ -71,9 +75,13 @@ async fn success_then_replay() -> Result<()> {
         Err(Error::Invalid)
     );
     p.verify(&c, ip(), check(&code), async |t, id| {
+        #[cfg(feature = "postgres")]
+        let sql = t.sqlite()?;
+        #[cfg(not(feature = "postgres"))]
+        let sql = t;
         assert_eq!(eligible(p.adapter, t, N).await?.as_deref(), Some(id));
         assert!(
-            t.query("SELECT id FROM phone_otp", ())
+            sql.query("SELECT id FROM phone_otp", ())
                 .await?
                 .next()
                 .await?

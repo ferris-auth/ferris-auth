@@ -1,7 +1,9 @@
 //! Server-only operations. Never accept a session ID directly from HTTP.
-use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
-use libsql::{Connection, TransactionBehavior};
-use serde_json::{Value, json};
+use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
+pub mod connection;
+use connection::Source;
+use libsql::TransactionBehavior;
+use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use uuid::Uuid;
 #[path = "routes/issue.rs"]
@@ -56,17 +58,18 @@ struct Actor {
     org: String,
     role: String,
 }
-pub async fn call(db: &Connection, session_id: &str, path: &str, body: Value) -> Result<Value> {
+pub async fn call(db: &impl Source, session_id: &str, path: &str, body: Value) -> Result<Value> {
     call_with(direct::build, db, session_id, path, body).await
 }
 pub async fn call_with(
     compile: impl Compiler,
-    db: &Connection,
+    db: &impl Source,
     session_id: &str,
     path: &str,
     body: Value,
 ) -> Result<Value> {
     let tx = db
+        .auth_connection()
         .transaction_with_behavior(TransactionBehavior::Immediate)
         .await?;
     let result = dispatch(Store(&tx, compile), session_id, path, &body).await;

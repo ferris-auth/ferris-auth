@@ -1,5 +1,6 @@
 //! Read-only admin profile. Mount inside the existing origin middleware.
 use crate::auth::{Auth, AuthResult, errors::error, session, unavailable};
+use crate::storage::Connection;
 use axum::{
     Json, Router,
     extract::{Request, State},
@@ -7,7 +8,6 @@ use axum::{
     response::{IntoResponse, Response},
     routing::get,
 };
-use libsql::Connection;
 use serde_json::{Value, json};
 use std::sync::Arc;
 mod query;

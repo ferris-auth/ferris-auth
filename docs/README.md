@@ -1,6 +1,6 @@
 # Better Auth Rust reader
 
-**1.7.32 pre-release.** The [expanded SeaORM adapter](content/docs/adapters/sea-orm.md) covers plugin queries and native PostgreSQL statements. The HTTP router still uses libSQL.
+**1.7.32 pre-release.** The [expanded SeaORM adapter](content/docs/adapters/sea-orm.md) covers plugin queries and native PostgreSQL statements. Standalone routers support [PostgreSQL](content/docs/adapters/postgres.md) and libSQL. See [native field checks](content/docs/adapters/schema.md).
 
  [Changes and limits](v1.7.32.md) cover the API key quota, last-login hint and TOTP issuer. Factor and passkey ceremonies use Rust-specific routes. JWT, OAuth, MCP and Agent Auth remain unavailable. [Previous preview](v1.7.31.md)
 

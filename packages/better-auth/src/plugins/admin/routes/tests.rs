@@ -3,7 +3,9 @@ use crate::auth::{
     self, cookie,
     tests::{body, request},
 };
+use crate::storage::Source;
 use axum::http::{HeaderValue, Method};
+use libsql::Connection;
 use libsql::params;
 use uuid::Uuid;
 mod access;
@@ -52,9 +54,14 @@ impl Fixture {
             .unwrap();
             ids.push(user);
         }
-        auth::workspace::bootstrap(crate::adapters::selected(), &db, &ids[2], 1)
-            .await
-            .unwrap();
+        auth::workspace::bootstrap(
+            crate::adapters::selected(),
+            &db.auth_connection(),
+            &ids[2],
+            1,
+        )
+        .await
+        .unwrap();
         let token = cookie::random_token();
         db.execute(
             "INSERT INTO session(id,userId,token,activeOrganizationId,createdAt,updatedAt,
@@ -71,7 +78,7 @@ impl Fixture {
             managed: false,
             adapter: crate::adapters::selected(),
             plugins: reg.clone(),
-            database: Arc::new(database),
+            database: crate::storage::local(Arc::new(database)),
             identity: Default::default(),
             origin: HeaderValue::from_static("https://console.example.test"),
             attempts: Arc::new(tokio::sync::Mutex::new((std::time::Instant::now(), 0))),

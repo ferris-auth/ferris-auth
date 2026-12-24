@@ -6,7 +6,7 @@ fn date(ms: i64) -> libsql::Result<String> {
         .map(|d| d.to_rfc3339_opts(chrono::SecondsFormat::Millis, true))
         .ok_or_else(|| libsql::Error::InvalidColumnType)
 }
-fn project(r: libsql::Row) -> libsql::Result<Value> {
+fn project(r: crate::storage::Row) -> libsql::Result<Value> {
     // This schema has no phone enrollment. Never infer a verified number.
     Ok(json!({
         "id":r.get::<String>(0)?,"name":r.get::<String>(1)?,

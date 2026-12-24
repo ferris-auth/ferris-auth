@@ -10,6 +10,7 @@ use axum::{
     response::Response,
 };
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
+use libsql::Connection;
 use webauthn_rs::prelude::Url;
 mod factors;
 mod passkeys;
@@ -57,7 +58,7 @@ async fn setup() -> (tempfile::TempDir, Router, Connection, String) {
         captcha: None,
     };
     let app = build(
-        db.into(),
+        crate::storage::local(db.into()),
         HeaderValue::from_static(ORIGIN),
         settings,
         p,

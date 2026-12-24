@@ -1,5 +1,6 @@
 use std::{io, sync::Arc, time::Instant};
 
+use crate::storage::Database;
 use axum::{
     Router,
     extract::DefaultBodyLimit,
@@ -7,12 +8,11 @@ use axum::{
     middleware,
     routing::{get, post},
 };
-use libsql::Database;
 use serde::Serialize;
 use tokio::sync::Mutex;
 
 #[path = "../plugins/admin/mod.rs"]
-mod admin;
+pub(crate) mod admin;
 #[path = "../api/mod.rs"]
 mod api;
 #[path = "../cookies/mod.rs"]

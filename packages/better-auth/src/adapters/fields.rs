@@ -1,4 +1,5 @@
-use libsql::{Error, Result, Row, Value};
+use crate::storage::Row;
+use libsql::{Error, Result, Value};
 
 // Named, ordered projections. Reject mismatches before converting a value.
 pub(crate) struct Fields {

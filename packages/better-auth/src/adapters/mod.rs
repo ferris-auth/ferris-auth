@@ -1,4 +1,5 @@
 //! Builder-selected statement compiler. Never fall back after an adapter error.
+mod compiler;
 mod direct;
 mod fields;
 mod run;
@@ -9,8 +10,9 @@ pub mod sea_orm_adapter;
 #[cfg(feature = "sea-orm")]
 pub use sea_orm_adapter::SeaOrmAdapter;
 
+use crate::storage::Source;
 pub(crate) use auth_core::storage::{NewSession, Operation};
-use libsql::{Connection, Result, Value};
+use libsql::{Result, Value};
 
 #[derive(Clone, Copy, Default)]
 pub enum Adapter {
@@ -31,7 +33,7 @@ impl Adapter {
 
     /// Pass to the API-key crate for server-only verification on this adapter.
     pub fn key_compiler(self) -> impl auth_api_key::Compiler {
-        move |op: auth_core::storage::keys::Op<'_>| self.parts(Operation::Keys(op))
+        compiler::Keys(self)
     }
     pub fn name(self) -> &'static str {
         match self {
@@ -42,12 +44,14 @@ impl Adapter {
     }
 
     /// Server-only credential recheck. Never serialize, log or cache the result.
-    pub async fn credential(self, db: &Connection, user: &str) -> Result<Option<String>> {
-        self.one(db, Operation::Credential(user), |r| r.text("password"))
-            .await
+    pub async fn credential(self, db: &impl Source, user: &str) -> Result<Option<String>> {
+        self.one(&db.auth_connection(), Operation::Credential(user), |r| {
+            r.text("password")
+        })
+        .await
     }
-    pub async fn preferred(self, db: &Connection, user: &str) -> Result<Option<(String, bool)>> {
-        self.one(db, Operation::Preferred(user), |r| {
+    pub async fn preferred(self, db: &impl Source, user: &str) -> Result<Option<(String, bool)>> {
+        self.one(&db.auth_connection(), Operation::Preferred(user), |r| {
             Ok((r.text("organizationId")?, r.flag("home")?))
         })
         .await

@@ -1,7 +1,8 @@
 use super::{credentials, now_millis, workspace};
 use crate::adapters::{Adapter, Operation::System};
+use crate::storage::{Connection, Source};
 use auth_core::storage::system::Op;
-use libsql::{Connection, Database, TransactionBehavior};
+use libsql::{Database, TransactionBehavior};
 use std::io;
 use uuid::Uuid;
 pub(super) mod routes;
@@ -46,6 +47,16 @@ pub(super) async fn insert_admin(
 ) -> io::Result<()> {
     let failed = |_: libsql::Error| io::Error::other("Administrator bootstrap transaction failed");
     let db = database.connect().map_err(failed)?;
+    insert_on(adapter, &db.auth_connection(), username, email, hash).await
+}
+async fn insert_on(
+    adapter: Adapter,
+    db: &Connection,
+    username: String,
+    email: String,
+    hash: String,
+) -> io::Result<()> {
+    let failed = |_: libsql::Error| io::Error::other("Administrator bootstrap transaction failed");
     let tx = db
         .transaction_with_behavior(TransactionBehavior::Immediate)
         .await
@@ -79,6 +90,22 @@ pub async fn bootstrap_with(
     email: &str,
     password: &str,
 ) -> io::Result<()> {
+    let (user, email, hash) = prepare(username, email, password)?;
+    insert_admin(adapter.into(), db, user, email, hash).await
+}
+
+#[cfg(feature = "postgres")]
+pub(crate) async fn bootstrap_postgres(
+    c: &Connection,
+    username: &str,
+    email: &str,
+    password: &str,
+) -> io::Result<()> {
+    let (user, email, hash) = prepare(username, email, password)?;
+    insert_on(crate::adapters::SeaOrmAdapter.into(), c, user, email, hash).await
+}
+
+fn prepare(username: &str, email: &str, password: &str) -> io::Result<(String, String, String)> {
     let bad = || io::Error::other("Invalid bootstrap parameters");
     let user = credentials::normalize_username(username).ok_or_else(bad)?;
     let email = credentials::normalize_email(email).ok_or_else(bad)?;
@@ -86,5 +113,5 @@ pub async fn bootstrap_with(
         return Err(bad());
     }
     let hash = credentials::hash_password(password)?;
-    insert_admin(adapter.into(), db, user, email, hash).await
+    Ok((user, email, hash))
 }

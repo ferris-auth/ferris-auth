@@ -6,9 +6,11 @@ publish.workspace = true
 edition = "2024"
 
 [features]
+postgres = ["sea-orm","dep:sea-orm","auth-core/postgres","auth-api-key/postgres"]
 sea-orm = ["dep:auth-sea-orm"]
 
 [dependencies]
+sea-orm = { version = "=2.0.4", default-features = false, features = ["macros","runtime-tokio-rustls","sqlx-postgres"], optional = true }
 auth-sea-orm = { package = "better-auth-sea-orm-adapter", path = "../sea-orm-adapter", optional = true }
 auth-core={package="better-auth-core",path="../core"}
 auth-passkey={package="better-auth-passkey",path="../passkey"}

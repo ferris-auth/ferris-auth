@@ -1,7 +1,7 @@
 use super::*;
 /// Internal verifier. The application supplies scope and required action.
 pub async fn verify_key(
-    db: &Connection,
+    db: &impl Source,
     raw: &str,
     config: &str,
     org: &str,
@@ -12,7 +12,7 @@ pub async fn verify_key(
 }
 pub async fn verify_key_with(
     compile: impl Compiler,
-    db: &Connection,
+    db: &impl Source,
     raw: &str,
     config: &str,
     org: &str,
@@ -20,6 +20,7 @@ pub async fn verify_key_with(
     action: &str,
 ) -> Result<Value> {
     let tx = db
+        .auth_connection()
         .transaction_with_behavior(TransactionBehavior::Immediate)
         .await?;
     let result = consume(Store(&tx, compile), raw, config, org, resource, action).await;

@@ -14,7 +14,7 @@ required for remote use. Never log statements with their values.
 
 The [native executor](src/executor.rs) uses a caller-supplied SeaORM
 connection or transaction for PostgreSQL statements. See the application
-guide for type and schema requirements. This patch keeps Axum on libSQL.
+guide for type and schema requirements. The main package adds a standalone [PostgreSQL router](../../docs/content/docs/adapters/postgres.md).
 MySQL and MariaDB remain deferred.
 
 Run `python3 -B test/layout.py` at the root and test both

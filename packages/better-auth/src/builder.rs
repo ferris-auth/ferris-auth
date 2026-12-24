@@ -24,8 +24,12 @@ impl Builder {
     pub fn plugins(&self) -> &Registry {
         &self.0
     }
-    pub async fn build(self, db: Arc<Database>, c: Config) -> io::Result<Router> {
-        let p = self.0;
+    #[cfg(feature = "postgres")]
+    pub(crate) fn into_parts(self) -> (Registry, crate::adapters::Adapter) {
+        (self.0, self.1)
+    }
+    pub(crate) fn validate(&self, c: &Config) -> io::Result<()> {
+        let p = &self.0;
         let strict = auth::schema::plan::strict(&p);
         if !strict
             && p.ids()
@@ -41,7 +45,12 @@ impl Builder {
                 "Supply a keyring exactly when enabling two-factor",
             ));
         }
-        let app = auth::router(db.clone(), c, p.clone(), self.1)?;
+        Ok(())
+    }
+    pub async fn build(self, db: Arc<Database>, c: Config) -> io::Result<Router> {
+        self.validate(&c)?;
+        let p = self.0;
+        let app = auth::router(crate::storage::local(db.clone()), c, p.clone(), self.1)?;
         auth::schema::install(&db, &p, self.1).await?;
         Ok(app)
     }
@@ -64,6 +73,7 @@ impl Builder {
         {
             return Err(io::Error::other("Invalid host-managed identity profile"));
         }
+        let db = crate::storage::local(db);
         auth::managed::validate(&db, self.1).await?;
         auth::managed::routes(db, c, p, factor_context, self.1)
     }

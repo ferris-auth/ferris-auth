@@ -54,12 +54,18 @@ async fn failed_issuer_rolls_back() -> Result<()> {
     let code = capture(&p, &c).await?;
     let r: Result<()> = p
         .verify(&c, ip(), check(&code), async |t, _| {
+            #[cfg(feature = "postgres")]
+            let t = t.sqlite()?;
             t.execute("UPDATE user SET banned=1", ()).await?;
             Err(Error::Unavailable)
         })
         .await;
     assert_eq!(r, Err(Error::Unavailable));
-    assert!(eligible(p.adapter, &c, N).await?.is_some());
+    assert!(
+        eligible(p.adapter, &c.auth_connection(), N)
+            .await?
+            .is_some()
+    );
     p.verify(&c, ip(), check(&code), async |_, _| Ok(())).await
 }
 #[tokio::test]

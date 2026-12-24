@@ -1,6 +1,7 @@
 use crate::adapters::{Adapter, Operation::System};
 use auth_core::storage::system::Op;
 pub(crate) mod plan;
+use crate::storage::Source;
 use auth_core::Registry;
 use libsql::{Database, TransactionBehavior};
 use std::io;
@@ -13,7 +14,14 @@ pub(crate) async fn install(database: &Database, p: &Registry, adapter: Adapter)
         .transaction_with_behavior(TransactionBehavior::Immediate)
         .await
         .map_err(failed)?;
-    let result = check(&tx, &sql, adapter).await;
+    let result = async {
+        check(&tx, &sql, adapter).await?;
+        if let Some(guards) = plan::count_guards(p) {
+            tx.execute_batch(&guards).await.map_err(failed)?;
+        }
+        Ok(())
+    }
+    .await;
     if let Err(e) = result {
         tx.rollback().await.map_err(failed)?;
         return Err(e);
@@ -48,12 +56,12 @@ async fn check(db: &libsql::Connection, sql: &[String], adapter: Adapter) -> io:
         .await
         .map_err(failed)?;
         adapter
-            .execute(db, System(Op::SaveMarker(&version)))
+            .execute(&db.auth_connection(), System(Op::SaveMarker(&version)))
             .await
             .map_err(failed)?;
     }
     if adapter
-        .query(db, System(Op::Marker(&version)))
+        .query(&db.auth_connection(), System(Op::Marker(&version)))
         .await
         .map_err(failed)?
         .next()
@@ -65,3 +73,6 @@ async fn check(db: &libsql::Connection, sql: &[String], adapter: Adapter) -> io:
     }
     Ok(())
 }
+
+#[cfg(feature = "postgres")]
+pub(crate) mod postgres;

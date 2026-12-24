@@ -1,6 +1,6 @@
 # Introduction
 
-Better Auth Rust builds an Axum router around a dedicated libSQL database. Your process chooses the plugins and supplies the allowed browser origin. Each application owns its database, session cookies and encryption keys.
+Better Auth Rust builds an Axum router around libSQL or [PostgreSQL](adapters/postgres.md). Your process chooses the plugins and supplies the allowed browser origin. Each application owns its database, session cookies and encryption keys.
 
 The version number identifies the upstream target. This pre-release implements selected flows. For example, username sign-in works, but an application expecting a session token in response JSON will need a cookie-aware client. The strict profile checks membership again when reading a session.
 

@@ -1,7 +1,7 @@
 //! The two allowed phone-number operations. No public router or issuer.
 use crate::adapters::{Adapter, Operation};
+use crate::storage::{Connection, Source};
 use auth_core::storage::phone::Op;
-use libsql::Connection;
 #[cfg(test)]
 use libsql::params;
 use ring::hmac;
@@ -88,7 +88,7 @@ async fn eligible(adapter: Adapter, c: &Connection, n: &str) -> Result<Option<St
     }
     Ok(Some(id))
 }
-async fn begin(c: &Connection) -> Result<libsql::Transaction> {
+async fn begin(c: &Connection) -> Result<crate::storage::Transaction> {
     Ok(
         c.transaction_with_behavior(libsql::TransactionBehavior::Immediate)
             .await?,

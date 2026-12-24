@@ -1,6 +1,7 @@
 import { agent,save } from './record.mjs'
 import { credentials } from './sample.mjs'
-import { ids,password } from './library.mjs'
+import {createHash} from "node:crypto"
+import { db,ids,password } from './library.mjs'
 import assert from 'node:assert/strict'
 
 const call=agent('sample')
@@ -22,10 +23,20 @@ const teamId=team.id
 await call('team.list','organization/list-teams'+query)
 await call('team.rename','organization/update-team',{teamId,data:{name:'Renamed'}})
 const seat={teamId,userId:ids.bob}
+const memberKey=createHash('sha256').update(JSON.stringify([teamId,ids.bob])).digest('base64url')
+function verifySeat(present){
+  const stored=db.prepare("select membershipKey from teamMember where teamId=? and userId=?").get(teamId,ids.bob)
+  assert.equal(stored?.membershipKey,present?memberKey:undefined)
+  const actual=db.prepare("select count(*) n from teamMember where teamId=?").get(teamId).n
+  assert.equal(db.prepare("select memberCount n from team where id=?").get(teamId).n,actual)
+}
 await call('team.add','organization/add-team-member',seat)
+verifySeat(true)
 await call('team.duplicate','organization/add-team-member',seat)
+verifySeat(true)
 await call('team.members','organization/list-team-members?teamId='+teamId)
 await call('team.remove','organization/remove-team-member',seat)
+verifySeat(false)
 await call('org.personal','organization/set-active',{organizationId:null})
 for(const username of ['manager','chief']){
   const admin=agent(username)

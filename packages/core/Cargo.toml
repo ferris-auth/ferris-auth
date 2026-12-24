@@ -6,3 +6,9 @@ publish.workspace = true
 edition="2024"
 
 [dependencies]
+libsql = {version="=0.9.30",default-features=false,features=["remote","tls"],optional=true}
+sea-orm = {version="=2.0.4",default-features=false,features=["macros","runtime-tokio","sqlx-postgres"],optional=true}
+[features]
+postgres=["dep:libsql","dep:sea-orm"]
+[dev-dependencies]
+tokio={version="1",features=["rt","macros"]}

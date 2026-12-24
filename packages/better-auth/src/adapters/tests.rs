@@ -29,11 +29,17 @@ async fn both_adapters_fail_closed_and_respect_the_callers_transaction() {
             .unwrap();
         assert!(
             adapter
-                .one(&tx, Credential("u"), |r| r.text("wrongColumn"))
+                .one(&tx.auth_connection(), Credential("u"), |r| r
+                    .text("wrongColumn"))
                 .await
                 .is_err()
         );
-        assert!(adapter.one(&tx, Credential("u"), |_| Ok(())).await.is_err());
+        assert!(
+            adapter
+                .one(&tx.auth_connection(), Credential("u"), |_| Ok(()))
+                .await
+                .is_err()
+        );
         assert!(
             adapter
                 .credential(&tx, "x' OR 1=1 --")
@@ -50,14 +56,26 @@ async fn both_adapters_fail_closed_and_respect_the_callers_transaction() {
             .unwrap();
         assert!(adapter.credential(&tx, "u").await.is_err());
         // Even an empty selector stays a bound equality in both compilers.
-        assert_eq!(adapter.execute(&tx, Logout("")).await.unwrap(), 0);
-        assert_eq!(adapter.execute(&tx, Logout("digest")).await.unwrap(), 1);
+        assert_eq!(
+            adapter
+                .execute(&tx.auth_connection(), Logout(""))
+                .await
+                .unwrap(),
+            0
+        );
+        assert_eq!(
+            adapter
+                .execute(&tx.auth_connection(), Logout("digest"))
+                .await
+                .unwrap(),
+            1
+        );
         tx.rollback().await.unwrap();
     }
     assert!(Adapter::LibSql.credential(&db, "u").await.is_err());
     assert_eq!(
         Adapter::LibSql
-            .execute(&db, Logout("digest"))
+            .execute(&db.auth_connection(), Logout("digest"))
             .await
             .unwrap(),
         1

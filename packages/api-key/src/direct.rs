@@ -1,6 +1,6 @@
 mod sql;
 use auth_core::storage::keys::Op::{self, *};
-use libsql::{Result, Value, params};
+use libsql::{params, Result, Value};
 macro_rules! bind {
     ($sql:expr, $($arg:expr),+ $(,)?) => {
         Ok(($sql.into(),params![$($arg),+].into_iter().collect::<Result<Vec<_>>>()?))

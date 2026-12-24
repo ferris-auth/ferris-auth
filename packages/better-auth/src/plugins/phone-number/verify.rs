@@ -4,11 +4,12 @@ impl Phone {
     // Callback must use the supplied transaction and return an unpublished response.
     pub async fn verify<T>(
         &self,
-        c: &Connection,
+        c: &impl Source,
         ip: IpAddr,
         input: VerifyBody,
         issue: impl AsyncFnOnce(&Connection, &str) -> Result<T>,
     ) -> Result<T> {
+        let c = &*c.auth_connection();
         let n = &input.phone_number;
         let code = Zeroizing::new(input.code);
         self.limit(c, ip, n, false).await?;

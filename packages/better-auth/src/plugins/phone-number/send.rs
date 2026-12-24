@@ -16,11 +16,12 @@ fn pin() -> Result<Zeroizing<String>> {
 impl Phone {
     pub async fn send(
         &self,
-        c: &Connection,
+        c: &impl Source,
         ip: IpAddr,
         input: SendBody,
         deliver: impl AsyncFnOnce(&str, &str) -> Result<()>,
     ) -> Result<()> {
+        let c = &*c.auth_connection();
         let n = &input.phone_number;
         self.limit(c, ip, n, true).await?;
         let t = begin(c).await?;

@@ -56,6 +56,21 @@ async fn scoped_management() {
             .status,
         403
     );
+    use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
+    use sha2::{Digest, Sha256};
+    let key = URL_SAFE_NO_PAD.encode(Sha256::digest(json!([t["id"], f.user]).to_string()));
+    let actual = db
+        .query(
+            "SELECT membershipKey FROM teamMember WHERE teamId=? AND userId=?",
+            libsql::params![t["id"].as_str().unwrap(), f.user.clone()],
+        )
+        .await
+        .unwrap()
+        .next()
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(actual.get::<String>(0).unwrap(), key);
     let q = "SELECT memberCount FROM team WHERE name='Test'";
     assert_eq!(
         db.query(q, ())

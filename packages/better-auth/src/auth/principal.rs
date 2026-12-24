@@ -1,7 +1,8 @@
 //! Minimal context for protected host routes. No credential or token fields.
 use super::{cookie, now_millis, users};
 use crate::adapters::{Adapter, Operation};
-use libsql::{Connection, Result};
+use crate::storage::Source;
+use libsql::Result;
 
 pub struct Principal {
     pub user: Human,
@@ -22,7 +23,7 @@ pub struct ActiveSession {
 impl Adapter {
     /// Read the host-managed session with the same query and decoder used by
     /// get-session. Supply the single raw cookie, never a stored digest.
-    pub async fn managed_session(self, db: &Connection, token: &str) -> Result<Option<Principal>> {
+    pub async fn managed_session(self, db: &impl Source, token: &str) -> Result<Option<Principal>> {
         if token.len() != 43
             || !token
                 .bytes()
@@ -33,7 +34,7 @@ impl Adapter {
         let digest = cookie::digest(token);
         let row = self
             .one(
-                db,
+                &db.auth_connection(),
                 Operation::Lookup(true, &digest, now_millis()),
                 users::read_session,
             )

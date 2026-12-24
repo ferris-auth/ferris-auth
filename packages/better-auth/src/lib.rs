@@ -13,3 +13,10 @@ pub struct Config {
 pub mod plugins;
 
 pub mod adapters;
+
+mod storage;
+
+#[cfg(feature = "postgres")]
+mod postgres;
+#[cfg(feature = "postgres")]
+pub use postgres::Postgres;

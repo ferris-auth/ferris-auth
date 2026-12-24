@@ -2,7 +2,7 @@
 
 This optional adapter is available on main after the 1.7.31 preview.
 It uses [SeaORM](https://docs.rs/sea-orm/2.0.4/sea_orm/query/trait.QueryTrait.html)
-to build bound statements. The Axum router still takes a shared libSQL database.
+to build bound statements. The default Axum builder takes a shared libSQL database.
 
 ## Select it in an application
 
@@ -41,17 +41,10 @@ tables. Host routes and schemas remain the host's responsibility.
 
 ## Provider boundary
 
-The Axum builder uses libSQL. For PostgreSQL an application may supply
-its own SeaORM connection or transaction to the [executor](../../../../packages/sea-orm-adapter/src/executor.rs).
-Enable the PostgreSQL driver on the application's SeaORM dependency.
-Use an equivalent schema with quoted identifiers, text UUIDs, BIGINT
-milliseconds, BOOLEAN flags, BYTEA secrets and matching membership and
-session views. Use `unique` for bounded identity reads. Reject missing
-or ambiguous results and unexpected affected counts. Discard the whole
-transaction on failure. Do not log statements, values or private rows.
-
-PostgreSQL statement execution does not include a PostgreSQL router or
-schema installer in this patch. MySQL and MariaDB are deferred. The
+Use the [standalone PostgreSQL router](postgres.md) or the
+[executor](../../../../packages/sea-orm-adapter/src/executor.rs) with
+caller-owned SeaORM transactions. See [schema checks](schema.md) before
+selecting a profile. MySQL and MariaDB remain deferred. The
 libSQL build requires no SQLx driver.
 
 ## Reproduce

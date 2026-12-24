@@ -100,7 +100,7 @@ async fn execute(
         .await
 }
 use crate::plugins::organization::{ApiError, Organization};
-use libsql::Connection;
+use crate::storage::Connection;
 fn enabled(p: &auth_core::Registry, path: &str) -> bool {
     if path.starts_with("/api-key/") {
         p.has("api-key")

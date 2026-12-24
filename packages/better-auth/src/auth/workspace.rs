@@ -1,6 +1,7 @@
 use crate::adapters::{Adapter, Operation::System};
+use crate::storage::Connection;
 use auth_core::storage::system::Op;
-use libsql::{Connection, Result};
+use libsql::Result;
 use uuid::Uuid;
 
 pub(super) async fn bootstrap(

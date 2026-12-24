@@ -67,3 +67,16 @@ pub fn batches(p: &Registry) -> Vec<String> {
     out.retain(|v| !v.trim().is_empty());
     out
 }
+
+// Older standalone Teams-only profiles predate the count triggers. Keep
+// their schema fingerprint stable and install only the two missing guards.
+pub(super) fn count_guards(p: &Registry) -> Option<String> {
+    if strict(p) || !p.teams() {
+        return None;
+    }
+    let sql = compile(p, include_str!("state.sql"));
+    Some(sql.replace(
+        "CREATE TRIGGER count_team_",
+        "CREATE TRIGGER IF NOT EXISTS count_team_",
+    ))
+}

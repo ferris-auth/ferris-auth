@@ -6,6 +6,7 @@ publish.workspace = true
 edition = "2021"
 
 [dependencies]
+sea-orm = { version = "=2.0.4", default-features = false, features = ["macros","runtime-tokio","sqlx-postgres"], optional = true }
 chrono={version="0.4",default-features=false,features=["std"]}
 auth-core={package="better-auth-core",path="../core"}
 libsql = {version="0.9.30",default-features=false,features=["remote","tls"]}
@@ -18,3 +19,6 @@ base64 = "0.22"
 [dev-dependencies]
 libsql = {version="0.9.30",default-features=false,features=["core"]}
 tokio = {version="1",features=["macros","rt"]}
+
+[features]
+postgres = ["dep:sea-orm","auth-core/postgres"]

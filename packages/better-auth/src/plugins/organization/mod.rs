@@ -1,6 +1,7 @@
 //! Server-only operations. Never accept a session ID directly from HTTP.
+use crate::storage::{Connection, Source};
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
-use libsql::{Connection, TransactionBehavior};
+use libsql::TransactionBehavior;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use uuid::Uuid;
@@ -70,7 +71,7 @@ impl Actor {
 impl Organization {
     pub async fn call(
         self,
-        db: &Connection,
+        db: &impl Source,
         session_id: &str,
         path: &str,
         body: Value,
@@ -81,12 +82,13 @@ impl Organization {
     pub async fn call_with(
         self,
         adapter: Adapter,
-        db: &Connection,
+        db: &impl Source,
         session_id: &str,
         path: &str,
         body: Value,
     ) -> Result<Value> {
         let tx = db
+            .auth_connection()
             .transaction_with_behavior(TransactionBehavior::Immediate)
             .await?;
         let result = self.dispatch(adapter, &tx, session_id, path, &body).await;
@@ -99,7 +101,7 @@ impl Organization {
     }
     pub async fn provision(
         self,
-        db: &Connection,
+        db: &impl Source,
         owner: &str,
         name: &str,
         slug: &str,
@@ -110,12 +112,20 @@ impl Organization {
     pub async fn provision_with(
         self,
         adapter: Adapter,
-        db: &Connection,
+        db: &impl Source,
         owner: &str,
         name: &str,
         slug: &str,
     ) -> Result<Value> {
-        provision::provision(adapter, db, owner, name, slug, self.teams).await
+        provision::provision(
+            adapter,
+            &db.auth_connection(),
+            owner,
+            name,
+            slug,
+            self.teams,
+        )
+        .await
     }
 }
 

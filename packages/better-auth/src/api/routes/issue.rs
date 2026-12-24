@@ -4,12 +4,12 @@ use super::{
     now_millis, unavailable,
 };
 use crate::adapters::Operation;
+use crate::storage::Connection;
 use axum::{
     Json,
     http::{HeaderMap, header},
     response::Response,
 };
-use libsql::Connection;
 use uuid::Uuid;
 const SESSION_SECONDS: i64 = 8 * 60 * 60;
 pub(super) async fn create_session(

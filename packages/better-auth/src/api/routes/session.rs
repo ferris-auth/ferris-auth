@@ -36,7 +36,7 @@ pub(super) async fn session_for_headers(
 }
 
 pub(super) async fn lookup_on(
-    connection: &libsql::Connection,
+    connection: &crate::storage::Connection,
     headers: &HeaderMap,
     auth: &Auth,
 ) -> AuthResult<Option<SessionResponse>> {

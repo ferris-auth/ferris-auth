@@ -2,13 +2,13 @@ use super::{
     Auth, AuthResult, SessionResponse, User, now_millis, session::session_for_headers, unavailable,
 };
 use crate::secrets::{Keyring, Store};
+use crate::storage::Connection;
 use axum::{
     Json, Router,
     extract::State,
     http::{HeaderMap, StatusCode as Code},
     routing::{get, post},
 };
-use libsql::Connection;
 #[cfg(test)]
 use libsql::params;
 use serde::Deserialize;

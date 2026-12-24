@@ -1,8 +1,19 @@
+# PostgreSQL candidate
+
+The optional [PostgreSQL router](docs/content/docs/adapters/postgres.md)
+uses the same handlers and typed operations on an isolated pool. The
+PostgreSQL 18.7 disposable tests passed bootstrap, authentication, admin
+reads, Teams, key issue and revocation, password change, membership loss,
+logout, software WebAuthn, TOTP and recovery replay. Nine profiles passed
+[native catalog checks](docs/content/docs/adapters/schema.md) on both
+providers. Separate libSQL host-managed routes remain available. No
+automatic provider migration. MySQL and MariaDB are deferred.
+
 # SeaORM follow-up
 
 The expanded [adapter](docs/content/docs/adapters/sea-orm.md) covers runtime operations for the supported identity and plugin flows. It preserves the direct libSQL default. Tests exercise both paths, including bootstrap, quota rejection, rollback, binary parameters, TOTP, WebAuthn, Teams and the isolated phone service. The feature run passed 56 tests and the default run passed 54.
 
-The native executor accepts caller-owned PostgreSQL connections and transactions. This patch still requires libSQL for the Axum router. PostgreSQL installation and full router support require separate integration. MySQL and MariaDB are deferred.
+The previous patch provided a native statement executor without the PostgreSQL router.
 
 # 1.7.32 reference update
 
