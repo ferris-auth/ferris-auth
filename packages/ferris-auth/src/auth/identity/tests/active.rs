@@ -39,6 +39,9 @@ async fn active_team_guards() {
     let send = |p, b| post(&app, &jar, p, b);
     let session = || get(&app, &jar, SESSION);
     let me = session().await;
+    let no_selection = send(SET, json!({"teamId":""})).await;
+    assert_eq!(no_selection.status(), 200);
+    assert_eq!(body(no_selection).await, Value::Null);
     let uid = &me["user"]["id"];
     let create = json!({"name":"Board"});
     let team = body(send("/organization/create-team", create).await).await;
@@ -49,6 +52,9 @@ async fn active_team_guards() {
     assert_eq!(send("/organization/add-team-member", add.clone()).await.status(), 200);
     assert_eq!(body(send(SET, target.clone()).await).await["id"], team["id"]);
     assert_eq!(body(send(SET, json!({})).await).await["name"], "Board");
+    let blank = send(SET, json!({"teamId":""})).await;
+    assert_eq!(blank.status(), 200);
+    assert_eq!(body(blank).await["id"], team["id"]);
     assert_eq!(get(&app, &jar, ROLES).await[0]["userId"], *uid);
     assert_eq!(session().await["session"]["activeTeamId"], team["id"]);
     let deny = send("/organization/remove-team", target.clone()).await;
@@ -62,6 +68,9 @@ async fn active_team_guards() {
     let cleared = session().await;
     assert_eq!(cleared["user"]["id"], *uid);
     assert!(cleared["session"]["activeTeamId"].is_null());
+    let empty = send(SET, json!({"teamId":""})).await;
+    assert_eq!(empty.status(), 200);
+    assert_eq!(body(empty).await, Value::Null);
     assert_eq!(send(SET, target.clone()).await.status(), 403);
     assert_eq!(send("/organization/add-team-member", add).await.status(), 200);
     assert!(session().await["session"]["activeTeamId"].is_null());

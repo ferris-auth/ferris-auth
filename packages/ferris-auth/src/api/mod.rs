@@ -65,7 +65,7 @@ async fn execute(
     db: &Connection,
     session: &str,
     path: &str,
-    body: Value,
+    mut body: Value,
     organization: Configured,
     standalone: bool,
 ) -> Result<Value, ApiError> {
@@ -79,6 +79,13 @@ async fn execute(
     }
     if standalone && path == "/organization/get-full-organization" {
         return organization.full_details_with(adapter, db, session, body).await;
+    }
+    if standalone
+        && path == "/organization/set-active-team"
+        && let Some(fields) = body.as_object_mut()
+        && fields.get("teamId").and_then(Value::as_str) == Some("")
+    {
+        fields.remove("teamId");
     }
     organization.call_with(adapter, db, session, path, body).await
 }
