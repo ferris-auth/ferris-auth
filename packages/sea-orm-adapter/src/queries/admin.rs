@@ -8,13 +8,22 @@ pub fn build(db: DbBackend, op: Op<'_>) -> Statement {
     let mut q = Query::select();
     q.from("auth_user");
     let p = match op {
-        Op::SetRole(id, _, _) | Op::Ban(id, _, _, _) => {
+        Op::Password(id, hash, now) => {
+            return db.build(Query::update().table("account")
+                .value("password",hash).value("updatedAt",now)
+                .and_where(Expr::col("userId").eq(id))
+                .and_where(Expr::col("accountId").eq(id))
+                .and_where(Expr::col("providerId").eq("credential")));
+        }
+        Op::Profile(id, _, _, _) | Op::SetRole(id, _, _) | Op::Ban(id, _, _, _) => {
             let mut update = Query::update();
             update
                 .table("user")
                 .and_where(Expr::col("id").eq(id))
                 .and_where(Expr::col("role").is_in(["user", "admin", "superadmin"]));
-            if let Op::SetRole(_, role, now) = op {
+            if let Op::Profile(_, name, image, now) = op {
+                update.value("name",name).value("image",image).value("updatedAt",now);
+            } else if let Op::SetRole(_, role, now) = op {
                 update.value("role", role).value("updatedAt", now);
             } else if let Op::Ban(_, reason, until, now) = op {
                 update

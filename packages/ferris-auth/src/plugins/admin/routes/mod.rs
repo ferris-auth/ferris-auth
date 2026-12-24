@@ -11,6 +11,9 @@ use axum::{
 use serde_json::{Value, json};
 use std::sync::Arc;
 mod policy;
+mod password;
+mod profile;
+mod permission;
 mod query;
 mod sessions;
 use axum::routing::post;
@@ -25,6 +28,9 @@ pub(in crate::auth) fn router(registry: &auth_core::Registry) -> Router<Arc<Auth
     Router::new()
         .route("/admin/list-users", get(list))
         .route("/admin/get-user", get(one))
+        .route("/admin/has-permission", post(sessions::handle))
+        .route("/admin/update-user", post(sessions::handle))
+        .route("/admin/set-user-password", post(password::handle))
         .route("/admin/set-role", post(sessions::handle))
         .route("/admin/ban-user", post(sessions::handle))
         .route("/admin/unban-user", post(sessions::handle))

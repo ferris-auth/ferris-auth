@@ -59,6 +59,8 @@ pub enum Op<'a> {
     Users(&'a Plan),
     Count(&'a Plan),
     Sessions(&'a str, bool),
+    Profile(&'a str,&'a str,Option<&'a str>,i64),
+    Password(&'a str,&'a str,i64),
     SetRole(&'a str, &'a str, i64),
     Ban(&'a str, Option<&'a str>, Option<i64>, i64),
     RevokeUser(&'a str),

@@ -8,6 +8,12 @@ pub(super) async fn check(app: &Router, c: &str) {
         .0;
     let id = &who["userId"];
     assert_eq!(who["role"], "owner");
+    let allowed=json!({"permissions":{"session":["list","revoke"]}});
+    let response=send(app,c,"admin/has-permission",allowed,200).await.0;
+    assert_eq!(response,json!({"success":true,"error":null}));
+    let edit=json!({"userId":id,"data":{"name":"Synthetic Profile"}});
+    let user=send(app,c,"admin/update-user",edit,200).await.0;
+    assert_eq!(user["name"],"Synthetic Profile");
     let sessions = send(app, c, "admin/list-user-sessions", json!({"userId":id}), 200)
         .await
         .0;

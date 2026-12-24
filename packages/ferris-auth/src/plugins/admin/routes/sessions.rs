@@ -29,6 +29,12 @@ async fn perform(auth: &Auth, tx: &Connection, headers: &HeaderMap, path: &str, 
     let Some(current) = session::lookup_on(tx, headers, auth).await? else {
         return Ok(error(S::UNAUTHORIZED, "UNAUTHORIZED", "Authentication required"));
     };
+    if path == "/admin/has-permission" {
+        return Ok(permission::check(&current.user.role,data));
+    }
+    if path == "/admin/update-user" {
+        return profile::update(auth,tx,&current.user,data).await;
+    }
     if matches!(path, "/admin/set-role" | "/admin/ban-user" | "/admin/unban-user") {
         return policy::update(auth, tx, &current.user, path, data).await;
     }

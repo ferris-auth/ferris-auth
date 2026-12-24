@@ -12,6 +12,7 @@ mod access;
 mod sessions;
 mod policy;
 mod listing;
+mod management;
 fn id() -> String {
     Uuid::now_v7().to_string()
 }
