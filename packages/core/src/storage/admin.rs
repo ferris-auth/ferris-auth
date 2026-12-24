@@ -69,6 +69,7 @@ pub struct NewUser<'a> {
 pub enum Op<'a> {
     Action(actions::Action<'a>),
     Create(NewUser<'a>),
+    Username(&'a str, Option<&'a str>, Option<&'a str>, i64),
     Users(&'a Plan),
     Count(&'a Plan),
     Sessions(&'a str, bool),

@@ -5,6 +5,7 @@ pub use auth_mcp::mcp;
 pub use auth_oauth_provider::oauth_provider;
 pub use auth_passkey::passkey;
 pub use auth_core::username::{UsernameAvailabilityOptions, UsernameValidationOrder};
+pub use auth_core::username::UsernameWriteOptions;
 
 /// Select validation order for the standalone availability route.
 pub fn username_with_availability(options: UsernameAvailabilityOptions) -> Plugin {

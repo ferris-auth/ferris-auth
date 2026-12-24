@@ -24,3 +24,11 @@ impl Registry {
         })
     }
 }
+
+/// Optional username write normalization for standalone routers via `axum::Extension`.
+/// The stored name still has to fit the canonical namespace used by sign-in.
+#[derive(Clone, Copy)]
+pub struct UsernameWriteOptions {
+    pub normalize: fn(&str) -> String,
+    pub validation_order: UsernameValidationOrder,
+}
