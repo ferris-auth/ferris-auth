@@ -24,6 +24,9 @@ pub(super) fn page(db: DbBackend, s: KeyList<'_>, p: KeyPage) -> Statement {
         KeySort::CreatedAt => CreatedAt,
         KeySort::ExpiresAt => ExpiresAt,
         KeySort::UpdatedAt => UpdatedAt,
+        KeySort::RequestCount => RequestCount,
+        KeySort::LastRequest => LastRequest,
+        KeySort::Remaining => Remaining,
     };
     let (order, nulls) = if p.descending {
         (Order::Desc, NullOrdering::Last)

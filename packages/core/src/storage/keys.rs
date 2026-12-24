@@ -24,6 +24,9 @@ pub enum KeySort {
     CreatedAt,
     ExpiresAt,
     UpdatedAt,
+    RequestCount,
+    LastRequest,
+    Remaining,
 }
 #[derive(Clone, Copy)]
 pub struct KeyPage {

@@ -22,6 +22,9 @@ fn page(body: &Value) -> Result<KeyPage> {
         Some(Some("createdAt")) => KeySort::CreatedAt,
         Some(Some("expiresAt")) => KeySort::ExpiresAt,
         Some(Some("updatedAt")) => KeySort::UpdatedAt,
+        Some(Some("requestCount")) => KeySort::RequestCount,
+        Some(Some("lastRequest")) => KeySort::LastRequest,
+        Some(Some("remaining")) => KeySort::Remaining,
         _ => return Err(err(400, "INVALID_INPUT")),
     };
     let descending = match body.get("sortDirection").map(Value::as_str) {

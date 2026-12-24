@@ -35,6 +35,9 @@ pub fn build(op: Op<'_>) -> Result<(String, Vec<Value>)> {
                 KeySort::CreatedAt => "createdAt",
                 KeySort::ExpiresAt => "expiresAt",
                 KeySort::UpdatedAt => "updatedAt",
+                KeySort::RequestCount => "requestCount",
+                KeySort::LastRequest => "lastRequest",
+                KeySort::Remaining => "remaining",
             };
             let dir = if p.descending { "DESC" } else { "ASC" };
             let nulls = if p.descending { "LAST" } else { "FIRST" };
