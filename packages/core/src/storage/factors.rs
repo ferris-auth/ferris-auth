@@ -8,6 +8,7 @@ pub enum Op<'a> {
     Pending(&'a str, &'a str, i64),
     Load(&'a str, i64, Option<&'a str>),
     Failure(i64, &'a str),
+    Rotate(&'a str, &'a str),
     Advance(i64, &'a str),
     Verify(&'a str, &'a str),
     Session(&'a str, &'a str),

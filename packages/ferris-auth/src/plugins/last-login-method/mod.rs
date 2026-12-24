@@ -1,3 +1,4 @@
+pub use auth_core::last_login::LastLoginOptions;
 use axum::{
     http::{HeaderValue, header},
     response::Response,
@@ -5,20 +6,28 @@ use axum::{
 pub fn last_login_method() -> auth_core::Plugin {
     auth_core::Plugin::LastLoginMethod
 }
+pub fn last_login_method_with(options: LastLoginOptions) -> auth_core::Plugin {
+    auth_core::Plugin::LastLoginConfigured(options)
+}
 
-/// Resolve the primary method, independent of whether its plugin is enabled.
-/// A method alone never authorizes a request or writes a cookie.
-pub fn resolve_method(path: &str) -> Option<&'static str> {
+/// Resolve known primary methods independently of the registered routes.
+pub fn resolve_method(path: &str) -> Option<&str> {
     match path {
         "/sign-in/username" => Some("username"),
         "/sign-in/phone-number" => Some("phone-number"),
+        "/sign-in/email" | "/sign-up/email" => Some("email"),
+        "/sign-in/email-otp" => Some("email-otp"),
+        "/one-tap/callback" => Some("google"),
         "/passkey/finish" | "/passkey/verify-authentication" => Some("passkey"),
+        v if v.starts_with("/magic-link/verify") => Some("magic-link"),
+        v if v.starts_with("/callback/") => v.rsplit('/').next().filter(|s| !s.is_empty()),
+        v if v.contains("siwe") => Some("siwe"),
         _ => None,
     }
 }
 
 // Only after the session issuer has committed and set a fresh cookie.
-pub(crate) fn after(path: &str, r: &mut Response) {
+pub(crate) fn after(path: &str, r: &mut Response, opts: Option<&LastLoginOptions>) {
     if !r.status().is_success()
         || !r.headers().get_all(header::SET_COOKIE).iter().any(|h| {
             h.to_str().is_ok_and(|s| {
@@ -28,12 +37,33 @@ pub(crate) fn after(path: &str, r: &mut Response) {
     {
         return;
     }
-    let Some(method) = resolve_method(path) else {
+    let default;
+    let o = match opts {
+        Some(opts) => opts,
+        None => {
+            default = LastLoginOptions::default();
+            &default
+        }
+    };
+    let Some(method) = (o.custom_resolve_method)(path).or_else(|| resolve_method(path)) else {
         return;
     };
+    if !(1..=64).contains(&method.len())
+        || !method
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b))
+        || !(o.before_store_cookie)(path, method)
+    {
+        return;
+    }
     let value = format!(
-        "__Host-better-auth.last_used_login_method={method}; Max-Age=2592000; Path=/; Secure; SameSite=Lax"
+        "{}={method}; Max-Age={}; Path=/; Secure; SameSite=Lax",
+        o.cookie_name, o.max_age
     );
-    r.headers_mut()
-        .append(header::SET_COOKIE, HeaderValue::from_str(&value).unwrap());
+    if let Ok(cookie) = HeaderValue::from_str(&value) {
+        r.headers_mut().append(header::SET_COOKIE, cookie);
+    }
 }
+
+#[cfg(test)]
+mod tests;

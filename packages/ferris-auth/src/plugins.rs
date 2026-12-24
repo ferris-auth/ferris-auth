@@ -25,7 +25,15 @@ pub mod phone_number;
 pub use phone_number::phone_number;
 #[path = "plugins/last-login-method/mod.rs"]
 pub(crate) mod last_login_method;
-pub use last_login_method::{last_login_method, resolve_method};
+pub use last_login_method::{last_login_method, last_login_method_with, LastLoginOptions, resolve_method};
 #[path = "plugins/jwt/mod.rs"]
 pub(crate) mod jwt;
 pub use jwt::jwt;
+
+#[path = "plugins/two-factor/generate.rs"]
+mod generate;
+pub use generate::generate_totp;
+pub use auth_core::organization::OrganizationOptions;
+pub fn organization_with(options: OrganizationOptions) -> Plugin {
+    Plugin::OrganizationWith(options)
+}

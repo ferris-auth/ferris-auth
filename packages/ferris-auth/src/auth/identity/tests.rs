@@ -13,8 +13,13 @@ use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use libsql::Connection;
 use webauthn_rs::prelude::Url;
 mod native;
+mod username;
+mod directory;
 mod factors;
+mod recovery;
+mod switch;
 mod passkeys;
+mod passkey_manage;
 
 const ORIGIN: &str = "https://console.example.test";
 const PASSWORD: &str = "synthetic password for identity";
@@ -91,7 +96,7 @@ async fn post(app: &Router, cookie: &str, path: &str, data: Value) -> Response {
 }
 async fn get(app: &Router, cookie: &str, path: &str) -> Value {
     let r = request(app, Method::GET, path, cookie, None).await;
-    assert_eq!(r.status(), 200);
+    assert_eq!(r.status(), 200, "{path}");
     body(r).await
 }
 #[tokio::test]
@@ -115,3 +120,7 @@ async fn captcha_rejects_partial_settings_foreign_responses_and_network_failure(
     assert!(settings.challenge(None).await.is_err());
     assert!(settings.challenge(Some("simulated".into())).await.is_err());
 }
+mod lifecycle;
+mod invitations;
+mod active;
+mod limits;

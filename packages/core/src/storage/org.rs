@@ -1,4 +1,18 @@
+pub mod lifecycle;
+pub mod invitations;
 pub enum Op<'a> {
+    Invite(invitations::Invitations<'a>),
+    Lifecycle(lifecycle::Change<'a>),
+    SwitchOrg {
+        session: &'a str,
+        user: &'a str,
+        from: &'a str,
+        to: &'a str,
+        teams: bool,
+        at: i64,
+    },
+    Invitations(&'a str, bool),
+    SetRole(&'a str,&'a str,&'a str),
     Actor(&'a str, i64),
     Role(&'a str, &'a str),
     Owner(&'a str),
@@ -7,6 +21,11 @@ pub enum Op<'a> {
     AddOwner(&'a str, &'a str, &'a str, i64),
     Organizations(&'a str),
     Members(&'a str, bool, &'a str),
+    DetachInvites(&'a str, &'a str),
+    DetachSessions(&'a str, &'a str),
+    DropSeats(&'a str),
+    DropTeam(&'a str, &'a str),
+    UserTeams(&'a str, &'a str),
     Target(&'a str, &'a str),
     ClearTeams(&'a str, &'a str),
     ClearSessions(&'a str, &'a str),

@@ -5,30 +5,34 @@ use sea_orm::{
 };
 pub(super) mod columns;
 use columns::Col::*;
+mod manage;
+mod select;
+mod lifecycle;
+mod invites;
+mod invitations;
 pub(super) mod read;
 mod writes;
 
 pub fn build(db: DbBackend, op: Op<'_>) -> Statement {
     match op {
+        Op::Invite(t) => invites::build(db,t),
+        Op::Lifecycle(task) => lifecycle::build(db, task),
+        Op::Invitations(o, teams) => invitations::list(db, o, teams),
+        Op::SetRole(i, o, r) => writes::role(db, i, o, r),
         Op::Actor(id, t) => read::actor(db, id, t),
         Op::Role(user, org) => read::role(db, user, org),
         Op::Members(org, one, user) => read::members(db, org, one, user),
         Op::TeamMembers(team, org) => read::team_members(db, team, org),
         Op::Organizations(user) => read::organizations(db, user),
-        Op::Target(org, id) => db.build(
-            Query::select()
-                .columns([UserId, Role])
-                .from(Member)
-                .and_where(Expr::col(OrganizationId).eq(org))
-                .and_where(Expr::col(Id).eq(id)),
-        ),
+        Op::Target(org, id) => manage::target(db, org, id),
+        Op::UserTeams(org, user) => manage::user_teams(db, org, user),
+        Op::DetachInvites(t, o) => manage::detach(db, t, o, true),
+        Op::DetachSessions(t, o) => manage::detach(db, t, o, false),
+        Op::DropSeats(t) => manage::remove(db, t, None),
+        Op::DropTeam(t, o) => manage::remove(db, t, Some(o)),
         Op::ClearTeams(user, org) => writes::clear(db, user, org),
-        Op::ClearSessions(user, org) => db.build(
-            Query::delete()
-                .from_table(Session)
-                .and_where(Expr::col(UserId).eq(user))
-                .and_where(Expr::col(ActiveOrganizationId).eq(org)),
-        ),
+        Op::ClearSessions(u,o) => select::clear_sessions(db,u,o),
+        Op::SwitchOrg{session,user,from,to,teams,at} => select::switch(db,session,user,from,to,teams,at),
         Op::Remove(id, org) => db.build(
             Query::delete()
                 .from_table(Member)

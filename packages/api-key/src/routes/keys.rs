@@ -1,10 +1,5 @@
 use super::*;
-pub(super) async fn route(
-    db: Store<'_, impl Compiler>,
-    a: &Actor,
-    path: &str,
-    b: &Value,
-) -> Result<Value> {
+pub(super) async fn route(db: Store<'_, impl Compiler>, a: &Actor, path: &str, b: &Value) -> Result<Value> {
     if b.get("userId").is_some() {
         return Err(err(401, "UNAUTHORIZED_SESSION"));
     }
@@ -12,7 +7,9 @@ pub(super) async fn route(
     let reference = match config {
         "user" => a.user.as_str(),
         "organization" => {
-            if path != "/api-key/delete" && b.get("organizationId").is_none() {
+            if !matches!(path, "/api-key/get" | "/api-key/update" | "/api-key/delete")
+                && b.get("organizationId").is_none()
+            {
                 return Err(err(400, "ORGANIZATION_ID_REQUIRED"));
             }
             if a.role != "owner" {
@@ -23,6 +20,7 @@ pub(super) async fn route(
         _ => return Err(err(400, "INVALID_CONFIG_ID")),
     };
     match path {
+        "/api-key/get" | "/api-key/update" => manage::edit(db, a, path, b, config, reference).await,
         "/api-key/create" => issue::create(db, a, b, config, reference).await,
         "/api-key/delete" => {
             let key = input(b, "keyId")?;
@@ -35,9 +33,7 @@ pub(super) async fn route(
             Ok(json!({"success":true}))
         }
         "/api-key/list" => {
-            let mut rows = db
-                .query(Op::List(config, reference, &a.org, &a.user))
-                .await?;
+            let mut rows = db.query(Op::List(config, reference, &a.org, &a.user)).await?;
             let mut keys = Vec::new();
             while let Some(row) = rows.next().await? {
                 keys.push(output::load(db, &row.get::<String>(0)?).await?);

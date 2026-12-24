@@ -4,6 +4,7 @@ pub(super) async fn list(
     db: &Connection,
     a: &Actor,
     path: &str,
+    body:&Value,
 ) -> Result<Value> {
     let one = path == "/organization/get-active-member";
     let mut rows = adapter
@@ -24,9 +25,9 @@ pub(super) async fn list(
     if one {
         return Err(err(400, "MEMBER_NOT_FOUND"));
     }
-    Ok(json!({"members":all,"total":all.len()}))
+    page::page(all, body)
 }
-// Reconfirm the current tenant only. Switching requires host policy.
+// The details response is limited to the current tenant.
 pub(super) async fn select(
     adapter: Adapter,
     db: &Connection,
@@ -36,7 +37,7 @@ pub(super) async fn select(
     if input(b, "organizationId")? != a.org {
         return Err(err(403, "FORBIDDEN"));
     }
-    let all = org::start(adapter, db, "", &a.user, "/organization/list", b).await?;
+    let all = org::list(adapter, db, &a.user).await?;
     all.as_array()
         .and_then(|list| list.iter().find(|v| v["id"] == a.org))
         .cloned()

@@ -1,5 +1,5 @@
 use super::*;
-use crate::auth::{read_user, session::create_session};
+
 use axum::response::{IntoResponse, Response};
 
 #[derive(Deserialize)]
@@ -8,18 +8,18 @@ pub(super) struct Finish {
     credential: Value,
     code: Option<String>,
 }
-pub(super) async fn complete(
-    State(auth): State<Arc<Auth>>,
+pub(super) async fn complete<H: Host>(
+    State(auth): State<Arc<H>>,
     h: HeaderMap,
     Json(input): Json<Finish>,
 ) -> AuthResult<Response> {
-    let db = auth.database.connect().map_err(unavailable)?;
-    let state = ceremony::take(auth.adapter, &db, &input.handle).await?;
+    let db = auth.connect()?;
+    let state = ceremony::take(auth.as_ref(), &db, &input.handle).await?;
     let user = state["user"].as_str().ok_or_else(denied)?;
-    let web = &auth.identity.advanced()?.web;
+    let web = auth.web()?;
     if !state["register"].is_null() {
-        let s = current(&auth, &h).await?;
-        if state["session"] != s.session.id || user != s.user.id {
+        let s = auth.current(&db, &h).await?;
+        if state["session"] != s.session || user != s.id {
             return Err(denied());
         }
         let reg = serde_json::from_value(input.credential).map_err(|_| bad())?;
@@ -27,7 +27,7 @@ pub(super) async fn complete(
         let key = web
             .finish_passkey_registration(&reg, &challenge)
             .map_err(|_| denied())?;
-        store::add(auth.adapter, &db, &s, &key).await?;
+        store::add(auth.as_ref(), &db, &s, &key).await?;
         return Ok(Code::NO_CONTENT.into_response());
     }
     let assertion = serde_json::from_value(input.credential).map_err(|_| bad())?;
@@ -38,41 +38,27 @@ pub(super) async fn complete(
     if !result.user_verified() {
         return Err(denied());
     }
-    let mut key = store::load(auth.adapter, &db, user)
+    let mut key = store::load(auth.as_ref(), &db, user)
         .await?
         .into_iter()
         .find(|k| k.cred_id() == result.cred_id())
         .ok_or_else(denied)?;
     key.update_credential(&result).ok_or_else(denied)?;
-    use crate::adapters::Operation;
-    let record = auth
-        .adapter
-        .one(
-            &db,
-            Operation::ById(auth.managed, user, now_millis()),
-            read_user,
-        )
-        .await
-        .map_err(unavailable)?
-        .ok_or_else(denied)?;
-    factor(&auth, &db, &record, input.code).await?;
-    let count = result.counter() as i64;
+    let record = auth.factor(&db, user, input.code).await?;
     let n = auth
-        .adapter
-        .execute(
+        .write(
             &db,
-            Operation::Passkeys(Op::Advance {
+            Op::Advance {
                 key: &json!(key).to_string(),
-                counter: count,
+                counter: i64::from(result.counter()),
                 backed: result.backup_state(),
                 user,
                 credential: &store::encoded(&key),
-            }),
+            },
         )
-        .await
-        .map_err(unavailable)?;
+        .await?;
     if n != 1 {
         return Err(denied());
     }
-    create_session(&db, &h, record, &auth).await
+    auth.issue(&db, &h, record).await
 }

@@ -55,7 +55,7 @@ fn profile(teams: bool) -> Builder {
     for p in [
         username(),
         admin(),
-        organization(teams),
+        flow::lifecycle::registration(teams),
         api_key(vec![KeyConfig::Organization, KeyConfig::User]),
         two_factor(),
         passkey(),

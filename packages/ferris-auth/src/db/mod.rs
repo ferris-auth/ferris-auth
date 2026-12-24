@@ -1,6 +1,7 @@
 use crate::adapters::{Adapter, Operation::System};
 use auth_core::storage::system::Op;
 pub mod native;
+pub(crate) mod selection;
 pub(crate) mod protocol;
 pub(crate) mod plan;
 use crate::storage::Source;

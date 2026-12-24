@@ -59,7 +59,7 @@ pub fn batches(p: &Registry) -> Vec<String> {
         for sql in [
             include_str!("factors.sql"),
             include_str!("state.sql"),
-            include_str!("workspace.sql"),
+            &super::selection::sqlite(p),
             concat!(
                 include_str!("passkey.sql"),
                 include_str!("session-triggers.sql")

@@ -74,3 +74,13 @@ pub(super) fn clear_active(db: DbBackend, user: &str, team: &str, org: &str) -> 
             .and_where(Expr::col(ActiveOrganizationId).eq(org)),
     )
 }
+
+pub(super) fn role(db: DbBackend, id: &str, org: &str, role: &str) -> Statement {
+    db.build(
+        Query::update()
+            .table("member")
+            .value("role", role)
+            .and_where(Expr::col("id").eq(id))
+            .and_where(Expr::col("organizationId").eq(org)),
+    )
+}

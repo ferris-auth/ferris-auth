@@ -14,6 +14,8 @@ pub enum Op<'a> {
     Load(&'a str),
     Add(Registration<'a>),
     List(&'a str),
+    Metadata(&'a str),
+    Rename(&'a str,&'a str,&'a str),
     Revoke(&'a str, &'a str),
     Advance {
         key: &'a str,

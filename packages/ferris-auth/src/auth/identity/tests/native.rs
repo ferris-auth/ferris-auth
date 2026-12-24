@@ -2,10 +2,16 @@ use super::*;
 use crate::{Builder, Config, adapters::selected, plugins::*};
 
 fn full() -> Builder {
+    profile(OrganizationOptions {
+        teams: true,
+        ..Default::default()
+    })
+}
+fn profile(options: OrganizationOptions) -> Builder {
     [
         username(),
         admin(),
-        organization(true),
+        organization_with(options),
         two_factor_with_issuer("Fixture Lab"),
         passkey(),
         api_key(vec![KeyConfig::User, KeyConfig::Organization]),
@@ -27,6 +33,15 @@ fn config() -> Config {
 }
 
 pub(super) async fn setup() -> (tempfile::TempDir, Router, Connection, String) {
+    configured(OrganizationOptions {
+        teams: true,
+        ..Default::default()
+    })
+    .await
+}
+pub(super) async fn configured(
+    options: OrganizationOptions,
+) -> (tempfile::TempDir, Router, Connection, String) {
     let dir = tempfile::tempdir().unwrap();
     let db = Arc::new(
         libsql::Builder::new_local(dir.path().join("test.db"))
@@ -34,7 +49,7 @@ pub(super) async fn setup() -> (tempfile::TempDir, Router, Connection, String) {
             .await
             .unwrap(),
     );
-    let _router = full()
+    let _router = profile(options)
         .build_native_sqlite(db.clone(), config())
         .await
         .unwrap();
@@ -49,7 +64,9 @@ pub(super) async fn setup() -> (tempfile::TempDir, Router, Connection, String) {
     .unwrap();
     let conn = db.connect().unwrap();
     assert!(full().build(db.clone(), config()).await.is_err());
-    let app = full()
+    let different = OrganizationOptions { active_teams: !options.active_teams, ..options };
+    assert!(profile(different).build_native_sqlite(db.clone(), config()).await.is_err());
+    let app = profile(options)
         .build_native_sqlite(db.clone(), config())
         .await
         .unwrap();
@@ -62,13 +79,7 @@ pub(super) async fn setup() -> (tempfile::TempDir, Router, Connection, String) {
                 request
             },
         ));
-    let r = post(
-        &app,
-        "",
-        LOGIN,
-        json!({"username":"FIXTURE","password":PASSWORD}),
-    )
-    .await;
+    let r = post(&app, "", LOGIN, json!({"username":"FIXTURE","password":PASSWORD})).await;
     assert_eq!(r.status(), 200);
     let cookie = r.headers()["set-cookie"]
         .to_str()
@@ -91,23 +102,15 @@ async fn explicit_native_profile_does_not_convert_existing_installations() {
     );
     let conn = db.connect().unwrap();
     let _app = full().build(db.clone(), config()).await.unwrap();
-    assert!(
-        full()
-            .build_native_sqlite(db.clone(), config())
-            .await
-            .is_err()
-    );
+    assert!(full().build_native_sqlite(db.clone(), config()).await.is_err());
     let _again = full().build(db, config()).await.unwrap();
     assert!(
-        conn.query(
-            "SELECT 1 FROM sqlite_schema WHERE name='policy_user_INSERT'",
-            ()
-        )
-        .await
-        .unwrap()
-        .next()
-        .await
-        .unwrap()
-        .is_none()
+        conn.query("SELECT 1 FROM sqlite_schema WHERE name='policy_user_INSERT'", ())
+            .await
+            .unwrap()
+            .next()
+            .await
+            .unwrap()
+            .is_none()
     );
 }

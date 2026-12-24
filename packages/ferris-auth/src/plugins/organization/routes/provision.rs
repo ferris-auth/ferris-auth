@@ -20,7 +20,15 @@ pub async fn provision(
     result
 }
 
-async fn create(
+pub(super) fn valid_slug(slug: &str) -> bool {
+    !slug.is_empty()
+        && slug.len() <= 128
+        && slug
+            .bytes()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'-')
+}
+
+pub(super) async fn create(
     adapter: Adapter,
     db: &Connection,
     user: &str,
@@ -28,14 +36,7 @@ async fn create(
     slug: &str,
     enabled: bool,
 ) -> Result<Value> {
-    if name.trim().is_empty()
-        || name.len() > 128
-        || slug.is_empty()
-        || slug.len() > 128
-        || !slug
-            .bytes()
-            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'-')
-    {
+    if name.trim().is_empty() || name.len() > 128 || !valid_slug(slug) {
         return Err(err(400, "INVALID_INPUT"));
     }
     adapter
@@ -54,12 +55,20 @@ async fn create(
         return Err(err(400, "ORGANIZATION_ALREADY_EXISTS"));
     }
     let (o, m, t) = (id(), id(), now());
-    adapter
+    if adapter
         .execute(db, Operation::Org(Op::Create(&o, name, slug, t)))
-        .await?;
-    adapter
+        .await?
+        != 1
+    {
+        return Err(err(500, "DATABASE_ERROR"));
+    }
+    if adapter
         .execute(db, Operation::Org(Op::AddOwner(&m, &o, user, t)))
-        .await?;
+        .await?
+        != 1
+    {
+        return Err(err(500, "DATABASE_ERROR"));
+    }
     if enabled {
         let team = teams::create(adapter, db, &o, name).await?;
         teams::add(adapter, db, team["id"].as_str().unwrap(), user).await?;

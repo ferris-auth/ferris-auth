@@ -25,6 +25,11 @@ pub(crate) fn build(op: Op<'_>) -> Result<(String, Vec<Value>)> {
             r.now,
             r.session
         ),
+        Metadata(u) => bind!(
+            "SELECT id,name,credentialID,counter,deviceType,backedUp,transports,aaguid,createdAt FROM passkey WHERE userId=? ORDER BY createdAt,id",
+            u
+        ),
+        Rename(u,id,name)=>bind!("UPDATE passkey SET name=? WHERE userId=? AND id=?",name,u,id),
         List(u) => bind!(
             "SELECT id,createdAt FROM passkey WHERE userId=? ORDER BY createdAt",
             u

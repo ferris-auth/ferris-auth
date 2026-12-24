@@ -48,6 +48,9 @@ pub(crate) fn build(op: Op<'_>) -> Result<(String, Vec<Value>)> {
             t,
             u
         ),
+        Rotate(c, u) => bind!(
+            "UPDATE twoFactor SET backupCodes=? WHERE userId=? AND verified=1", c, u
+        ),
         Verify(c, u) => bind!(
             "UPDATE twoFactor SET backupCodes=?,failedVerificationCount=0,
              lockedUntil=NULL,verified=1 WHERE userId=?",
