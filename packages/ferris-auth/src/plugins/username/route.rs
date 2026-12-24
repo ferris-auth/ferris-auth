@@ -3,7 +3,7 @@ use axum::{Router, routing::post};
 
 pub(in crate::auth) fn mount(mut r: Router<Arc<Auth>>, managed: bool) -> Router<Arc<Auth>> {
     if !managed {
-        r = r.route("/is-username-available", post(input::available));
+        r = r.route("/is-username-available", post(availability::available));
     }
     r.route("/sign-in/username", post(sign_in))
         .route("/change-password", post(crate::auth::password::change))

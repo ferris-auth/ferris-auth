@@ -15,6 +15,7 @@ impl KeyConfig {
 #[derive(Clone, Debug)]
 pub enum Plugin {
     Username,
+    UsernameAvailability(username::UsernameAvailabilityOptions),
     Admin,
     Organization { teams: bool },
     OrganizationWith(organization::OrganizationOptions),
@@ -31,7 +32,7 @@ pub enum Plugin {
 impl Plugin {
     pub fn id(&self) -> &'static str {
         match self {
-            Self::Username => "username",
+            Self::Username | Self::UsernameAvailability(_) => "username",
             Self::Admin => "admin",
             Self::Organization { .. } | Self::OrganizationWith(_) => "organization",
             Self::TwoFactor | Self::TwoFactorWithIssuer(_) => "two-factor",
@@ -111,6 +112,7 @@ pub mod storage;
 #[cfg(feature = "postgres")]
 pub mod transport;
 pub mod last_login;
+pub mod username;
 pub mod organization;
 
 #[cfg(feature = "connection")]
