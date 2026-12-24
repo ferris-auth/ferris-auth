@@ -1,5 +1,6 @@
 use auth_core::storage::factors::Op::{self, *};
 use libsql::{Result, Value, params};
+mod challenge;
 pub(crate) fn build(op: Op<'_>) -> Result<(String, Vec<Value>)> {
     match op {
         Enroll {
@@ -60,6 +61,14 @@ pub(crate) fn build(op: Op<'_>) -> Result<(String, Vec<Value>)> {
         Session(s, u) => bind!(
             "INSERT INTO factor_session(sessionId,userId) VALUES(?,?)",
             s,
+            u
+        ),
+        Otp(c) => challenge::build(c),
+        ClearProofs(u) => bind!("DELETE FROM factor_session WHERE userId=?", u),
+        Remove(u) => bind!("DELETE FROM twoFactor WHERE userId=?", u),
+        Disable(t, u) => bind!(
+            "UPDATE user SET twoFactorEnabled=0,updatedAt=? WHERE id=?",
+            t,
             u
         ),
         Enable(t, u) => bind!(

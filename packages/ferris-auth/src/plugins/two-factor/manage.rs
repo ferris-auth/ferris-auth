@@ -1,9 +1,11 @@
 use super::*;
-use crate::auth::session::lookup_on;
 
 pub(in crate::auth::identity) fn routes() -> Router<Arc<Auth>> {
     Router::new()
         .route("/two-factor/enable", post(enable))
+        .route("/two-factor/disable", post(disable::disable))
+        .route("/two-factor/send-otp", post(otp::send))
+        .route("/two-factor/verify-otp", post(otp::verify))
         .route("/two-factor/get-totp-uri", post(manage))
         .route("/two-factor/generate-backup-codes", post(manage))
         .route("/two-factor/verify-totp", post(check))
@@ -20,6 +22,7 @@ struct Enable {
 async fn enable(
     State(a): State<Arc<Auth>>,
     h: HeaderMap,
+    opts: Option<Extension<TwoFactorOptions>>,
     Json(i): Json<Enable>,
 ) -> AuthResult<Json<Value>> {
     if !matches!(i.method.as_deref(), None | Some("totp")) {
@@ -35,26 +38,26 @@ async fn enable(
         .as_deref()
         .or(a.plugins.totp_issuer())
         .unwrap_or("Better Auth");
-    enroll::start(&a, &h, i.password, Some(issuer), false).await
+    enroll::start(
+        &a,
+        &h,
+        i.password,
+        Some(issuer),
+        false,
+        opts.is_some_and(|o| o.recoverable),
+    )
+    .await
 }
 
 async fn manage(
     State(a): State<Arc<Auth>>,
     h: HeaderMap,
     uri: axum::http::Uri,
+    opts: Option<Extension<TwoFactorOptions>>,
     Json(i): Json<Setup>,
 ) -> AuthResult<Json<Value>> {
-    let s = recheck(&a, &h, i.password).await?;
-    let db = a.database.connect().map_err(unavailable)?;
-    let tx = db
-        .transaction_with_behavior(libsql::TransactionBehavior::Immediate)
-        .await
-        .map_err(unavailable)?;
+    let (tx, fresh) = access::setup(&a, &h, i.password).await?;
     let result = async {
-        let fresh = lookup_on(&tx, &h, &a).await?.ok_or_else(denied)?;
-        if fresh.session.id != s.session.id || fresh.user.id != s.user.id {
-            return Err(denied());
-        }
         let u = &fresh.user;
         let pending = (!u.two_factor_enabled).then_some(fresh.session.id.as_str());
         let (seed, _, _) = load::load(&a, &tx, &u.id, now_millis(), pending).await?;
@@ -67,16 +70,8 @@ async fn manage(
         if pending.is_some() {
             return Err(bad());
         }
-        let (codes, hashes) = enroll::recovery();
-        let op = Op::Rotate(&hashes, &u.id);
-        if a.adapter
-            .execute(&tx, Operation::Factors(op))
-            .await
-            .map_err(unavailable)?
-            != 1
-        {
-            return Err(denied());
-        }
+        let (codes, stored) = recovery::issue(&a, &u.id, opts.is_some_and(|o| o.recoverable))?;
+        verify::once(&a, &tx, Op::Rotate(&stored, &u.id)).await?;
         Ok(Json(json!({"status":true,"backupCodes":codes})))
     }
     .await;
@@ -98,7 +93,7 @@ async fn check(
     let s = current(&a, &h).await?;
     let backup = uri.path().ends_with("/verify-backup-code");
     let valid = if backup {
-        s.user.two_factor_enabled && i.code.len() == 43
+        s.user.two_factor_enabled && matches!(i.code.len(), 11 | 43)
     } else {
         i.code.len() == 6 && i.code.bytes().all(|c| c.is_ascii_digit())
     };

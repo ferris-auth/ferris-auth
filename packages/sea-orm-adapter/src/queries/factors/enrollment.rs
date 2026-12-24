@@ -58,3 +58,17 @@ pub(super) fn standard(
             ),
     )
 }
+
+pub(super) fn pending(db: DbBackend, u: &str, s: &str, t: i64) -> Statement {
+    db.build(
+        Query::insert()
+            .into_table(FactorState)
+            .columns([UserId, PendingSession, PendingUntil])
+            .values_panic([u.into(), s.into(), t.into()])
+            .on_conflict(
+                OnConflict::column(UserId)
+                    .update_columns([PendingSession, PendingUntil])
+                    .to_owned(),
+            ),
+    )
+}

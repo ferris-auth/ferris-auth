@@ -35,19 +35,22 @@ pub(super) async fn consume(
             .check(code, now as u64 / 1000)
             .map(|v| v as i64)
             .filter(|v| *v > last);
-        let mut hashes: Vec<String> = serde_json::from_str(&saved).map_err(unavailable)?;
-        let backup = hashes
-            .iter()
-            .position(|h| h == &digest(code))
-            .filter(|_| session.is_none());
-        if let Some(index) = backup {
-            hashes.remove(index);
-        } else if step.is_none() {
+        let backup = if session.is_none() && matches!(code.len(), 11 | 43) {
+            recovery::consume(auth, user, &saved, code)?
+        } else {
+            None
+        };
+        if step.is_none() && backup.is_none() {
             once(auth, &tx, Op::Failure(now + 300000, user)).await?;
             return Ok(false);
         }
         once(auth, &tx, Op::Advance(step.unwrap_or(last), user)).await?;
-        once(auth, &tx, Op::Verify(&json!(hashes).to_string(), user)).await?;
+        once(
+            auth,
+            &tx,
+            Op::Verify(backup.as_deref().unwrap_or(&saved), user),
+        )
+        .await?;
         if let Some(keep) = session {
             once(auth, &tx, Op::Session(keep, user)).await?;
             once(auth, &tx, Op::Enable(now, user)).await?;
@@ -71,7 +74,7 @@ pub(super) async fn consume(
     }
 }
 
-async fn once(auth: &Auth, tx: &Connection, op: Op<'_>) -> AuthResult<()> {
+pub(super) async fn once(auth: &Auth, tx: &Connection, op: Op<'_>) -> AuthResult<()> {
     if auth
         .adapter
         .execute(tx, Operation::Factors(op))

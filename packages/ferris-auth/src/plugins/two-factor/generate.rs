@@ -7,3 +7,45 @@ pub fn generate_totp(secret: &[u8]) -> std::io::Result<String> {
         .map_err(|_| std::io::Error::other("Invalid TOTP secret"))?;
     Ok(otp.generate_current().to_string())
 }
+
+use ring::hmac;
+use std::{future::Future, io, pin::Pin, sync::Arc};
+use zeroize::Zeroizing;
+
+type Delivery = Pin<Box<dyn Future<Output = io::Result<()>> + Send>>;
+type Sender = dyn Fn(String, Zeroizing<String>) -> Delivery + Send + Sync;
+
+/// Add with `router.layer(axum::Extension(options))` on a standalone router.
+/// No delivery or recoverable storage is enabled by default.
+#[derive(Clone, Default)]
+pub struct TwoFactorOptions {
+    pub(crate) otp: Option<(hmac::Key, Arc<Sender>)>,
+    pub(crate) recoverable: bool,
+}
+
+impl TwoFactorOptions {
+    /// The host resolves the current user's ID to a verified destination,
+    /// throttles delivery and returns success only after sending the code.
+    /// Use a stable, independent, high-entropy key across instances.
+    pub fn with_otp<F, Fut>(mut self, key: &[u8; 32], send: F) -> io::Result<Self>
+    where
+        F: Fn(String, Zeroizing<String>) -> Fut + Send + Sync + 'static,
+        Fut: Future<Output = io::Result<()>> + Send + 'static,
+    {
+        if *key == [0; 32] {
+            return Err(io::Error::other("Invalid OTP key"));
+        }
+        self.otp = Some((
+            hmac::Key::new(hmac::HMAC_SHA256, key),
+            Arc::new(move |user, code| Box::pin(send(user, code))),
+        ));
+        Ok(self)
+    }
+
+    /// Seal newly issued backup codes with the factor keyring. Existing
+    /// digest-only records stay one-way until password-checked rotation.
+    pub fn with_encrypted_backup_codes(mut self) -> Self {
+        self.recoverable = true;
+        self
+    }
+}
