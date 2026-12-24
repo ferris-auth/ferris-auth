@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 480" role="img" aria-label="Ferris Auth Ferris wheel">
+<title>Ferris Auth Ferris wheel</title>
+<defs>
+ <linearGradient id="plate" x2="1" y2="1"><stop stop-color="#31485e"/><stop offset="1" stop-color="#172838"/></linearGradient>
+ <linearGradient id="oxide" x2=".9" y2="1">
+  <stop stop-color="#ed8375"/><stop offset=".47" stop-color="#d66059"/><stop offset="1" stop-color="#983741"/>
+ </linearGradient>
+ <clipPath id="platformLine"><rect x="153" y="340" width="174" height="61"/></clipPath>
+ <g id="pod"><g id="cabinScale" transform="scale(1.0000)">
+  <rect x="-16" y="-14" width="32" height="29" rx="6" fill="#d66059" stroke="#fff4de" stroke-width="2.6"/>
+  <rect x="-12" y="-10" width="24" height="17" rx="3" fill="#141e32"/>
+  <path d="M0-9V6M-7-4h3m8 0h3" fill="none" stroke="#f0ced0" stroke-width="1.7" stroke-linecap="round"/>
+  <g id="cabinLight" opacity="0.0000">
+   <rect x="-16" y="-14" width="32" height="29" rx="6" fill="#26dd74" stroke="#deffe5" stroke-width="2.6"/>
+   <path d="M-10-9h20q2 0 2 2v11q0 2-2 2h-20q-2 0-2-2V-7q0-2 2-2Z" fill="#acffa9"/>
+   <path d="M-9-6H9m-9 0v9" stroke="#f2ffd9" stroke-width="2" stroke-linecap="round"/>
+  </g>
+ </g></g>
+ <path id="spoke" d="M0-16V-126" fill="none" stroke="#d66059" stroke-width="6" stroke-linecap="round"/>
+</defs>
+<rect x="8" y="8" width="464" height="464" rx="99" fill="url(#plate)" stroke="#728fa4" stroke-width="2"/>
+<path d="M155 398L240 208l85 190" fill="none" stroke="#964251" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M155 395L240 208l85 187" fill="none" stroke="url(#oxide)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+<g id="rotor" transform="rotate(-22.500 240 208)">
+ <g transform="translate(240 208)"><use href="#spoke" transform="rotate(0)"/><use href="#spoke" transform="rotate(45)"/><use href="#spoke" transform="rotate(90)"/><use href="#spoke" transform="rotate(135)"/><use href="#spoke" transform="rotate(180)"/><use href="#spoke" transform="rotate(225)"/><use href="#spoke" transform="rotate(270)"/><use href="#spoke" transform="rotate(315)"/></g>
+ <circle cx="240" cy="208" r="126" fill="none" stroke="#382835" stroke-width="14"/>
+ <circle cx="240" cy="208" r="126" fill="none" stroke="url(#oxide)" stroke-width="9"/>
+ <g id="rimLight" opacity="0.0000" fill="none">
+  <circle cx="240" cy="208" r="126" stroke="#31f984" stroke-width="25" opacity=".38"/>
+  <circle cx="240" cy="208" r="126" stroke="#30ea7e" stroke-width="9"/>
+  <circle cx="240" cy="208" r="126" stroke="#f1ffc6" stroke-width="3.4"/>
+ </g>
+ <g transform="translate(240 208)"><g transform="rotate(0)"><g transform="translate(0 -126)"><use href="#pod" data-station="0" transform="rotate(22.500)"/></g></g><g transform="rotate(45)"><g transform="translate(0 -126)"><use href="#pod" data-station="45" transform="rotate(-22.500)"/></g></g><g transform="rotate(90)"><g transform="translate(0 -126)"><use href="#pod" data-station="90" transform="rotate(-67.500)"/></g></g><g transform="rotate(135)"><g transform="translate(0 -126)"><use href="#pod" data-station="135" transform="rotate(-112.500)"/></g></g><g transform="rotate(180)"><g transform="translate(0 -126)"><use href="#pod" data-station="180" transform="rotate(-157.500)"/></g></g><g transform="rotate(225)"><g transform="translate(0 -126)"><use href="#pod" data-station="225" transform="rotate(-202.500)"/></g></g><g transform="rotate(270)"><g transform="translate(0 -126)"><use href="#pod" data-station="270" transform="rotate(-247.500)"/></g></g><g transform="rotate(315)"><g transform="translate(0 -126)"><use href="#pod" data-station="315" transform="rotate(-292.500)"/></g></g></g>
+</g>
+<circle cx="240" cy="208" r="17" fill="#c85562" stroke="#fff4de" stroke-width="3"/>
+<circle cx="240" cy="208" r="4" fill="#fff4de"/>
+<g clip-path="url(#platformLine)">
+ <g id="boardingGate" transform="translate(240 400.0000)">
+  <rect x="-70" y="-45" width="140" height="47" rx="3" fill="#382835" fill-opacity=".62" stroke="#382835" stroke-width="5.5"/>
+  <path d="M-54-43v42m18-42v42m18-42v42m18-42v42m18-42v42m18-42v42m18-42v42" fill="none" stroke="#ed8375" stroke-width="5"/>
+  <path d="M-70-44H70" stroke="#fff4de" stroke-width="3" stroke-linecap="round"/>
+ </g>
+</g>
+<rect x="119" y="399" width="242" height="15" rx="5" fill="#964251"/>
+<path d="M125 401h230" stroke="#ed8375" stroke-width="4" stroke-linecap="round"/>
+</svg>

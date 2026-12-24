@@ -1,4 +1,5 @@
 """Validate rendered guides and all local navigation before uploading."""
+from hashlib import sha256
 from html.parser import HTMLParser
 import json
 from pathlib import Path
@@ -23,6 +24,13 @@ class Check(HTMLParser):
                 dest = dest/'index.html'
             assert dest.is_file(), dest
 
+
+assets = out / 'assets/wheel'
+assert (assets / 'light.svg').is_file() and (assets / 'dark.svg').is_file()
+module, = assets.glob('wheel.*.js')
+assert module.name == f'wheel.{sha256(module.read_bytes()).hexdigest()[:16]}.js'
+home = (out / 'index.html').read_text()
+assert module.name in home and 'id="wheel-control"' in home
 
 assert not any(f.is_symlink() for f in out.rglob('*'))
 index = json.loads((out/'search.json').read_bytes())

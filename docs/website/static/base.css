@@ -15,10 +15,11 @@ header{border-bottom:1px solid var(--rule);position:sticky;top:0;background:var(
 .bar,nav,.brand,.tools,.row,.tools>*,.actions,.actions a,.inline,footer .wrap{display:flex;align-items:center}
 .bar{height:80px;gap:5%}
 .brand{font-size:23px;letter-spacing:-1.1px;font-weight:800;gap:10px}
-.brand img{object-fit:cover;border-radius:50%;width:40px}
+.brand img{display:block;width:40px;height:40px}
 nav{gap:30px}
 nav,.tools{font-size:14px;font-weight:600}
 .tools{gap:19px;margin-left:auto}
+#theme{font:inherit;color:var(--ink);background:var(--solid);border:1px solid var(--rule);border-radius:7px;padding:4px 5px}
 .tools a svg,.tools button>svg{width:22px;height:22px}
 #find{gap:10px;padding:7px 10px;color:var(--muted);font-weight:400;border:1px solid var(--rule);border-radius:9px;background:var(--solid)}
 #find svg{width:17px}
@@ -44,4 +45,4 @@ h2{font-size:clamp(34px,4vw,52px)}
 .tools{gap:16px}
 footer .wrap{gap:16px}footer span{flex-basis:100%;order:2}
 }
-@media(max-width:370px){.tools{gap:11px}.brand{gap:5px}.brand img{width:30px;height:30px}}
+@media(max-width:410px){.tools{gap:10px}.tools>a{display:none}.brand{gap:5px}.brand img{width:30px;height:30px}}

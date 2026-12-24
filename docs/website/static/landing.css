@@ -21,9 +21,9 @@ em{font-style:normal;color:var(--hot)}
 .ring{border:1px solid var(--rule);border-radius:50%;inset:3% 8%}
 .ring:before,.ring:after{content:'+';position:absolute;color:var(--hot);font:25px var(--mono);top:11%;left:14%;background:var(--paper)}
 .ring:after{inset:auto 14% 11% auto}
-ferris-greeting{display:block;width:92%;aspect-ratio:640/520}
-ferris-greeting>img{display:block;width:100%;height:auto}
-.hint{position:absolute;bottom:-4%;color:var(--muted)}
+.wheel{display:block;width:min(78%,390px);aspect-ratio:1;border-radius:22%;outline-offset:6px}
+.wheel>svg{display:block;width:100%;height:auto}
+.hint{position:absolute;bottom:-4%;max-width:100%;text-align:center;color:var(--muted)}
 .band{background:var(--night);color:#fffcf6}
 .demo{display:grid;grid-template-columns:1fr 1.15fr;gap:6%;align-items:center;padding:80px 0}
 .demo h2,.browse h2{margin:18px 0}

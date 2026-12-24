@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="description" content="Learn how to use Ferris Auth for Rust and Axum. Install the crate, configure sessions and explore the plugin guides.">
 <title>@@title@@</title>
-<link rel="icon" href="/avatar.png">
+<link rel="icon" type="image/svg+xml" data-brand-icon href="/assets/wheel/light.svg">
 <link rel="stylesheet" href="/base.css">
 <link rel="stylesheet" href="/landing.css">
 <link rel="stylesheet" href="/docs.css">
@@ -17,7 +17,7 @@
 <body>
 <a href="#main" class="skip">Skip to content</a>
 <header><div class="bar wrap">
-<a href="/" class="brand"><img src="/avatar.png" width="48" height="40" alt="">Ferris Auth</a>
+<a href="/" class="brand"><img src="/assets/wheel/light.svg" data-brand-icon width="40" height="40" alt="">Ferris Auth</a>
 <nav id="links" aria-label="Primary">
 <a href="/docs/">Docs</a><a href="/docs/api/">API</a><a href="/docs/username/">Plugins</a>
 <a href="@@repo@@/releases">Releases&nbsp;↗</a>
@@ -25,7 +25,9 @@
 <div class="tools">
 <button id="find" aria-label="Search docs">@@search@@<span>Search docs</span><kbd>/</kbd></button>
 <a href="@@repo@@" aria-label="Ferris Auth on GitHub">@@github@@</a>
-<button id="theme" aria-label="Toggle color theme">@@moon@@</button>
+<select id="theme" aria-label="Color theme">
+<option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option>
+</select>
 <button id="menu" aria-label="Menu" aria-controls="links" aria-expanded="false">@@menu@@</button>
 </div></div></header>
 @@content@@

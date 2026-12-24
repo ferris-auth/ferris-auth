@@ -1,6 +1,9 @@
 <p align="center">
   <a href="https://ferris-auth.github.io/">
-    <img src="docs/website/static/assets/ferris/ferris.svg" width="288" alt="Ferris Auth home — a rusty crab in a police cap raising one claw">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/website/static/assets/wheel/dark.svg">
+      <img src="docs/website/static/assets/wheel/light.svg" width="288" alt="Ferris Auth rusty Ferris wheel">
+    </picture>
   </a>
 </p>
 

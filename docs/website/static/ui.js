@@ -1,8 +1,12 @@
 const $ = selector => document.querySelector(selector)
-$('#theme').onclick = () => {
-  root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark'
-  try { localStorage.setItem('theme', root.dataset.theme) } catch {}
+const theme = $('#theme')
+theme.value = themeMode
+theme.onchange = () => {
+  themeMode = theme.value
+  try { localStorage.setItem('theme', themeMode) } catch {}
+  applyTheme()
 }
+applyTheme()
 for (const toggle of document.querySelectorAll('[aria-controls]')) {
   const nav = document.getElementById(toggle.getAttribute('aria-controls'))
   toggle.onclick = () => toggle.setAttribute('aria-expanded', nav.classList.toggle('open'))
