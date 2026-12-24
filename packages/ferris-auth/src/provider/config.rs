@@ -27,6 +27,7 @@ pub struct Service {
     pub(super) tool: Option<Tool>,
     pub(super) org_claim: Option<String>,
     pub(super) self_service: bool,
+    pub(super) resources: Option<ResourcePolicy>,
     pub(super) revoke_jwt: bool,
     pub(super) permit: fn(&Account) -> bool,
 }
@@ -44,6 +45,7 @@ impl Service {
             tool: None,
             org_claim: None,
             self_service: false,
+            resources: None,
             revoke_jwt: false,
             permit: |_| false,
         })

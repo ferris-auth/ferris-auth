@@ -28,7 +28,7 @@ impl Builder {
             || !p.has("jwt")
             || !crate::auth::schema::plan::strict(p)
             || self.adapter_name() != "sea-orm"
-            || (config.self_service && config.client.is_none())
+            || ((config.self_service || config.resources.is_some()) && config.client.is_none())
             || config.client.is_some() != p.has("oauth-provider")
             || config.tool.is_some() != p.mcp()
         {
@@ -61,6 +61,9 @@ impl Builder {
                 .route("/api/auth/oauth2/consent", post(approve::consent))
                 .route("/api/auth/oauth2/token", post(exchange::token))
                 .route("/api/auth/oauth2/revoke", post(access::revoke));
+            if state.resources.is_some() {
+                r = resources::routes(r);
+            }
             if state.self_service {
                 r = self_service::routes(r);
             }

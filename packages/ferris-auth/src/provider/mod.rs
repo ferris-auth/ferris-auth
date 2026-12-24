@@ -36,6 +36,8 @@ mod guards;
 mod mount;
 mod provision;
 mod resource;
+mod resources;
+pub use resources::{ResourceAction, ResourcePolicy};
 mod self_service;
 mod session;
 mod tickets;

@@ -13,6 +13,8 @@ mod negative;
 mod postgres;
 #[path = "protocol/register.rs"]
 mod register;
+#[path = "protocol/resources.rs"]
+mod resources;
 
 #[tokio::test]
 async fn current_authority_and_grant_lifetime() {
