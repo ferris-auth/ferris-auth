@@ -1,8 +1,45 @@
 use auth_core::storage::admin::{FIELDS, Op};
-use libsql::{Result, Value};
+use libsql::{Result, Value, params};
 
 pub(crate) fn build(op: Op<'_>) -> Result<(String, Vec<Value>)> {
     let (plan, fields) = match op {
+        Op::SetRole(id, role, now) => {
+            return bind!(
+                "UPDATE user SET role=?,updatedAt=? WHERE id=? AND role IN ('user','admin','superadmin')",
+                role,
+                now,
+                id
+            );
+        }
+        Op::Ban(id, reason, until, now) => {
+            return bind!(
+                "UPDATE user SET banned=?,banReason=?,banExpires=?,updatedAt=? WHERE id=? AND role IN ('user','admin','superadmin')",
+                reason.is_some() as i64,
+                reason,
+                until,
+                now,
+                id
+            );
+        }
+        Op::Sessions(id, teams) => {
+            let cols = auth_core::storage::admin::SESSION_FIELDS.join(",");
+            let team = if teams { ",activeTeamId" } else { "" };
+            return Ok((
+                format!("SELECT {cols}{team} FROM session WHERE userId=? ORDER BY id"),
+                vec![Value::Text(id.into())],
+            ));
+        }
+        Op::RevokeUser(id) | Op::RevokeId(id) => {
+            let key = if matches!(op, Op::RevokeUser(_)) {
+                "userId"
+            } else {
+                "id"
+            };
+            return Ok((
+                format!("DELETE FROM session WHERE {key}=?"),
+                vec![Value::Text(id.into())],
+            ));
+        }
         Op::Users(p) => (p, FIELDS.join(",")),
         Op::Count(p) => (p, "count(*)".into()),
     };
