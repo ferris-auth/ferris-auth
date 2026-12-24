@@ -15,25 +15,8 @@ impl Service {
         Ok(self)
     }
 }
-fn challenge(s: &Server, status: StatusCode) -> Response {
-    let failure = if status == StatusCode::FORBIDDEN {
-        "insufficient_scope"
-    } else {
-        "invalid_token"
-    };
-    let header = format!(
-        r#"Bearer resource_metadata="{}/.well-known/oauth-protected-resource/mcp", scope="mcp:read", error="{}""#,
-        s.origin, failure
-    );
-    (
-        status,
-        [("www-authenticate", header)],
-        Json(json!({"jsonrpc":"2.0","id":null,
-        "error":{"code":-32000,"message":"Authorization required"}})),
-    )
-        .into_response()
-}
-
+mod challenge;
+use challenge::Failure::*;
 pub async fn handle(
     State(s): State<Arc<Server>>,
     h: HeaderMap,
@@ -42,15 +25,21 @@ pub async fn handle(
     if h.contains_key("origin") && origin(&h, &s.origin).is_err() {
         return StatusCode::FORBIDDEN.into_response();
     }
-    let unauthorized = || challenge(&s, StatusCode::UNAUTHORIZED);
+    let unauthorized = || Rejected.reply(&s);
+    if !h.contains_key("authorization") {
+        return Missing.reply(&s);
+    }
     let Ok(raw) = bearer(&h) else {
         return unauthorized();
     };
+    if !raw.contains('.') {
+        return NoPayload.reply(&s);
+    }
     let Ok(scope) = s.oauth.presented_scope(raw) else {
         return unauthorized();
     };
     if scope != "mcp:read" {
-        return challenge(&s, StatusCode::FORBIDDEN);
+        return Scope.reply(&s);
     }
     dispatch(&s, raw, &h, &body)
         .await

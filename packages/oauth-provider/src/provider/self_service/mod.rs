@@ -39,7 +39,11 @@ async fn owner(
     let db = s.connection()?;
     db::run(&db, async |tx| {
         let Ok(a) = s.browser_account(tx, h).await else {
-            return Ok(StatusCode::UNAUTHORIZED.into_response());
+            return Ok((
+                StatusCode::UNAUTHORIZED,
+                Json(json!({"message":"Unauthorized","code":"UNAUTHORIZED"})),
+            )
+                .into_response());
         };
         if s.approved(&a).is_err() {
             return Ok(StatusCode::FORBIDDEN.into_response());

@@ -67,3 +67,29 @@ async fn controls_opt_in_only() {
     .await;
     assert_eq!(r.0, 405);
 }
+
+#[tokio::test]
+async fn missing_consent_fields() {
+    let (_d, _, app) = with_service(service().self_service()).await;
+    let cookie = login(&app).await;
+    let id = "[body.id] Invalid input: expected string, received undefined";
+    let edit = "[body.update] Invalid input: expected object, received undefined";
+    for (path, message) in [
+        ("delete-consent", id.to_owned()),
+        ("update-consent", format!("{id}; {edit}")),
+    ] {
+        let r = send(
+            &app,
+            &format!("{BASE}/{path}"),
+            &cookie,
+            "",
+            Some("{}".into()),
+        )
+        .await;
+        r.check(400);
+        assert_eq!(
+            r.value(),
+            json!({"code":"VALIDATION_ERROR","message":message})
+        );
+    }
+}

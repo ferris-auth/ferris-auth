@@ -24,7 +24,7 @@ pub async fn consent(State(s): State<Arc<Server>>, h: HeaderMap, b: Bytes) -> Re
             .append_pair("state", &g.request.state)
             .append_pair("iss", &s.issuer);
         if choice.accept {
-            let now = now_millis();
+            let now = now_millis() / 1000 * 1000;
             let mut q = Query::insert();
             q.into_table("oauthConsent")
                 .columns([
