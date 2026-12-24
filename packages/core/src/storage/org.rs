@@ -1,4 +1,12 @@
 pub enum Op<'a> {
+    SwitchOrg {
+        session: &'a str,
+        user: &'a str,
+        from: &'a str,
+        to: &'a str,
+        teams: bool,
+        at: i64,
+    },
     Invitations(&'a str, bool),
     SetRole(&'a str,&'a str,&'a str),
     Actor(&'a str, i64),

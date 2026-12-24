@@ -19,6 +19,7 @@ test does not imply complete plugin parity.
 * Administrator updates for name and HTTPS image. Credential insert or
   replacement for another human below superadmin revokes all their sessions
   atomically. Current actor permission checks ignore client identity claims.
+* Membership-checked selection by ID or slug. No null active organization.
 * Current organization details and full view, static role checks, invitation
   listing limited by current role. Team output depends on registration.
 * Current member and role, scalar member filters, sorting and pagination,
@@ -44,7 +45,7 @@ virtual-to-human changes are refused. Limit callbacks to the trusted origin.
 1. Username write hooks, custom normalization and email verification policy.
 2. Administrator provisioning options, email and username updates, deletion,
    permission hooks, role options, impersonation and restoration semantics.
-3. Organization lifecycle, authorized switching, invitations and acceptance,
+3. Organization lifecycle, invitations and acceptance,
    multi-role updates, team selection, role limits and custom access policies.
    The current profile caps the default members page at 100 and pages in
    memory. Active teams are not enabled in the standalone session view.

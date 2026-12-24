@@ -20,6 +20,9 @@ impl Organization {
             return org::start(adapter, db, session, &user, path, b).await;
         }
         let org = active.ok_or(err(400, "NO_ACTIVE_ORGANIZATION"))?;
+        if path == "/organization/set-active" {
+            return select::switch(adapter, db, &user, session, &org, self.teams, b).await;
+        }
         let denied = err(403, "YOU_ARE_NOT_ALLOWED_TO_ACCESS_THIS_ORGANIZATION");
         if b.get("organizationId").is_some_and(|v| v != &org) {
             return Err(denied);
@@ -81,7 +84,6 @@ impl Organization {
                     Ok(json!({"status":true}))
                 }
             }
-            "/organization/set-active" => members::select(adapter, db, &a, b).await,
             "/organization/remove-member" => org::remove(adapter, db, &a, b, self.teams).await,
             _ if self.teams => teams::route(adapter, db, &a, path, b).await,
             _ => Err(err(404, "NOT_FOUND")),

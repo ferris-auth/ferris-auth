@@ -17,6 +17,7 @@ mod username;
 mod directory;
 mod factors;
 mod recovery;
+mod switch;
 mod passkeys;
 mod passkey_manage;
 

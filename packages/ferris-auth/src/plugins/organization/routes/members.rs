@@ -27,7 +27,7 @@ pub(super) async fn list(
     }
     page::page(all, body)
 }
-// Reconfirm the current tenant only. Switching requires host policy.
+// The details response is limited to the current tenant.
 pub(super) async fn select(
     adapter: Adapter,
     db: &Connection,

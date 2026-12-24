@@ -15,6 +15,11 @@ pub(crate) fn build(op: Op<'_>) -> Result<(String, Vec<Value>)> {
         SetRole(id,org,role) => bind!(
             "UPDATE member SET role=? WHERE id=? AND organizationId=?",role,id,org
         ),
+        SwitchOrg {session,user,from,to,teams,at} => {
+            let reset = if teams && from != to {",activeTeamId=NULL"} else {""};
+            bind!(format!("UPDATE session SET activeOrganizationId=?,updatedAt=?{reset}
+                WHERE id=? AND userId=? AND activeOrganizationId=?"), to, at, session, user, from)
+        }
         Actor(session, t) => bind!(sql::ACTOR, session, t),
         Role(user, org) => bind!(sql::ROLE, user, org),
         Members(org, one, user) => bind!(sql::MEMBERS, org, one as i64, user),

@@ -32,6 +32,9 @@ pub(super) async fn check(app: &Router, c: &str) {
     let query=json!({"permissions":{"organization":["delete"]}});
     let allowed=send(app,c,"organization/has-permission",query,200).await.0;
     assert_eq!(allowed,json!({"success":true,"error":null}));
+    let select=json!({"organizationId":who["organizationId"]});
+    send(app,c,"organization/set-active",select,200).await;
+    send(app,c,"organization/set-active",json!({"organizationId":"not-a-member"}),403).await;
     let leave=json!({"organizationId":who["organizationId"]});
     send(app,c,"organization/leave",leave,400).await;
     let role=json!({"memberId":who["id"],"role":"admin"});

@@ -6,6 +6,7 @@ use sea_orm::{
 pub(super) mod columns;
 use columns::Col::*;
 mod manage;
+mod select;
 mod invitations;
 pub(super) mod read;
 mod writes;
@@ -26,12 +27,8 @@ pub fn build(db: DbBackend, op: Op<'_>) -> Statement {
         Op::DropSeats(t) => manage::remove(db, t, None),
         Op::DropTeam(t, o) => manage::remove(db, t, Some(o)),
         Op::ClearTeams(user, org) => writes::clear(db, user, org),
-        Op::ClearSessions(user, org) => db.build(
-            Query::delete()
-                .from_table(Session)
-                .and_where(Expr::col(UserId).eq(user))
-                .and_where(Expr::col(ActiveOrganizationId).eq(org)),
-        ),
+        Op::ClearSessions(u,o) => select::clear_sessions(db,u,o),
+        Op::SwitchOrg{session,user,from,to,teams,at} => select::switch(db,session,user,from,to,teams,at),
         Op::Remove(id, org) => db.build(
             Query::delete()
                 .from_table(Member)
