@@ -67,6 +67,7 @@ class SiteTest(TestCase):
         self.assertIn((Path('brand') / 'turn.js').read_bytes(), bundle.read_bytes())
 
         original = bundle.read_bytes()
+        self.assertTrue(original.endswith(b'attachWheel(wheelMotion(), wheelColors);'))
         bundle.write_bytes(original + b'\n// edited\n')
         with self.assertRaises(AssertionError):
             runpy.run_path(check, run_name='__main__')

@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import attachTheme from '../static/theme.js';
+import attachUI from '../static/ui.js';
 import { Element, emit, page } from './dom.mjs';
 
 function fixture({ storage, clipboard, fetch } = {}) {
@@ -23,8 +25,10 @@ function fixture({ storage, clipboard, fetch } = {}) {
     '#nav': nav, '#theme': new Element(), '#find': new Element(), dialog: new Element(),
     '#query': new Element(), '#results': new Element(),
   });
-  p.load('static/theme.js');
-  p.load('static/ui.js');
+  attachTheme(p.browser);
+  attachUI(p.browser);
+  assert.equal(p.document.documentElement.dataset.theme, storage?.getItem('theme') ?? 'light');
+  emit(p.document, 'DOMContentLoaded');
   return Object.assign(p, { media, icon, logo, nav, toggle, copy, code, glyph });
 }
 

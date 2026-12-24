@@ -1,4 +1,4 @@
-function wheelMotion() {
+export function wheelMotion() {
   let angle = -22.5;
   let speed = 0;
   let gap = 0;

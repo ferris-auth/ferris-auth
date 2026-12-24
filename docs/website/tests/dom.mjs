@@ -1,7 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { createContext, runInContext } from 'node:vm';
-import { fileURLToPath } from 'node:url';
-
 export class Element extends EventTarget {
   constructor(tagName = 'DIV') {
     super();
@@ -40,14 +36,7 @@ export function page(globals = {}) {
     createElement: tag => new Element(tag),
   });
   const window = new EventTarget();
-  const context = createContext({ document, window, Event, ...globals });
-  return {
-    document, window, elements, context,
-    load(path) {
-      const url = new URL('../' + path, import.meta.url);
-      return runInContext(readFileSync(url, 'utf8'), context, { filename: fileURLToPath(url) });
-    }
-  };
+  return { document, window, elements, browser: { document, window, ...globals } };
 }
 
 export function emit(target, type, fields) {

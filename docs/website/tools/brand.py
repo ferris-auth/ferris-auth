@@ -12,6 +12,7 @@ def wheel_assets(out):
         f'const wheelColors = {json.dumps(colors, sort_keys=True)};',
         (source / 'motion.js').read_text(),
         (source / 'turn.js').read_text(),
+        'attachWheel(wheelMotion(), wheelColors);',
     )).encode()
     version = sha256(bundle).hexdigest()[:16]
     name = f'wheel.{version}.js'

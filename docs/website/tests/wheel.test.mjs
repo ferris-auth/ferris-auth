@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { wheelMotion } from '../brand/motion.js';
+import { attachWheel } from '../brand/turn.js';
 import { Element, emit, page } from './dom.mjs';
 
 test('wheel opens before rotating, caps elapsed time and speed, and coasts before closing', () => {
-  const p = page();
-  p.load('brand/motion.js');
-  const advance = p.context.wheelMotion();
+  const advance = wheelMotion();
   const initial = advance(-70, true);
   assert.equal(initial.gap, 0);
   assert.equal(initial.angle, -22.5);
@@ -34,7 +34,6 @@ test('wheel supports pointer, button, Escape and reduced motion with themed upri
     matchMedia: () => media,
     requestAnimationFrame(fn) { callbacks.set(++id, fn); return id; },
     cancelAnimationFrame: id => callbacks.delete(id),
-    wheelColors: { '#aaa': '#bbb' },
   });
   function frames(count) {
     for (let i = 0; i < count && callbacks.size; i++) {
@@ -55,8 +54,7 @@ test('wheel supports pointer, button, Escape and reduced motion with themed upri
   themed.setAttribute('fill', '#aaa');
   themed.setAttribute('stroke', '#123');
   control.append(themed);
-  p.load('brand/motion.js');
-  p.load('brand/turn.js');
+  attachWheel(wheelMotion(), { '#aaa': '#bbb' }, p.browser);
   assert.equal(themed.getAttribute('fill'), '#aaa');
   p.document.documentElement.dataset.theme = 'dark';
   emit(p.window, 'themechange');
