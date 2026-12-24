@@ -4,7 +4,7 @@ use uuid::Uuid;
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub(super) struct Input {
+pub(in crate::auth::sign_in) struct Input {
     name: String,
     email: String,
     pub password: String,
