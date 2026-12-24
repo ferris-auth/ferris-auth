@@ -7,7 +7,7 @@ const ctx=await auth.$context
 const user=await ctx.internalAdapter.createUser({name:'Sample',username:'sample',displayUsername:'sample',
   email:'sample@example.invalid',emailVerified:true,role:'user',banned:false,twoFactorEnabled:false})
 await ctx.internalAdapter.linkAccount({userId:user.id,accountId:user.id,providerId:'credential',
-  password:await ctx.password.hash('offline-fixture-only')})
+  password:await ctx.password.hash(process.env.FERRIS_TEST_PASSWORD)})
 const org=randomUUIDv7(),now=new Date().toISOString()
 db.prepare('INSERT INTO organization(id,name,slug,createdAt) VALUES(?,?,?,?)').run(org,'Home','home',now)
 db.prepare('INSERT INTO member(id,userId,organizationId,role,createdAt) VALUES(?,?,?,?,?)')

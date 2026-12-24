@@ -4,13 +4,18 @@ from pathlib import Path
 import shlex
 import subprocess
 import selectors
+from secrets import token_urlsafe
+from vectors import RUST_FIXTURE_PASSWORD
 
 
-def invoke(command, directory, flow, tmp):
+def invoke(command, directory, flow, tmp, *, native=False):
     env = {k: os.environ[k] for k in ("HOME", "PATH") if k in os.environ}
     env["PATH"] = str(Path.home()/".cargo/bin") + ":" + env["PATH"]
     env.update(CARGO_NET_OFFLINE="true", CARGO_TARGET_DIR=os.getenv("CARGO_TARGET_DIR",tmp),
                NO_COLOR="1", BETTER_AUTH_TELEMETRY="0")
+    native_password = token_urlsafe(24) if native else None
+    if native_password:
+        env["FERRIS_TEST_PASSWORD"] = native_password
     rows, refs = [], {}
     with subprocess.Popen(shlex.split(command), cwd=directory, env=env, text=True,
                           stdin=subprocess.PIPE, stdout=subprocess.PIPE,
@@ -18,6 +23,9 @@ def invoke(command, directory, flow, tmp):
         sel.register(p.stdout, selectors.EVENT_READ)
         try:
             for step, req in flow:
+                body = req.get("body")
+                if native_password and isinstance(body, dict) and body.get("password") == RUST_FIXTURE_PASSWORD:
+                    req = req | {"body": body | {"password": native_password}}
                 line = json.dumps(req)
                 for name, val in refs.items():
                     line = line.replace("$"+name, str(val))
