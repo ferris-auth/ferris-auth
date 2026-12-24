@@ -21,13 +21,12 @@ async fn setup(
     h: HeaderMap,
     Json(input): Json<Setup>,
 ) -> AuthResult<Json<Value>> {
-    use chacha20poly1305::aead::{OsRng, rand_core::RngCore};
     let s = recheck(&auth, &h, input.password).await?;
     if s.user.two_factor_enabled {
         return Err(bad());
     }
     let mut raw = Zeroizing::new([0u8; 20]);
-    OsRng.try_fill_bytes(&mut *raw).map_err(unavailable)?;
+    getrandom::fill(&mut *raw).map_err(unavailable)?;
     let seed = totp_rs::Secret::from(*raw).to_base32();
     let mut enrollment = json!({"secret":seed});
     if let Some(issuer) = auth.plugins.totp_issuer() {

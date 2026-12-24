@@ -17,3 +17,12 @@ For comparison use Node 26, Python 3.11+ and the exact versions in test/referenc
 Derived from MIT-licensed Rust components and Better Auth plugin contracts. See LICENSE and LICENSE-BETTER-AUTH.md. The TypeScript implementation is only an offline differential reference.
 
 Use Builder::default().plugin(...) to register the desired plugins in order, then call build with a dedicated database and Config. See [the runnable example](packages/better-auth/examples/parity.rs). No plugins are registered by default. Enabling two-factor requires an application-specific keyring. Never share databases, session cookies or encryption keys between applications.
+
+### Upgrading libSQL consumers
+
+When using this source revision, align application and test dependencies on
+`libsql = "0.10.0"` before passing a database or connection into the library.
+The 0.9 and 0.10 types are distinct. Keep existing database files and keyrings.
+The schema marker, Argon2id password records, encrypted TOTP records and
+unpadded base64url digests retain their previous formats. The workspace tests
+include synthetic records produced with the earlier dependencies.

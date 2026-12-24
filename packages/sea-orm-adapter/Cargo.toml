@@ -8,7 +8,7 @@ edition = "2024"
 [dependencies]
 auth-core = { package = "better-auth-core", path = "../core" }
 sea-orm = { version = "=2.0.4", default-features = false, features = ["macros"] }
-libsql = { version = "0.9.30", default-features = false, features = ["remote", "tls"] }
+libsql = { version = "0.10.0", default-features = false, features = ["remote", "tls"] }
 
 [dev-dependencies]
 serde_json = "1"
