@@ -24,7 +24,19 @@ pub(super) async fn browser_origin(
     let mut response = if request.method() == Method::OPTIONS {
         StatusCode::NO_CONTENT.into_response()
     } else {
-        match timeout(Duration::from_secs(15), next.run(request)).await {
+        let run = async {
+            if let Some(response) = super::key_session::intercept(
+                &auth,
+                request.extensions(),
+                request.method(),
+                &path,
+                request.headers(),
+            ).await {
+                return response;
+            }
+            next.run(request).await
+        };
+        match timeout(Duration::from_secs(15), run).await {
             Ok(response) => response,
             Err(error) => unavailable(error).into_response(),
         }

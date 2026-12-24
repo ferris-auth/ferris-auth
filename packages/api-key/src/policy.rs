@@ -1,6 +1,7 @@
 use super::*;
 mod usage;
 mod response;
+mod request_session;
 
 /// Trusted server policy. Every extension is off by default.
 #[derive(Default, Clone, Copy)]

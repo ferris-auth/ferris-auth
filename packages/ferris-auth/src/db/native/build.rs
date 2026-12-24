@@ -49,6 +49,7 @@ impl crate::Builder {
     ) -> io::Result<axum::Router> {
         self.validate(&config)?;
         let protocol = self.protocol(crate::storage::local(db.clone()), &config.origin)?;
+        let keys = self.key_sessions();
         let (p, adapter) = self.into_parts();
         if !plan::strict(&p)
             || !p.teams()
@@ -74,6 +75,6 @@ impl crate::Builder {
         }
         let router = crate::auth::router(crate::storage::local(db.clone()), config, p, adapter)?;
         let dates = super::install_batches(&db, sql, versions, adapter, None).await?;
-        Ok(router.layer(axum::Extension(dates)).merge(protocol))
+        Ok(router.layer(axum::Extension(dates)).layer(axum::Extension(keys)).merge(protocol))
     }
 }
