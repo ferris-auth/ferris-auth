@@ -22,6 +22,7 @@ pub enum Plugin {
     Passkey,
     ApiKey(Vec<KeyConfig>),
     LastLoginMethod,
+    LastLoginConfigured(last_login::LastLoginOptions),
     PhoneNumber,
     Jwt,
     OAuthProvider { mcp: bool },
@@ -35,7 +36,7 @@ impl Plugin {
             Self::TwoFactor | Self::TwoFactorWithIssuer(_) => "two-factor",
             Self::Passkey => "passkey",
             Self::ApiKey(_) => "api-key",
-            Self::LastLoginMethod => "last-login-method",
+            Self::LastLoginMethod | Self::LastLoginConfigured(_) => "last-login-method",
             Self::PhoneNumber => "phone-number",
             Self::Jwt => "jwt",
             Self::OAuthProvider { .. } => "oauth-provider",
@@ -50,6 +51,9 @@ impl Registry {
             return Err(std::io::Error::other(format!("duplicate {}", p.id())));
         }
         match &p {
+            Plugin::LastLoginConfigured(o) if !o.valid() => {
+                return Err(std::io::Error::other("invalid last login cookie"));
+            }
             Plugin::TwoFactorWithIssuer(issuer)
                 if issuer.trim().is_empty()
                     || issuer.len() > 128
@@ -110,3 +114,4 @@ pub mod storage;
 
 #[cfg(feature = "postgres")]
 pub mod transport;
+pub mod last_login;

@@ -30,7 +30,7 @@ pub(super) async fn browser_origin(
     };
     response = super::errors::normalize(response, login);
     if auth.plugins.has("last-login-method") {
-        crate::plugins::last_login_method::after(&path, &mut response)
+        crate::plugins::last_login_method::after(&path, &mut response,auth.plugins.last_login_options())
     }
     let headers = response.headers_mut();
     headers.insert(

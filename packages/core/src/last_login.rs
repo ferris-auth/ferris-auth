@@ -1,0 +1,39 @@
+/// Readable, non-authoritative cookie settings. Callbacks see the route only,
+/// never request headers, credentials or user data.
+#[derive(Clone, Debug)]
+pub struct LastLoginOptions {
+    pub cookie_name: String,
+    pub max_age: u32,
+    pub custom_resolve_method: fn(&str) -> Option<&'static str>,
+    pub before_store_cookie: fn(&str, &str) -> bool,
+}
+impl Default for LastLoginOptions {
+    fn default() -> Self {
+        Self {
+            cookie_name: "__Host-better-auth.last_used_login_method".into(),
+            max_age: 2_592_000,
+            custom_resolve_method: |_| None,
+            before_store_cookie: |_, _| true,
+        }
+    }
+}
+impl LastLoginOptions {
+    pub(crate) fn valid(&self) -> bool {
+        let key = &self.cookie_name;
+        (1..=128).contains(&key.len())
+            && key
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b))
+            && !key.eq_ignore_ascii_case("__Host-better-auth.session_token")
+            && !key.to_ascii_lowercase().contains("session")
+            && (1..=34_560_000).contains(&self.max_age)
+    }
+}
+impl crate::Registry {
+    pub fn last_login_options(&self) -> Option<&LastLoginOptions> {
+        self.0.iter().find_map(|p| match p {
+            crate::Plugin::LastLoginConfigured(o) => Some(o),
+            _ => None,
+        })
+    }
+}
