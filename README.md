@@ -1,5 +1,7 @@
 # Better Auth Rust
 
+[JWT](docs/content/docs/plugins/jwt.md) and [OAuth with MCP](docs/content/docs/plugins/mcp.md) are opt-in SeaORM profiles.
+
 **[Read the Rust documentation](docs/README.md)** · [Quickstart](docs/content/docs/installation.md) · [SeaORM adapter](docs/content/docs/adapters/sea-orm.md)
 
 [v1.7.32 pre-release scope and limitations](docs/v1.7.32.md)

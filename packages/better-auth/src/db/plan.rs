@@ -70,6 +70,7 @@ pub fn batches(p: &Registry) -> Vec<String> {
             out.push(compile(p, sql))
         }
     }
+    super::protocol::extend(&mut out, p, false);
     out.retain(|v| !v.trim().is_empty());
     out
 }

@@ -18,7 +18,7 @@ pub(super) fn with_session_cookie(body: impl IntoResponse, token: &str, max_age:
     response
 }
 
-pub(super) fn session_digest(headers: &HeaderMap) -> Option<String> {
+pub(crate) fn session_digest(headers: &HeaderMap) -> Option<String> {
     headers
         .get_all(header::COOKIE)
         .iter()
@@ -36,11 +36,11 @@ pub(super) fn session_digest(headers: &HeaderMap) -> Option<String> {
         .map(digest)
 }
 
-pub(super) fn digest(token: &str) -> String {
+pub(crate) fn digest(token: &str) -> String {
     URL_SAFE_NO_PAD.encode(Sha256::digest(token.as_bytes()))
 }
 
-pub(super) fn random_token() -> String {
+pub(crate) fn random_token() -> String {
     let mut bytes = [0; 32];
     getrandom::fill(&mut bytes).expect("session randomness unavailable");
     URL_SAFE_NO_PAD.encode(bytes)

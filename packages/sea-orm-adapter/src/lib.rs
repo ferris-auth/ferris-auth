@@ -1,4 +1,5 @@
 //! SeaORM query plans. The application retains connection and transaction ownership.
+pub use sea_orm::StatementBuilder;
 pub use sea_orm::sea_query;
 mod account;
 mod bind;

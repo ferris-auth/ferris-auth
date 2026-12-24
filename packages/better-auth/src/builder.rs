@@ -5,7 +5,11 @@ use libsql::Database;
 use std::{io, sync::Arc};
 
 #[derive(Default)]
-pub struct Builder(Registry, crate::adapters::Adapter);
+pub struct Builder(
+    Registry,
+    crate::adapters::Adapter,
+    #[cfg(feature = "sea-orm")] pub(crate) Option<crate::provider::Service>,
+);
 impl Builder {
     pub fn adapter(mut self, adapter: impl Into<crate::adapters::Adapter>) -> Self {
         self.1 = adapter.into();
@@ -48,10 +52,11 @@ impl Builder {
     }
     pub async fn build(self, db: Arc<Database>, c: Config) -> io::Result<Router> {
         self.validate(&c)?;
+        let protocol = self.protocol(crate::storage::local(db.clone()), &c.origin)?;
         let p = self.0;
         let app = auth::router(crate::storage::local(db.clone()), c, p.clone(), self.1)?;
         auth::schema::install(&db, &p, self.1).await?;
-        Ok(app)
+        Ok(app.merge(protocol))
     }
 }
 
@@ -66,7 +71,8 @@ impl Builder {
         factor_context: &'static str,
     ) -> io::Result<Router> {
         let p = self.0;
-        if !auth::schema::plan::strict(&p)
+        if p.has("jwt")
+            || !auth::schema::plan::strict(&p)
             || factor_context.is_empty()
             || p.has("two-factor") != c.factor_keyring.is_some()
         {
@@ -75,5 +81,15 @@ impl Builder {
         let db = crate::storage::local(db);
         auth::managed::validate(&db, self.1).await?;
         auth::managed::routes(db, c, p, factor_context, self.1)
+    }
+}
+
+#[cfg(not(feature = "sea-orm"))]
+impl Builder {
+    pub(crate) fn protocol(&self, _: Arc<crate::storage::Database>, _: &str) -> io::Result<Router> {
+        if self.0.has("jwt") {
+            return Err(io::ErrorKind::Unsupported.into());
+        }
+        Ok(Router::new())
     }
 }

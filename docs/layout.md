@@ -7,7 +7,7 @@ The [1.7.32 tree](https://github.com/better-auth/better-auth/tree/5ee18a9c2e01f4
 * [SeaORM adapter](../packages/sea-orm-adapter) compiles identity queries for the [optional adapter](../packages/better-auth/src/adapters/sea-orm-adapter).
 * [API key routes](../packages/api-key/src/routes) include issuance, lookup and verification.
 * [Passkey](../packages/passkey/src) currently constructs the relying party. HTTP ceremonies remain in the main crate.
-* [MCP](../packages/mcp/src) decorates the [OAuth provider](../packages/oauth-provider/src) declaration. Neither provider is implemented.
+* [MCP](../packages/mcp/src) decorates the [OAuth provider](../packages/oauth-provider/src) declaration. The [runtime](../packages/better-auth/src/provider) wires the optional authorization-code flow.
 * [Reference](../test/reference) and [comparisons](../test/compare) run independently of live applications.
 
 Run python3 test/layout.py to check package placement and source limits.

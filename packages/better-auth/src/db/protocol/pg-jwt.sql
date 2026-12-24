@@ -1,0 +1,1 @@
+CREATE TABLE "jwks" ("id" text not null primary key CHECK(auth_v7(id)), "publicKey" text not null, "privateKey" text not null, "createdAt" bigint not null, "expiresAt" bigint, "alg" text, "crv" text);

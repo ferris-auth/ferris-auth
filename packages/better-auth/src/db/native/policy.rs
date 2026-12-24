@@ -1,5 +1,5 @@
 //! Extra policy is separate from the upstream table and index definitions.
-fn uuid(col: &str) -> String {
+pub(in crate::auth::schema) fn uuid(col: &str) -> String {
     format!(
         "(NEW.{col} IS NOT NULL AND NOT (
       typeof(NEW.{col})='text' AND length(CAST(NEW.{col} AS BLOB))=36

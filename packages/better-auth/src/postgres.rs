@@ -41,12 +41,13 @@ impl Postgres {
 impl Builder {
     pub async fn build_postgres(self, db: &Postgres, c: Config) -> io::Result<axum::Router> {
         self.validate(&c)?;
+        let protocol = self.protocol(db.source.clone(), &c.origin)?;
         let (p, adapter) = self.into_parts();
         if !matches!(adapter, Adapter::SeaOrm(_)) {
             return Err(io::Error::other("PostgreSQL requires the SeaORM adapter"));
         }
         let app = auth::router(db.source.clone(), c, p.clone(), adapter)?;
         auth::schema::postgres::install(&db.db, &p).await?;
-        Ok(app)
+        Ok(app.merge(protocol))
     }
 }

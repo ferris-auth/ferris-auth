@@ -43,7 +43,6 @@ fn ordered() {
     );
     assert!(b.plugin(username()).is_err());
     for p in [
-        jwt(),
         mcp(),
         phone_number(),
         oauth_provider(),

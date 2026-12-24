@@ -27,5 +27,5 @@ pub use phone_number::phone_number;
 pub(crate) mod last_login_method;
 pub use last_login_method::{last_login_method, resolve_method};
 #[path = "plugins/jwt/mod.rs"]
-mod jwt;
+pub(crate) mod jwt;
 pub use jwt::jwt;

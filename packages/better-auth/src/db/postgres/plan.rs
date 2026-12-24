@@ -62,6 +62,7 @@ pub fn batches(p: &Registry) -> Vec<String> {
         }
         add(include_str!("revoke.sql"));
     }
+    super::super::protocol::extend(&mut out, p, true);
     out
 }
 

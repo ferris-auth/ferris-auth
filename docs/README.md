@@ -2,7 +2,7 @@
 
 **1.7.32 pre-release.** The [expanded SeaORM adapter](content/docs/adapters/sea-orm.md) covers plugin queries and native PostgreSQL statements. Standalone routers support [PostgreSQL](content/docs/adapters/postgres.md) and libSQL. See [native field checks](content/docs/adapters/schema.md).
 
- [Changes and limits](v1.7.32.md) cover the API key quota, last-login hint and TOTP issuer. Factor and passkey ceremonies use Rust-specific routes. JWT, OAuth, MCP and Agent Auth remain unavailable. [Previous preview](v1.7.31.md)
+ [Changes and limits](v1.7.32.md) cover the API key quota, last-login hint and TOTP issuer. Factor and passkey ceremonies use Rust-specific routes. JWT, OAuth and MCP support one opt-in [authorization-code profile](content/docs/plugins/mcp.md). Agent Auth stays unavailable. [Previous preview](v1.7.31.md)
 
 Start with [a local sign-in](content/docs/basic-usage.md) to see the session lifecycle in one process. Nothing listens on a network port.
 
@@ -21,6 +21,7 @@ These pages follow the [Better Auth v1.7.32 documentation tree](https://github.c
 
 * [Username](content/docs/plugins/username.md) · [Admin](content/docs/plugins/admin.md) · [Organization and Teams](content/docs/plugins/organization.md)
 * [Two-factor](content/docs/plugins/2fa.md) · [Passkey](content/docs/plugins/passkey.md) · [Last Login Method](content/docs/plugins/last-login-method.md) · [API key](content/docs/plugins/api-key/index.md)
-* Outside active registration — [Phone number](content/docs/plugins/phone-number.md) · [JWT](content/docs/plugins/jwt.md) · [MCP](content/docs/plugins/mcp.md) · [Agent Auth](content/docs/plugins/agent-auth.md)
+* SeaORM protocol profile — [JWT](content/docs/plugins/jwt.md) · [OAuth and MCP](content/docs/plugins/mcp.md)
+* Outside active registration — [Phone number](content/docs/plugins/phone-number.md) · [Agent Auth](content/docs/plugins/agent-auth.md)
 
 [Manual patch builds](patch.md)

@@ -7,9 +7,12 @@ edition = "2024"
 
 [features]
 postgres = ["sea-orm","dep:sea-orm","auth-core/postgres","auth-api-key/postgres"]
-sea-orm = ["dep:auth-sea-orm"]
+sea-orm = ["auth-core/protocol", "dep:auth-sea-orm", "dep:jsonwebtoken", "dep:ed25519-dalek", "dep:serde_urlencoded"]
 
 [dependencies]
+jsonwebtoken = {version="12.0.0",default-features=false,features=["rust_crypto"],optional=true}
+ed25519-dalek = {version="3",features=["pkcs8","alloc"],optional=true}
+serde_urlencoded = {version="0.7",optional=true}
 sea-orm = { version = "=2.0.4", default-features = false, features = ["macros","runtime-tokio-rustls","sqlx-postgres"], optional = true }
 auth-sea-orm = { package = "better-auth-sea-orm-adapter", path = "../sea-orm-adapter", optional = true }
 auth-core={package="better-auth-core",path="../core"}

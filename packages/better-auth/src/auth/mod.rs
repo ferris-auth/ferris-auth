@@ -16,7 +16,7 @@ pub(crate) mod admin;
 #[path = "../api/mod.rs"]
 mod api;
 #[path = "../cookies/mod.rs"]
-mod cookie;
+pub(crate) mod cookie;
 mod cors;
 #[path = "../crypto/password.rs"]
 mod credentials;
@@ -95,11 +95,8 @@ struct SessionResponse {
 
 type AuthResult<T> = Result<T, (StatusCode, &'static str)>;
 
-fn unavailable(_: impl std::fmt::Display) -> (StatusCode, &'static str) {
-    (
-        StatusCode::SERVICE_UNAVAILABLE,
-        "Authentication temporarily unavailable",
-    )
+fn unavailable(_:impl std::fmt::Display)->(StatusCode,&'static str){
+    (StatusCode::SERVICE_UNAVAILABLE,"Authentication temporarily unavailable")
 }
 
 fn build(
@@ -144,7 +141,7 @@ fn build(
 mod users;
 use users::read_user;
 
-fn now_millis() -> i64 {
+pub(crate) fn now_millis() -> i64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .expect("system clock predates Unix epoch")

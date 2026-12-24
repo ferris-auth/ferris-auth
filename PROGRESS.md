@@ -1,3 +1,23 @@
+# Authorization-code profile
+
+The optional [OAuth and MCP profile](docs/content/docs/plugins/mcp.md) has
+working code issuance, S256 exchange, EdDSA verification and live grant
+checks on both libSQL and PostgreSQL. The top-level provider tests use
+disposable fixtures. Reproduce with the following commands.
+
+```sh
+node test/reference/protocol.mjs
+cargo test --locked -p better-auth --features sea-orm --test provider
+cargo test --locked -p better-auth --features postgres --test provider postgres::postgres_flow -- --ignored --exact
+```
+
+The JavaScript comparison needs the pinned test/reference dependencies.
+The last command requires TEST_PG, a private Unix socket directory with
+a disposable empty mcp_fixture database and local postgres role.
+The mcp_wire example emits synthetic material to a pipe only. Use a trusted
+offline verifier and never redirect token output to a file or logs.
+The reference checks cover the declared profile, not all upstream options.
+
 # PostgreSQL candidate
 
 The optional [PostgreSQL router](docs/content/docs/adapters/postgres.md)

@@ -1,6 +1,8 @@
 //! Independent Rust implementation targeting Better Auth 1.7.32.
 mod auth;
 mod builder;
+#[cfg(feature="sea-orm")]
+pub mod provider;
 mod secrets;
 pub use auth::{bootstrap, bootstrap_with};
 pub use builder::Builder;

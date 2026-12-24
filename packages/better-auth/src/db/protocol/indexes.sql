@@ -1,0 +1,15 @@
+CREATE INDEX "oauthClient_userId_idx" on "oauthClient" ("userId");
+CREATE INDEX "oauthClientResource_clientId_idx" on "oauthClientResource" ("clientId");
+CREATE INDEX "oauthClientResource_resourceId_idx" on "oauthClientResource" ("resourceId");
+CREATE INDEX "oauthRefreshToken_clientId_idx" on "oauthRefreshToken" ("clientId");
+CREATE INDEX "oauthRefreshToken_sessionId_idx" on "oauthRefreshToken" ("sessionId");
+CREATE INDEX "oauthRefreshToken_userId_idx" on "oauthRefreshToken" ("userId");
+CREATE INDEX "oauthRefreshToken_authorizationCodeId_idx" on "oauthRefreshToken" ("authorizationCodeId");
+CREATE INDEX "oauthAccessToken_clientId_idx" on "oauthAccessToken" ("clientId");
+CREATE INDEX "oauthAccessToken_sessionId_idx" on "oauthAccessToken" ("sessionId");
+CREATE INDEX "oauthAccessToken_userId_idx" on "oauthAccessToken" ("userId");
+CREATE INDEX "oauthAccessToken_authorizationCodeId_idx" on "oauthAccessToken" ("authorizationCodeId");
+CREATE INDEX "oauthAccessToken_refreshId_idx" on "oauthAccessToken" ("refreshId");
+CREATE INDEX "oauthConsent_clientId_idx" on "oauthConsent" ("clientId");
+CREATE INDEX "oauthConsent_userId_idx" on "oauthConsent" ("userId");
+CREATE UNIQUE INDEX "oauthClientResource_clientId_resourceId_uidx" on "oauthClientResource" ("clientId", "resourceId");

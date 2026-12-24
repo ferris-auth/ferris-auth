@@ -1,7 +1,7 @@
 //! Native 1.7.32 SQLite DDL for one explicit plugin profile.
 //! Hosts provide the installation marker and membership/session views.
 use super::*;
-mod policy;
+pub(super) mod policy;
 
 pub const TABLES: &str = concat!(
     include_str!("native-core.sql"),
@@ -20,6 +20,13 @@ pub fn batches() -> Vec<String> {
 /// when the connection cannot guarantee enabled foreign keys.
 pub fn host_batches() -> Vec<String> {
     profile(true)
+}
+
+/// Append the selected protocol tables to a host-owned native profile.
+pub fn protocol_batches(p: &auth_core::Registry) -> Vec<String> {
+    let mut out = Vec::new();
+    super::protocol::extend(&mut out, p, false);
+    out
 }
 
 fn profile(host: bool) -> Vec<String> {
@@ -54,6 +61,7 @@ impl crate::Builder {
         config: crate::Config,
     ) -> io::Result<axum::Router> {
         self.validate(&config)?;
+        let protocol = self.protocol(crate::storage::local(db.clone()), &config.origin)?;
         let (p, adapter) = self.into_parts();
         if !plan::strict(&p)
             || !p.teams()
@@ -65,12 +73,13 @@ impl crate::Builder {
                 "Native SQLite requires the full interactive profile",
             ));
         }
-        let router = crate::auth::router(crate::storage::local(db.clone()), config, p, adapter)?;
         let mut sql = batches();
+        super::protocol::extend(&mut sql, &p, false);
+        let router = crate::auth::router(crate::storage::local(db.clone()), config, p, adapter)?;
         sql.push(include_str!("auth-user.sql").to_owned());
         sql.push(include_str!("../workspace.sql").to_owned());
         super::install_batches(&db, sql, adapter, None).await?;
-        Ok(router)
+        Ok(router.merge(protocol))
     }
 }
 

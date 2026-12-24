@@ -64,7 +64,13 @@ impl Registry {
             {
                 return Err(std::io::Error::other("missing or duplicate key config"));
             }
-            Plugin::PhoneNumber | Plugin::Jwt | Plugin::OAuthProvider { .. } => {
+            Plugin::OAuthProvider { .. } if !self.has("jwt") => {
+                return Err(std::io::Error::other("Register jwt before oauth-provider"));
+            }
+            Plugin::Jwt if !cfg!(feature = "protocol") => {
+                return Err(std::io::ErrorKind::Unsupported.into());
+            }
+            Plugin::PhoneNumber => {
                 return Err(std::io::Error::new(std::io::ErrorKind::Unsupported, p.id()));
             }
             _ => {}
@@ -83,6 +89,11 @@ impl Registry {
             Plugin::TwoFactorWithIssuer(s) => Some(s.as_str()),
             _ => None,
         })
+    }
+    pub fn mcp(&self) -> bool {
+        self.0
+            .iter()
+            .any(|p| matches!(p, Plugin::OAuthProvider { mcp: true }))
     }
     pub fn teams(&self) -> bool {
         self.0
