@@ -1,3 +1,5 @@
+#[path = "key_manual.rs"]
+mod key_manual;
 use super::*;
 #[path = "paging.rs"]
 mod paging;
@@ -19,6 +21,7 @@ pub(super) async fn check(app: &Router, c: &str, db: &Postgres, org: &str) {
     super::revoke::membership(app, c, db, &team).await;
     directory::check(app, c).await;
     paging::check(app, c).await;
+    key_manual::check(app, c, db).await;
     key_policy::check(app, c, db, org).await;
     key_expiry::check(app, c, db, org).await;
     lifecycle::check(app,c,org,db).await;

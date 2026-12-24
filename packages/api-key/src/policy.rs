@@ -64,7 +64,7 @@ impl KeyPolicy {
             .await?;
         let store = Store(&tx, compile);
         let result = async {
-            let mut out = dispatch(store, session, path, &input).await?;
+            let mut out = dispatch(store, session, path, &input, false).await?;
             if let Some(s) = settings {
                 let meta = s.metadata.map(|m| m.to_string());
                 if meta

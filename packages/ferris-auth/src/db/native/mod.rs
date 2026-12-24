@@ -63,8 +63,9 @@ impl crate::Builder {
         }
         let sql = standalone_batches(&p, true);
         let legacy = standalone_batches(&p, false);
+        let keys = p.has("api-key");
         let router = crate::auth::router(crate::storage::local(db.clone()), config, p, adapter)?;
-        let dates = super::install_batches(&db, sql, legacy, adapter, None).await?;
+        let dates = super::install_batches(&db, sql, legacy, adapter, None, keys).await?;
         Ok(router.layer(axum::Extension(dates)).merge(protocol))
     }
 }

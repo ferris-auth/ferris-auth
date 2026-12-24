@@ -42,6 +42,8 @@ pub enum Op<'a> {
     Scope(&'a str, &'a str, &'a str),
     Owned(&'a str, &'a str, &'a str, &'a str, &'a str),
     Edit(&'a str, Option<&'a str>, bool, i64),
+    SwitchManual { id: &'a str, enable: bool, at: i64 },
+    MarkManual(&'a str),
     Expired(i64),
     PurgeExpired(&'a str, &'a str, &'a str, &'a str, i64),
     Output(&'a str),

@@ -120,3 +120,6 @@ mod last_login;
 
 #[path = "native/full_details.rs"]
 mod full_details;
+
+#[path = "native/key_provenance.rs"]
+mod key_provenance;

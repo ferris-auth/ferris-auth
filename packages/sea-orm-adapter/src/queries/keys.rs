@@ -5,6 +5,7 @@ use sea_orm::{
     sea_query::{Cond, Expr, ExprTrait, JoinType::InnerJoin, Query},
 };
 
+mod eligibility;
 mod insert;
 mod list;
 mod manage;
@@ -39,6 +40,8 @@ pub fn build(db: DbBackend, op: Op<'_>) -> Statement {
         Op::Count(s) => list::count(db, s),
         Op::Owned(id,c,r,o,u)=>manage::owned(db,id,c,r,o,u),
         Op::Edit(id,n,d,t)=>manage::edit(db,id,n,d,t),
+        Op::SwitchManual { id, enable, at } => manage::switch_manual(db, id, enable, at),
+        Op::MarkManual(id) => manage::mark_manual(db, id),
         Op::Expired(t)=>db.build(Query::delete().from_table(Apikey).and_where(Expr::col(ExpiresAt).lte(t))),
         Op::Output(id) => db.build(
             Query::select()

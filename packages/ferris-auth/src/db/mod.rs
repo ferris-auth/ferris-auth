@@ -2,7 +2,7 @@ use crate::adapters::{Adapter, Operation::System};
 use auth_core::storage::system::Op;
 pub mod native;
 mod team_dates;
-pub(crate) use team_dates::TeamDates;
+pub(crate) use team_dates::{StandaloneSchema, TeamDates};
 use team_dates::SchemaVersions;
 const LAST_LOGIN_COLUMN: &str = "ALTER TABLE \"user\" ADD COLUMN \"lastLoginMethod\" text;\n";
 pub(crate) mod selection;
@@ -18,10 +18,10 @@ pub(crate) async fn install(
     database: &Database,
     p: &Registry,
     adapter: Adapter,
-) -> io::Result<TeamDates> {
+) -> io::Result<StandaloneSchema> {
     let legacy = plan::batches(p);
     let fresh = team_dates::nullable_sqlite(&legacy);
-    install_batches(database, fresh, legacy, adapter, plan::count_guards(p)).await
+    install_batches(database, fresh, legacy, adapter, plan::count_guards(p), p.has("api-key")).await
 }
 
 async fn install_batches(
@@ -30,14 +30,17 @@ async fn install_batches(
     legacy: Vec<String>,
     adapter: Adapter,
     guards: Option<String>,
-) -> io::Result<TeamDates> {
+    key_provenance: bool,
+) -> io::Result<StandaloneSchema> {
+    let extension = key_provenance.then(|| auth_api_key::provenance::SQLITE.to_owned());
+    let (versions, fresh) = SchemaVersions::install_plan(fresh, &legacy, extension);
     let db = database.connect().map_err(failed)?;
     let tx = db
         .transaction_with_behavior(TransactionBehavior::Immediate)
         .await
         .map_err(failed)?;
     let result = async {
-        let dates = check(&tx, &fresh, &legacy, adapter).await?;
+        let dates = check(&tx, &fresh, &versions, adapter).await?;
         if let Some(guards) = guards {
             tx.execute_batch(&guards).await.map_err(failed)?;
         }
@@ -61,10 +64,9 @@ fn failed(_: libsql::Error) -> io::Error {
 async fn check(
     db: &libsql::Connection,
     sql: &[String],
-    legacy: &[String],
+    versions: &SchemaVersions,
     adapter: Adapter,
-) -> io::Result<TeamDates> {
-    let versions = SchemaVersions::new(sql, legacy);
+) -> io::Result<StandaloneSchema> {
     let empty = db
         .query(
             "SELECT 1 FROM sqlite_schema WHERE name NOT GLOB 'sqlite_*' LIMIT 1",
@@ -96,7 +98,7 @@ async fn check(
         .await
         .map_err(failed)?
         .ok_or_else(team_dates::unknown)?;
-    versions.dates(&marker)
+    versions.capability(&marker)
 }
 
 #[cfg(feature = "postgres")]

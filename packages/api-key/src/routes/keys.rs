@@ -1,5 +1,5 @@
 use super::*;
-pub(super) async fn route(db: Store<'_, impl Compiler>, a: &Actor, path: &str, b: &Value) -> Result<Value> {
+pub(super) async fn route(db: Store<'_, impl Compiler>, a: &Actor, path: &str, b: &Value, manual: bool) -> Result<Value> {
     if b.get("userId").is_some() {
         return Err(err(401, "UNAUTHORIZED_SESSION"));
     }
@@ -20,7 +20,7 @@ pub(super) async fn route(db: Store<'_, impl Compiler>, a: &Actor, path: &str, b
         _ => return Err(err(400, "INVALID_CONFIG_ID")),
     };
     match path {
-        "/api-key/get" | "/api-key/update" => manage::edit(db, a, path, b, config, reference).await,
+        "/api-key/get" | "/api-key/update" => manage::edit(db, a, path, b, config, reference, manual).await,
         "/api-key/create" => issue::create(db, a, b, config, reference).await,
         "/api-key/delete" => {
             let key = input(b, "keyId")?;
