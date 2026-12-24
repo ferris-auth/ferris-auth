@@ -19,6 +19,7 @@ mod output;
 mod verify;
 pub use verify::{verify_key, verify_key_with};
 pub mod direct;
+pub mod provenance;
 mod store;
 mod list;
 mod policy;
