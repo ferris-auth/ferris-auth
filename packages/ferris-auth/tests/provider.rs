@@ -14,6 +14,8 @@ mod continuation;
 mod handler;
 #[path = "protocol/negative.rs"]
 mod negative;
+#[path = "protocol/oidc.rs"]
+mod oidc;
 #[cfg(feature = "postgres")]
 #[path = "protocol/postgres.rs"]
 mod postgres;

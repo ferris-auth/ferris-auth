@@ -36,6 +36,8 @@ mod discovery;
 mod exchange;
 mod guards;
 mod mount;
+mod oidc;
+mod optional;
 mod provision;
 mod resource;
 pub use resource::{McpRequest, ProtectedHandler};

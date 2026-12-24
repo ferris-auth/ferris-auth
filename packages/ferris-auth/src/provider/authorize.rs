@@ -8,7 +8,7 @@ pub async fn start(
     Params(request): Params<Request>,
 ) -> Result<Response> {
     let cl = s.client()?;
-    ensure(request.matches(cl))?;
+    ensure(request.matches(cl) && (request.nonce.is_none() || s.oidc))?;
     let c = s.connection()?;
     let grant = db::run(&c, async |tx| {
         let bind = s.binding(tx).await?;

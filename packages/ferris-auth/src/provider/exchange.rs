@@ -14,9 +14,7 @@ pub async fn token(State(s): State<Arc<Server>>, h: HeaderMap, b: Bytes) -> Resu
             .into_response());
     }
     Ok(match issue(&s, t).await {
-        Ok(access) => Json(json!({"access_token":access,"token_type":"Bearer",
-            "expires_in":300,"scope":s.client()?.scope}))
-        .into_response(),
+        Ok(body) => Json(body).into_response(),
         Err(_) => (
             StatusCode::BAD_REQUEST,
             Json(json!({"error":"invalid_grant"})),
@@ -25,7 +23,7 @@ pub async fn token(State(s): State<Arc<Server>>, h: HeaderMap, b: Bytes) -> Resu
     })
 }
 
-async fn issue(s: &Server, t: Token) -> Result<String> {
+async fn issue(s: &Server, t: Token) -> Result<Value> {
     let c = s.connection()?;
     db::run(&c, async |tx| {
         let grant = Grant::take(tx, "code", &t.code).await?;
@@ -37,6 +35,16 @@ async fn issue(s: &Server, t: Token) -> Result<String> {
         let now = now_millis() / 1000;
         let key = id();
         let raw = s.sign(&account, &key, &grant.binding, true, now)?;
+        let mut data = json!({"access_token":raw,"token_type":"Bearer",
+            "expires_in":300,"scope":cl.scope});
+        if s.oidc {
+            data["id_token"] = json!(oidc::identity(
+                s,
+                &account,
+                grant.request.nonce.as_deref(),
+                now
+            )?);
+        }
         let mut q = Query::insert();
         q.into_table("oauthAccessToken")
             .columns([
@@ -66,7 +74,7 @@ async fn issue(s: &Server, t: Token) -> Result<String> {
                 list(&cl.scope).into(),
             ]);
         write(tx, &q).await?;
-        Ok(raw)
+        Ok(data)
     })
     .await
 }

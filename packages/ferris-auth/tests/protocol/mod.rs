@@ -61,6 +61,9 @@ pub fn config() -> Config {
     }
 }
 pub fn builder(service: Service) -> Builder {
+    profile(service, true)
+}
+fn profile(service: Service, mcp_enabled: bool) -> Builder {
     let mut b = Builder::default().adapter(SeaOrmAdapter);
     for p in [
         username(),
@@ -71,7 +74,7 @@ pub fn builder(service: Service) -> Builder {
         passkey(),
         api_key(vec![KeyConfig::User, KeyConfig::Organization]),
         jwt(),
-        mcp(),
+        if mcp_enabled { mcp() } else { oauth_provider() },
     ] {
         b = b.plugin(p).unwrap()
     }
@@ -83,6 +86,12 @@ pub async fn local() -> (tempfile::TempDir, libsql::Connection, Router) {
 }
 
 pub async fn with_service(service: Service) -> (tempfile::TempDir, libsql::Connection, Router) {
+    fixture(service, true).await
+}
+pub async fn fixture(
+    service: Service,
+    mcp_enabled: bool,
+) -> (tempfile::TempDir, libsql::Connection, Router) {
     let dir = tempfile::tempdir().unwrap();
     let db = Arc::new(
         libsql::Builder::new_local(dir.path().join("test.db"))
@@ -91,7 +100,7 @@ pub async fn with_service(service: Service) -> (tempfile::TempDir, libsql::Conne
             .unwrap(),
     );
 
-    let app = builder(service.clone())
+    let app = profile(service.clone(), mcp_enabled)
         .build_native_sqlite(db.clone(), config())
         .await
         .unwrap();
