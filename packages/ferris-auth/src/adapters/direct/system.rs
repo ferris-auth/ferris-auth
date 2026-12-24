@@ -4,6 +4,11 @@ use libsql::{Result, Value, params};
 pub(crate) fn build(op: Op<'_>) -> Result<(String, Vec<Value>)> {
     use Op::*;
     match op {
+        ClearExpiredBan(id, now) => bind!(
+            "UPDATE user SET banned=0,banReason=NULL,banExpires=NULL,updatedAt=?2
+             WHERE id=?1 AND banned=1 AND banExpires<=?2",
+            id, now
+        ),
         LastLogin { method, digest, now } => bind!(
             "UPDATE user SET lastLoginMethod=?1 WHERE id IN
              (SELECT userId FROM eligible_session

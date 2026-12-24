@@ -29,7 +29,7 @@ fn users(managed: bool) -> Select<user::Entity> {
     q
 }
 
-fn human(managed: bool, now: i64, org: Option<&str>) -> Select<user::Entity> {
+fn member_account(managed: bool, org: Option<&str>) -> Select<user::Entity> {
     let members = human_member::Entity::find()
         .select_only()
         .column(M::UserId)
@@ -37,18 +37,22 @@ fn human(managed: bool, now: i64, org: Option<&str>) -> Select<user::Entity> {
     users(managed)
         .filter(U::Id.in_subquery(members.into_query()))
         .filter(U::Role.is_in(["user", "admin", "superadmin"]))
-        .filter(
-            Condition::any()
-                .add(U::Banned.eq(false))
-                .add(U::BanExpires.lte(now)),
-        )
+}
+
+fn ban_filter(q: Select<user::Entity>, now: i64) -> Select<user::Entity> {
+    q.filter(Condition::any().add(U::Banned.eq(false)).add(U::BanExpires.lte(now)))
+}
+
+fn human(managed: bool, now: i64, org: Option<&str>) -> Select<user::Entity> {
+    ban_filter(member_account(managed, org), now)
 }
 
 pub fn login(db: DbBackend, managed: bool, username: &str, now: i64) -> Statement {
     let accounts = user::Entity::belongs_to(account::Entity)
         .from(U::Id)
         .to(A::UserId);
-    human(managed, now, None)
+    member_account(managed, None)
+        .apply_if(managed.then_some(now), ban_filter)
         .join(JoinType::InnerJoin, accounts.into())
         .column(A::Password)
         .filter(U::Username.eq(username))

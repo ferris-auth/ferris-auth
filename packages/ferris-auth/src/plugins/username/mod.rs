@@ -1,4 +1,5 @@
 pub(super) mod input;
+mod ban;
 mod route;
 pub(super) use route::mount;
 use std::{
@@ -121,6 +122,9 @@ pub(super) async fn sign_in(
         return Ok(e);
     }
     let user = user.filter(|_| verified).ok_or_else(denied)?;
+    if let Some(reply) = ban::deny(&auth, &user) {
+        return Ok(reply);
+    }
     if let Some(r) = auth.login_challenge(&headers, &user, hash, mfa, &opts).await? {
         attempts.1 = 0;
         return Ok(r);

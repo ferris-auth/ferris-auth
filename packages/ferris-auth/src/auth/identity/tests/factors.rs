@@ -91,5 +91,5 @@ async fn exercise(native: bool) {
     assert!(get(&app, &cookie, "/get-session").await.is_null());
     let data =
         json!({"username":"fixture","password":PASSWORD,"code":enrollment["backupCodes"][1]});
-    assert_eq!(post(&app, "", LOGIN, data).await.status(), 401);
+    assert_eq!(post(&app, "", LOGIN, data).await.status(), 403);
 }

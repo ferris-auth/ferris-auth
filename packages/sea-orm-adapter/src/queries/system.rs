@@ -1,4 +1,5 @@
 mod admin;
+mod ban;
 use auth_core::storage::system::Op;
 use sea_orm::{
     DbBackend, Statement,
@@ -8,6 +9,7 @@ use sea_orm::{
 pub fn build(db: DbBackend, op: Op<'_>) -> Statement {
     use Op::*;
     match op {
+        ClearExpiredBan(id, now) => ban::clear(db, id, now),
         LastLogin { method, digest, now } => db.build(
             Query::update().table("user").value("lastLoginMethod", method).and_where(
                 Expr::col("id").in_subquery(

@@ -52,7 +52,7 @@ pub(super) fn read_session(r: &mut Fields) -> Result<SessionResponse> {
     Ok(SessionResponse { user, session })
 }
 
-fn timestamp(ms: i64) -> String {
+pub(super) fn timestamp(ms: i64) -> String {
     chrono::DateTime::from_timestamp_millis(ms)
         .expect("checked database date")
         .to_rfc3339_opts(chrono::SecondsFormat::Millis, true)
