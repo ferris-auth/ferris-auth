@@ -1,7 +1,10 @@
 //! Signed redirect queries in the Better Auth 1.7.32 format. The signature
 //! never substitutes for a live session, explicit consent or PKCE.
 use super::*;
-use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
+use base64::{
+    Engine,
+    engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD},
+};
 use ring::hmac;
 use std::collections::BTreeMap;
 
@@ -67,4 +70,21 @@ pub(super) fn validate(s: &Server, query: &str) -> Result<Request> {
     let request: Request = serde_urlencoded::from_str(&data).map_err(|_| Denied)?;
     ensure(request.matches(s.client()?))?;
     Ok(request)
+}
+
+pub(in crate::provider) fn issue(s: &Server, request: &Request) -> Result<String> {
+    let params = serde_urlencoded::to_string(request).map_err(|_| Denied)?;
+    let mut pairs: Vec<(String, String)> =
+        serde_urlencoded::from_str(&params).map_err(|_| Denied)?;
+    let issued = now_millis();
+    pairs.push(("ba_iat".into(), issued.to_string()));
+    pairs.push(("exp".into(), (issued / 1000 + 600).to_string()));
+    let names: Vec<_> = pairs.iter().map(|(name, _)| name.clone()).collect();
+    pairs.extend(names.into_iter().map(|name| ("ba_param".into(), name)));
+    pairs.push(("ba_param".into(), "ba_param".into()));
+    pairs.sort();
+    let data = serde_urlencoded::to_string(&pairs).map_err(|_| Denied)?;
+    let sig = hmac::sign(s.query_key.as_ref().ok_or(Denied)?, data.as_bytes());
+    pairs.push(("sig".into(), STANDARD.encode(sig)));
+    serde_urlencoded::to_string(pairs).map_err(|_| Denied)
 }

@@ -32,12 +32,23 @@ const authorization=new URLSearchParams({client_id:fixture,redirect_uri:callback
   code_challenge:createHash('sha256').update('p'.repeat(64)).digest('base64url'),
   code_challenge_method:'S256'})
 const initial=await request('oauth2/authorize?'+authorization)
+assert.equal(initial.status,302)
+assert.ok(initial.headers.get('location').startsWith('/login?'))
 const query=new URL(initial.headers.get('location'),origin).search.slice(1)
 assert.ok(new URLSearchParams(query).has('sig'))
 const login=await request('sign-in/username',credentials)
 assert.equal(login.status,200)
 const cookie=login.headers.getSetCookie().find(v=>v.includes('.session_token=')).split(';')[0]
 
+const result=await request('oauth2/authorize?'+authorization,undefined,cookie)
+assert.equal(result.status,302)
+assert.ok(result.headers.get('location').startsWith('/identity/consent?'))
+for(const response of [initial,result]){
+  const target=new URL(response.headers.get('location'),origin).searchParams
+  for(const [name,value] of authorization)assert.equal(target.get(name),value)
+  assert.ok(target.has('sig'))
+  assert.ok(!target.has('code'))
+}
 const results={}
 for(const flag of ['selected','created','postLogin']){
   const r=await request('oauth2/continue',{oauth_query:query,[flag]:true},cookie)
@@ -53,4 +64,4 @@ for(const flag of ['selected','created','postLogin']){
   results[flag]=r.status
 }
 assert.equal(db.prepare('select count(*) as count from oauthConsent').get().count,0)
-console.log(JSON.stringify({upstream:'1.7.32',consentPath:'/identity/consent',results}))
+console.log(JSON.stringify({upstream:'1.7.32',loginGet:initial.status,consentGet:result.status,results}))

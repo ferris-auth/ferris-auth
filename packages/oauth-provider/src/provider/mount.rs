@@ -11,6 +11,7 @@ impl Service {
             || (config.dynamic && config.clients.is_none())
             || (config.query_key.is_some() && config.client.is_none())
             || (config.continuation_page.is_some() && config.query_key.is_none())
+            || (config.authorization_login_page.is_some() && browser != config.origin)
         {
             return Err(fail());
         }
@@ -39,7 +40,7 @@ impl Server {
                     "/api/auth/.well-known/oauth-authorization-server",
                     get(discovery::issuer),
                 )
-                .route("/api/auth/oauth2/authorize", get(authorize::start))
+                .route("/api/auth/oauth2/authorize", get(authorize::get_start))
                 .route("/api/auth/oauth2/consent", post(approve::consent))
                 .route("/api/auth/oauth2/token", post(exchange::token))
                 .route("/api/auth/oauth2/revoke", post(access::revoke));

@@ -4,6 +4,8 @@ use protocol::*;
 use serde_json::json;
 #[path = "protocol/authorize.rs"]
 mod authorize_post;
+#[path = "protocol/authorize_redirects.rs"]
+mod authorize_redirects;
 #[path = "protocol/clients.rs"]
 mod clients;
 #[path = "protocol/confidential.rs"]

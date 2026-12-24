@@ -30,22 +30,35 @@ impl Service {
     /// Select a same-origin consent page for an authenticated, signed continuation.
     /// The page does not receive a code and still needs explicit user consent.
     pub fn continuation_consent_page(mut self, page: &str) -> io::Result<Self> {
-        if self.continuation_page.is_some()
-            || !(2..=256).contains(&page.len())
-            || !page.strip_prefix('/').is_some_and(|path| {
-                path.split('/').all(|part| {
-                    !part.is_empty()
-                        && part
-                            .bytes()
-                            .all(|b| b.is_ascii_alphanumeric() || b"_-".contains(&b))
-                })
-            })
-        {
+        if self.continuation_page.is_some() || !valid_page(page) {
             return Err(fail());
         }
         self.continuation_page = Some(page.into());
         Ok(self)
     }
+
+    /// Opt in to standalone authorization GET redirects. The host serves
+    /// both pages on the issuer origin and approval stays an explicit action.
+    pub fn authorization_redirects(mut self, login: &str, consent: &str) -> io::Result<Self> {
+        if !valid_page(login) || login == consent {
+            return Err(fail());
+        }
+        self = self.continuation_consent_page(consent)?;
+        self.authorization_login_page = Some(login.into());
+        Ok(self)
+    }
+}
+
+fn valid_page(page: &str) -> bool {
+    (2..=256).contains(&page.len())
+        && page.strip_prefix('/').is_some_and(|path| {
+            path.split('/').all(|part| {
+                !part.is_empty()
+                    && part
+                        .bytes()
+                        .all(|b| b.is_ascii_alphanumeric() || b"_-".contains(&b))
+            })
+        })
 }
 
 #[derive(Deserialize)]
