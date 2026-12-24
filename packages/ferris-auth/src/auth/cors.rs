@@ -32,7 +32,7 @@ pub(super) async fn browser_origin(
     response = super::errors::normalize(response, login);
     if auth.plugins.has("last-login-method") {
         let options = auth.plugins.last_login_options();
-        if let Some(options) = options.filter(|o| o.store_in_database && !auth.managed) {
+        if let Some(options) = options.filter(|o| o.store_in_database && auth.managed.is_none()) {
             // This optional hint must never fail a committed sign-in.
             let write = last_login::remember(&auth, &path, &response, options);
             let _ = timeout(Duration::from_secs(2), write).await;

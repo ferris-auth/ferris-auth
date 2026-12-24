@@ -77,3 +77,8 @@ async fn execute(
 }
 use crate::plugins::organization::{ApiError, Organization};
 use crate::storage::Connection;
+
+
+pub(super) fn mount_management(r: Router<Arc<Auth>>, p: &auth_core::Registry) -> Router<Arc<Auth>> {
+    r.merge(routes(p)).merge(super::admin::routes::router(p))
+}

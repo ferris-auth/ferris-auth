@@ -68,7 +68,7 @@ async fn setup() -> (tempfile::TempDir, Router, Connection, String) {
         HeaderValue::from_static(ORIGIN),
         settings,
         p,
-        false,
+        None,
         #[cfg(feature = "sea-orm")]
         crate::adapters::SeaOrmAdapter.into(),
         #[cfg(not(feature = "sea-orm"))]

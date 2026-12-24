@@ -1,5 +1,14 @@
-use ferris_auth::{Builder, Config, plugins::*};
+use ferris_auth::{Builder, Config, HostIdentity, SessionProjection, plugins::*};
 use std::sync::Arc;
+
+fn fixture_identity(project_session: SessionProjection) -> HostIdentity {
+    HostIdentity {
+        project_session,
+        normalize_username: None,
+        honor_sign_in_options: false,
+        legacy_passkey_routes: true,
+    }
+}
 
 #[tokio::test]
 async fn managed_never_installs_on_an_empty_store() {
@@ -24,7 +33,18 @@ async fn managed_never_installs_on_an_empty_store() {
         factor_keyring: None,
         turnstile: None,
     };
-    assert!(b.managed_routes(db.clone(), config, "test").await.is_err());
+    assert!(
+        b.managed_routes(
+            db.clone(),
+            config,
+            "test",
+            fixture_identity(
+                |user, session, _| serde_json::json!({ "user":user,"session":session })
+            )
+        )
+        .await
+        .is_err()
+    );
     assert!(
         db.connect()
             .unwrap()
@@ -37,3 +57,6 @@ async fn managed_never_installs_on_an_empty_store() {
             .is_none()
     );
 }
+
+#[path = "managed/projection.rs"]
+mod projection;

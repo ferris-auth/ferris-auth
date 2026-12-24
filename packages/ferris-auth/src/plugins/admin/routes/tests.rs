@@ -80,7 +80,7 @@ impl Fixture {
             reg.register(crate::plugins::admin()).unwrap()
         }
         let state = Arc::new(Auth {
-            managed: false,
+            managed: None,
             adapter: crate::adapters::selected(),
             plugins: reg.clone(),
             database: crate::storage::local(Arc::new(database)),

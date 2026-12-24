@@ -22,7 +22,6 @@ impl Service {
             "offline_access",
             "phone",
             "address",
-            "mcp:read",
         ];
         if g.client == cl.id
             || g.organization.is_empty()
@@ -36,7 +35,7 @@ impl Service {
             || g.scopes.is_empty()
             || g.scopes.len() > 16
             || g.scopes.iter().any(|x| {
-                reserved.contains(&x.as_str())
+                x == &cl.scope || reserved.contains(&x.as_str())
                     || Client::new(&g.client, &cl.redirect, &g.resource, x).is_none()
             })
         {

@@ -109,3 +109,5 @@ async fn contract(app: &axum::Router, cookie: &str) {
 
 #[path = "protocol/wire.rs"]
 mod wire;
+#[path = "protocol/configured_scope.rs"]
+mod configured_scope;

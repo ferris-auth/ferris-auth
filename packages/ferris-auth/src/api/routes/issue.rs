@@ -86,7 +86,7 @@ pub(super) async fn create_session_on(
     }
     let token_digest = digest(&token);
     let stmt = Operation::Issue(
-        auth.managed,
+        auth.managed.is_some(),
         crate::adapters::NewSession {
             id: &session.id,
             user: &session.user_id,
@@ -107,8 +107,8 @@ pub(super) async fn create_session_on(
         return Err(super::identity::denied());
     }
     let mut response = with_session_cookie(
-        Json(if auth.managed {
-            super::managed::body(&user, &session)
+        Json(if let Some(policy) = auth.managed {
+            super::managed::body(policy.project_session, &user, &session)
         } else {
             let mut out = serde_json::json!({"redirect":opts.callback.is_some(),"user":user});
             if let Some(url) = &opts.callback {

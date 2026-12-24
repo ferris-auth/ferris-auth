@@ -38,7 +38,7 @@ pub async fn handle(
     let Ok(scope) = s.oauth.presented_scope(raw) else {
         return unauthorized();
     };
-    if scope != "mcp:read" {
+    if !s.registered().is_some_and(|client| client.scope == scope) {
         return Scope.reply(&s);
     }
     dispatch(&s, raw, &h, &body)

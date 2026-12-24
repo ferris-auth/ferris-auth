@@ -80,7 +80,7 @@ pub(super) async fn sign_in(
     if input.username.is_empty() || password.is_empty() {
         return Err(denied());
     }
-    let (username, legacy) = match route::login_name(auth.managed, &input.username) {
+    let (username, legacy) = match route::login_name(&auth, &input.username) {
         Ok(pair) => pair,
         Err(e) => return Ok(e),
     };
@@ -95,7 +95,7 @@ pub(super) async fn sign_in(
         .adapter
         .one(
             &connection,
-            Operation::Login(auth.managed, &username, super::now_millis()),
+            Operation::Login(auth.managed.is_some(), &username, super::now_millis()),
             |r| {
                 let u = read_user(r)?;
                 Ok((r.optional_text("password")?, u))

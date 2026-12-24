@@ -69,7 +69,7 @@ pub(in crate::auth) struct Options {
     pub transient: bool,
 }
 pub(super) fn options(auth: &Auth, body: &Value) -> Result<Options, Response> {
-    if auth.managed {
+    if auth.managed.is_some_and(|policy| !policy.honor_sign_in_options) {
         return Ok(Options::default());
     }
     if let Some(v) = body.get("rememberMe").filter(|v| !v.is_boolean()) {

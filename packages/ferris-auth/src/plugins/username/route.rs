@@ -11,9 +11,9 @@ pub(in crate::auth) fn mount(mut r: Router<Arc<Auth>>, managed: bool) -> Router<
 
 // Preserve access for already enrolled names accepted by the earlier bootstrap.
 // A syntactically invalid unknown name still gets the upstream validation error.
-pub(super) fn login_name(managed: bool, value: &str) -> Result<(String, Option<Response>), Response> {
-    if managed {
-        return normalize_username(value).map(|n| (n, None)).ok_or_else(|| {
+pub(super) fn login_name(auth: &Auth, value: &str) -> Result<(String, Option<Response>), Response> {
+    if let Some(normalize) = auth.managed.and_then(|policy| policy.normalize_username) {
+        return normalize(value).map(|n| (n, None)).ok_or_else(|| {
             crate::auth::errors::error(
                 StatusCode::UNAUTHORIZED,
                 "INVALID_USERNAME_OR_PASSWORD",

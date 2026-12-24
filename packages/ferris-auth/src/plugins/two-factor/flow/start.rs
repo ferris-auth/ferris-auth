@@ -1,8 +1,8 @@
 use super::*;
 
 impl Auth {
-    // Only called after successful password verification. Keep managed hosts
-    // and the default standalone inline-code flow on the existing path.
+    // Only called after successful password verification. Hosts opt into
+    // the deferred challenge when exposing its completion routes.
     pub(in crate::auth) async fn login_challenge(
         &self,
         h: &HeaderMap,
@@ -12,7 +12,10 @@ impl Auth {
         opts: &Options,
     ) -> AuthResult<Option<Response>> {
         let Some(Extension(cfg)) =
-            cfg.filter(|o| o.login.is_some() && u.two_factor_enabled && !self.managed)
+            cfg.filter(|o| {
+                o.login.is_some() && u.two_factor_enabled
+                    && self.managed.is_none()
+            })
         else {
             return Ok(None);
         };

@@ -42,7 +42,9 @@ impl Host for Auth {
     ) -> AuthResult<(Self::Attempt, String)> {
         let permit = super::super::sign_in::admit(self)?;
         self.identity.challenge(captcha).await?;
-        let name = super::super::credentials::normalize_username(username).ok_or_else(denied)?;
+        let normalize = self.managed.and_then(|policy| policy.normalize_username)
+            .unwrap_or(super::super::credentials::normalize_username);
+        let name = normalize(username).ok_or_else(denied)?;
         Ok((permit, name))
     }
     async fn factor(
@@ -55,7 +57,7 @@ impl Host for Auth {
             .adapter
             .one(
                 db,
-                Operation::ById(self.managed, user, now_millis()),
+                Operation::ById(self.managed.is_some(), user, now_millis()),
                 read_user,
             )
             .await
@@ -78,7 +80,7 @@ impl Host for Auth {
         let created = chrono::DateTime::parse_from_rfc3339(&session.session.created_at)
             .map_err(unavailable)?
             .timestamp_millis();
-        if self.managed
+        if self.managed.is_some_and(|policy| policy.legacy_passkey_routes)
             || session.session.impersonated_by.is_some()
             || !(0..86_400_000).contains(&(now_millis() - created))
         {

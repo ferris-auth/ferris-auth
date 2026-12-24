@@ -75,6 +75,7 @@ impl Builder {
         db: Arc<Database>,
         c: Config,
         factor_context: &'static str,
+        identity_policy: crate::HostIdentity,
     ) -> io::Result<Router> {
         let p = self.0;
         if p.has("jwt") || p.active_teams() || p.stores_last_login()
@@ -86,7 +87,7 @@ impl Builder {
         }
         let db = crate::storage::local(db);
         auth::managed::validate(&db, self.1).await?;
-        auth::managed::routes(db, c, p, factor_context, self.1)
+        auth::managed::routes(db, c, p, factor_context, identity_policy, self.1)
     }
 }
 

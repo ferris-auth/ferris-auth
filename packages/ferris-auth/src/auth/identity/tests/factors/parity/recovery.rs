@@ -12,7 +12,7 @@ async fn server(dir: &tempfile::TempDir) -> Auth {
     plugins.register(crate::plugins::two_factor()).unwrap();
     Auth {
         adapter: crate::adapters::selected(),
-        managed: false,
+        managed: None,
         plugins,
         identity: Settings {
             enabled: Some(settings::Enabled::new(ORIGIN, Some(keys)).unwrap()),

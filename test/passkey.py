@@ -24,6 +24,6 @@ for endpoint in ("login", "register", "finish", "revoke", "list-user-passkeys",
     assert f'route("/passkey/{endpoint}"' in plugin, endpoint
 for forbidden in ("include!(", "#[path", "libsql::", "sea_orm::", "ferris_auth::"):
     assert forbidden not in plugin, forbidden
-assert "auth_passkey::routes::<Auth>(auth.managed)" in facade
+assert "auth_passkey::routes::<Auth>(legacy)" in facade
 assert (root / "tests/plugin.rs").is_file()
 print("Passkey plugin boundary verified")

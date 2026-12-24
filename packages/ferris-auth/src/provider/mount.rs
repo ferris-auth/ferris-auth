@@ -46,7 +46,7 @@ impl Builder {
             .route("/api/auth/token", get(session::token));
         if let Some(c) = state.registered() {
             if p.mcp() {
-                if c.resource != format!("{}/mcp", state.origin) || c.scope != "mcp:read" {
+                if c.resource != format!("{}/mcp", state.origin) {
                     return Err(fail());
                 }
                 r = r
