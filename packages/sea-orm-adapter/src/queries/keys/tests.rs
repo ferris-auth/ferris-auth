@@ -27,10 +27,16 @@ fn scoped_binds_and_dialects() {
         }
         assert_eq!(check.sql.contains("typeof"), db == DbBackend::Sqlite);
         let args = check.values.unwrap().0;
-        assert_eq!(args[0], Value::String(Some(probe.into())));
-        assert_eq!(args[1], Value::String(Some("user".into())));
-        assert_eq!(args[2], Value::String(Some("org".into())));
-        assert_eq!(args[3], Value::Bool(Some(false)));
+        // The shared eligibility predicates bind before the caller's key context.
+        assert_eq!(args[0], Value::Bool(Some(false)));
+        assert_eq!(
+            args[args.len() - 3..],
+            [
+                Value::String(Some(probe.into())),
+                Value::String(Some("user".into())),
+                Value::String(Some("org".into())),
+            ]
+        );
 
         let debit = build(
             db,
