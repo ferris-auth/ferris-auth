@@ -1,0 +1,46 @@
+# Tracking the Better Auth 1.7.32 server port
+
+Use synthetic requests against an isolated store. Compare status, error codes,
+body shape, cookies, database effects and the next request after revocation.
+Run the same cases with direct libSQL and SeaORM. Exercise PostgreSQL with the
+disposable test in `tests/postgres.rs` in the facade crate. A passing focused
+test does not imply complete plugin parity.
+
+## Covered on the review branch
+
+* Username availability and sign-in validation, callback location and transient
+  cookie. Existing accounts with historical username formats can still log in.
+* Superadmin session listing and revocation, ban and unban, explicit human
+  role changes. Session IDs can be used for revocation. Never export token
+  digests or bearer tokens in account listings.
+* Current member and role, scalar member filters, sorting and pagination,
+  team rosters, user teams, slug availability, team removal and scoped
+  membership removal by ID or email. Removal clears sessions in that tenant.
+
+These additions are standalone routes. Host-managed routing remains separate.
+The strict profile requires an active membership, a human account, session
+eligibility and proof of any required second factor. Self-demotion and
+virtual-to-human changes are refused. Limit callbacks to the trusted origin.
+
+## Remaining conformance work
+
+1. Username write hooks, custom normalization and email verification policy.
+2. Admin provisioning, account update and deletion, password management,
+   permission hooks, role options, impersonation and restoration semantics.
+3. Organization lifecycle, authorized switching, invitations and acceptance,
+   member updates, team selection, role limits, full and filtered projections.
+   The current profile caps the default members page at 100 and pages in
+   memory. Active teams are not enabled in the standalone session view.
+4. Two-factor challenge and trusted device lifecycle, TOTP enrollment and
+   recovery management, optional OTP transport. Keep replay protection.
+5. Passkey metadata operations and upstream ceremony contracts, including
+   discoverable credentials with verified origins and user verification.
+6. Key metadata, expiry, permissions, quota and refill behavior.
+7. Last login resolver, cookie configuration and optional persistence.
+8. JWT lifecycle, algorithm and claim options. OAuth provider and MCP need
+   client and resource management, discovery, introspection, additional
+   grant types and consent lifecycle checks. Keep resource authorization
+   live after token validation and test disconnect before expiry.
+
+Run `python3 -B test/layout.py` before review. Keep signer verification,
+negative controls, database constraints and managed route isolation in scope.

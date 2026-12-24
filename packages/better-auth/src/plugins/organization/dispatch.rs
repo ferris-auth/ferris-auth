@@ -24,6 +24,17 @@ impl Organization {
         if b.get("organizationId").is_some_and(|v| v != &org) {
             return Err(denied);
         }
+        if let Some(slug) = b.get("organizationSlug") {
+            let rows = org::start(adapter, db, session, &user, "/organization/list", b).await?;
+            if !rows
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|v| v["id"] == org && v["slug"] == *slug)
+            {
+                return Err(err(400, "ORGANIZATION_NOT_FOUND"));
+            }
+        }
         let role = adapter
             .query(db, Operation::Org(Op::Role(&user, &org)))
             .await?
@@ -34,7 +45,36 @@ impl Organization {
         let a = Actor { user, org, role };
         match path {
             "/organization/get-active-member" | "/organization/list-members" => {
-                members::list(adapter, db, &a, path).await
+                members::list(adapter, db, &a, path, b).await
+            }
+            "/organization/get-active-member-role" => {
+                let id = if b.get("userId").is_some() {
+                    input(b, "userId")?
+                } else {
+                    &a.user
+                };
+                let role = adapter
+                    .query(db, Operation::Org(Op::Role(id, &a.org)))
+                    .await?
+                    .next()
+                    .await?
+                    .ok_or(err(403, "YOU_ARE_NOT_A_MEMBER_OF_THIS_ORGANIZATION"))?
+                    .get::<String>(0)?;
+                Ok(json!({"role": role}))
+            }
+            "/organization/check-slug" => {
+                let slug = input(b, "slug")?;
+                if adapter
+                    .query(db, Operation::Org(Op::Slug(slug)))
+                    .await?
+                    .next()
+                    .await?
+                    .is_some()
+                {
+                    Err(err(400, "ORGANIZATION_SLUG_ALREADY_TAKEN"))
+                } else {
+                    Ok(json!({"status":true}))
+                }
             }
             "/organization/set-active" => members::select(adapter, db, &a, b).await,
             "/organization/remove-member" => org::remove(adapter, db, &a, b, self.teams).await,

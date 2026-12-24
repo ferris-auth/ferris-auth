@@ -4,6 +4,7 @@ pub(super) async fn list(
     db: &Connection,
     a: &Actor,
     path: &str,
+    body:&Value,
 ) -> Result<Value> {
     let one = path == "/organization/get-active-member";
     let mut rows = adapter
@@ -24,7 +25,7 @@ pub(super) async fn list(
     if one {
         return Err(err(400, "MEMBER_NOT_FOUND"));
     }
-    Ok(json!({"members":all,"total":all.len()}))
+    page::page(all, body)
 }
 // Reconfirm the current tenant only. Switching requires host policy.
 pub(super) async fn select(

@@ -13,7 +13,27 @@ pub(crate) fn build(op: Op<'_>) -> Result<(String, Vec<Value>)> {
         Members(org, one, user) => bind!(sql::MEMBERS, org, one as i64, user),
         TeamMembers(team, org) => bind!(sql::TEAM_MEMBERS, team, org),
         Organizations(user) => bind!(sql::ORGANIZATIONS, user),
-        Target(org, id) => bind!(sql::TARGET, org, id),
+        Target(org, id) if id.contains('@') => {
+            bind!(format!("{}u.email=?", sql::TARGET), org, id.to_ascii_lowercase())
+        }
+        Target(org, id) => bind!(format!("{}m.id=?", sql::TARGET), org, id),
+        UserTeams(org, user) => bind!(
+            "SELECT t.id,t.name,t.createdAt,t.updatedAt FROM team t JOIN teamMember m ON t.id=m.teamId WHERE t.organizationId=? AND m.userId=? ORDER BY t.id",
+            org,
+            user
+        ),
+        DetachInvites(team, org) => bind!(
+            "UPDATE invitation SET teamId=NULL WHERE teamId=? AND organizationId=? AND status='pending'",
+            team,
+            org
+        ),
+        DetachSessions(team, org) => bind!(
+            "UPDATE session SET activeTeamId=NULL WHERE activeTeamId=? AND activeOrganizationId=?",
+            team,
+            org
+        ),
+        DropSeats(team) => bind!("DELETE FROM teamMember WHERE teamId=?", team),
+        DropTeam(team, org) => bind!("DELETE FROM team WHERE id=? AND organizationId=?", team, org),
         ClearTeams(user, org) => bind!(sql::CLEAR_TEAMS, user, org),
         ClearSessions(user, org) => bind!(sql::CLEAR_SESSIONS, user, org),
         Remove(id, org) => bind!(sql::REMOVE, id, org),

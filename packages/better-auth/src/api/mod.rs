@@ -1,4 +1,5 @@
 use super::*;
+mod messages;
 use crate::adapters::Adapter;
 use axum::{
     Json,
@@ -11,6 +12,11 @@ pub(super) fn routes(p: &auth_core::Registry) -> Router<Arc<Auth>> {
     let mut api = Router::new();
     for path in [
         "/organization/list",
+        "/organization/get-active-member",
+        "/organization/get-active-member-role",
+        "/organization/list-members",
+        "/organization/list-team-members",
+        "/organization/list-user-teams",
         "/organization/list-teams",
         "/api-key/list",
     ] {
@@ -20,6 +26,8 @@ pub(super) fn routes(p: &auth_core::Registry) -> Router<Arc<Auth>> {
     }
     for path in [
         "/organization/create",
+        "/organization/check-slug",
+        "/organization/remove-team",
         "/organization/create-team",
         "/organization/update-team",
         "/organization/add-team-member",
@@ -73,7 +81,7 @@ async fn dispatch(State(auth): State<Arc<Auth>>, req: Request) -> AuthResult<Res
             Ok(value) => Json(value).into_response(),
             Err(e) => (
                 StatusCode::from_u16(e.status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR),
-                Json(json!({"code":e.code,"message":e.code})),
+                Json(json!({"code":e.code,"message":messages::message(e.code)})),
             )
                 .into_response(),
         },

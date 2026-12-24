@@ -1,0 +1,22 @@
+pub(super) fn message(code: &str) -> &str {
+    match code {
+        "MEMBER_NOT_FOUND" => "Member not found",
+        "TEAM_NOT_FOUND" => "Team not found",
+        "ORGANIZATION_NOT_FOUND" => "Organization not found",
+        "ORGANIZATION_SLUG_ALREADY_TAKEN" => "Organization slug already taken",
+        "YOU_ARE_NOT_ALLOWED_TO_DELETE_THIS_MEMBER" => "You are not allowed to delete this member",
+        "YOU_ARE_NOT_ALLOWED_TO_UPDATE_THIS_MEMBER" => "You are not allowed to update this member",
+        "YOU_ARE_NOT_ALLOWED_TO_CREATE_A_NEW_ORGANIZATION" => {
+            "You are not allowed to create a new organization"
+        }
+        "USER_IS_NOT_A_MEMBER_OF_THE_TEAM" => "User is not a member of the team",
+        "USER_IS_NOT_A_MEMBER_OF_THE_ORGANIZATION" => "User is not a member of the organization",
+        "YOU_ARE_NOT_A_MEMBER_OF_THIS_ORGANIZATION" => "You are not a member of this organization",
+        "YOU_DO_NOT_HAVE_AN_ACTIVE_TEAM" => "You do not have an active team",
+        "UNABLE_TO_REMOVE_LAST_TEAM" => "Unable to remove last team",
+        "YOU_ARE_NOT_ALLOWED_TO_DELETE_TEAMS_IN_THIS_ORGANIZATION" => {
+            "You are not allowed to delete teams in this organization"
+        }
+        _ => code,
+    }
+}

@@ -1,0 +1,59 @@
+use super::*;
+pub(super) async fn check(app: &Router, c: &str) {
+    let available = json!({"username":"FIXTURE"});
+    let result = send(app, "", "is-username-available", available, 200).await.0;
+    assert_eq!(result, json!({"available":false}));
+    let who = send(app, c, "organization/get-active-member", Value::Null, 200)
+        .await
+        .0;
+    let id = &who["userId"];
+    assert_eq!(who["role"], "owner");
+    let sessions = send(app, c, "admin/list-user-sessions", json!({"userId":id}), 200)
+        .await
+        .0;
+    assert!(!sessions["sessions"].as_array().unwrap().is_empty());
+    assert!(sessions["sessions"][0].get("token").is_none());
+    let none = json!({"userId":uuid::Uuid::now_v7().to_string()});
+    for path in ["admin/ban-user", "admin/unban-user"] {
+        send(app, c, path, none.clone(), 404).await;
+    }
+    send(
+        app,
+        c,
+        "admin/set-role",
+        json!({"userId":none["userId"],"role":"admin"}),
+        404,
+    )
+    .await;
+    let extra = send(app, c, "organization/create-team", json!({"name":"Extra"}), 200)
+        .await
+        .0;
+    send(
+        app,
+        c,
+        "organization/add-team-member",
+        json!({"teamId":extra["id"],"userId":id}),
+        200,
+    )
+    .await;
+    let teams = send(app, c, "organization/list-user-teams", Value::Null, 200)
+        .await
+        .0;
+    assert_eq!(teams[0]["id"], extra["id"]);
+    send(
+        app,
+        c,
+        "organization/remove-team",
+        json!({"teamId":extra["id"]}),
+        200,
+    )
+    .await;
+    send(
+        app,
+        c,
+        "organization/remove-member",
+        json!({"memberIdOrEmail":"other@example.invalid"}),
+        400,
+    )
+    .await;
+}

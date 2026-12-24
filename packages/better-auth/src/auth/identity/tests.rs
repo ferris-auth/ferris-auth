@@ -14,6 +14,7 @@ use libsql::Connection;
 use webauthn_rs::prelude::Url;
 mod native;
 mod username;
+mod directory;
 mod factors;
 mod passkeys;
 
@@ -92,7 +93,7 @@ async fn post(app: &Router, cookie: &str, path: &str, data: Value) -> Response {
 }
 async fn get(app: &Router, cookie: &str, path: &str) -> Value {
     let r = request(app, Method::GET, path, cookie, None).await;
-    assert_eq!(r.status(), 200);
+    assert_eq!(r.status(), 200, "{path}");
     body(r).await
 }
 #[tokio::test]
