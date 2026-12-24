@@ -8,6 +8,13 @@ use sea_orm::{
 };
 use user::Column as U;
 
+pub mod admin;
+pub mod factors;
+pub mod keys;
+pub mod org;
+pub mod passkeys;
+pub mod phone;
+pub mod system;
 mod writes;
 pub use writes::*;
 

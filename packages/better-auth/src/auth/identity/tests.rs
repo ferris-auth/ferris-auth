@@ -36,8 +36,11 @@ async fn setup() -> (tempfile::TempDir, Router, Connection, String) {
     ] {
         p.register(item).unwrap()
     }
-    crate::auth::schema::install(&db, &p).await.unwrap();
+    crate::auth::schema::install(&db, &p, crate::adapters::selected())
+        .await
+        .unwrap();
     insert_admin(
+        crate::adapters::selected(),
         &db,
         "fixture".into(),
         "test@example.test".into(),

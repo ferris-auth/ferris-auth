@@ -11,7 +11,10 @@ fn value(v: Bind) -> Result<Value> {
         Bind::BigUnsigned(Some(x)) => {
             Value::Integer(i64::try_from(x).map_err(|_| Error::InvalidColumnType)?)
         }
-        Bind::String(None) | Bind::Bool(None) | Bind::BigInt(None) => Value::Null,
+        Bind::Bytes(Some(bytes)) => Value::Blob(bytes),
+        Bind::Bytes(None) | Bind::String(None) | Bind::Bool(None) | Bind::BigInt(None) => {
+            Value::Null
+        }
         _ => return Err(Error::InvalidColumnType),
     })
 }

@@ -42,7 +42,7 @@ impl Builder {
             ));
         }
         let app = auth::router(db.clone(), c, p.clone(), self.1)?;
-        auth::schema::install(&db, &p).await?;
+        auth::schema::install(&db, &p, self.1).await?;
         Ok(app)
     }
 }

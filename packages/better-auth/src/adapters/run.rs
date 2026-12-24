@@ -1,6 +1,11 @@
 use super::{Adapter, Operation};
 use libsql::{Connection, Error, Result};
 impl Adapter {
+    pub(crate) async fn query(self, db: &Connection, op: Operation<'_>) -> Result<libsql::Rows> {
+        let (sql, args) = self.parts(op)?;
+        db.query(&sql, args).await
+    }
+
     pub(crate) async fn execute(self, db: &Connection, stmt: Operation<'_>) -> Result<u64> {
         let (sql, args) = self.parts(stmt)?;
         db.execute(&sql, args).await

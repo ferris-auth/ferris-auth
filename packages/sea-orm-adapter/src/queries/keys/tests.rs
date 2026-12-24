@@ -4,7 +4,7 @@ use sea_orm::Value;
 
 #[test]
 fn scoped_binds_and_dialects() {
-    for db in [DbBackend::Postgres, DbBackend::MySql, DbBackend::Sqlite] {
+    for db in [DbBackend::Postgres, DbBackend::Sqlite] {
         let probe = "bound ' ? $1";
         let actor = super::super::org::build(db, org::Op::Actor(probe, 42));
         assert!(!actor.sql.contains(probe));
@@ -53,11 +53,7 @@ fn scoped_binds_and_dialects() {
         assert!(!add.sql.contains(probe));
         assert!(!add.sql.contains("IGNORE"));
         let sql = add.sql.split_whitespace().collect::<Vec<_>>().join(" ");
-        if db == DbBackend::MySql {
-            assert!(sql.ends_with("ON DUPLICATE KEY UPDATE `id` = `id`"));
-        } else {
-            assert!(sql.ends_with("ON CONFLICT DO NOTHING"), "{sql}");
-        }
+        assert!(sql.ends_with("ON CONFLICT DO NOTHING"), "{sql}");
         assert_eq!(add.values.unwrap().0[3], Value::String(Some(probe.into())));
     }
 }

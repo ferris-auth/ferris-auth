@@ -1,17 +1,19 @@
+use crate::adapters::{Adapter, Operation::System};
+use auth_core::storage::system::Op;
 pub(crate) mod plan;
 use auth_core::Registry;
 use libsql::{Database, TransactionBehavior};
 use std::io;
 
 // Pin the installed plugin set to its DDL. Never silently downgrade MFA.
-pub(crate) async fn install(database: &Database, p: &Registry) -> io::Result<()> {
+pub(crate) async fn install(database: &Database, p: &Registry, adapter: Adapter) -> io::Result<()> {
     let db = database.connect().map_err(failed)?;
     let sql = plan::batches(p);
     let tx = db
         .transaction_with_behavior(TransactionBehavior::Immediate)
         .await
         .map_err(failed)?;
-    let result = check(&tx, &sql).await;
+    let result = check(&tx, &sql, adapter).await;
     if let Err(e) = result {
         tx.rollback().await.map_err(failed)?;
         return Err(e);
@@ -21,7 +23,7 @@ pub(crate) async fn install(database: &Database, p: &Registry) -> io::Result<()>
 fn failed(_: libsql::Error) -> io::Error {
     io::Error::other("Cannot initialize or verify authentication schema")
 }
-async fn check(db: &libsql::Connection, sql: &[String]) -> io::Result<()> {
+async fn check(db: &libsql::Connection, sql: &[String], adapter: Adapter) -> io::Result<()> {
     use sha2::{Digest, Sha256};
     let version = format!("{:x}", Sha256::digest(sql.join("\n")));
     let empty = db
@@ -45,12 +47,13 @@ async fn check(db: &libsql::Connection, sql: &[String]) -> io::Result<()> {
         )
         .await
         .map_err(failed)?;
-        db.execute("INSERT INTO auth_schema VALUES(?)", [version.as_str()])
+        adapter
+            .execute(db, System(Op::SaveMarker(&version)))
             .await
             .map_err(failed)?;
     }
-    if db
-        .query("SELECT 1 FROM auth_schema WHERE version=?", [version])
+    if adapter
+        .query(db, System(Op::Marker(&version)))
         .await
         .map_err(failed)?
         .next()

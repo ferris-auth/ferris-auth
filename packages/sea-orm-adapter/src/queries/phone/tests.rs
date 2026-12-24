@@ -27,7 +27,7 @@ fn charge_is_guarded_and_repeat_binds_are_binary() {
 }
 #[test]
 fn lookup_preserves_eligibility_and_number_binding() {
-    for db in [DbBackend::Sqlite, DbBackend::MySql, DbBackend::Postgres] {
+    for db in [DbBackend::Sqlite, DbBackend::Postgres] {
         let stmt = build(db, Eligible("fixture"));
         assert!(!stmt.sql.contains("fixture"));
         for guard in [

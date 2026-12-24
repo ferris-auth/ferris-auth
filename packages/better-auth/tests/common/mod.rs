@@ -1,6 +1,8 @@
 #![allow(dead_code, unused_imports)]
-pub use auth_api_key::verify_key;
+mod dispatch;
 use better_auth::plugins::organization::{ApiError, Organization};
+use dispatch::selected;
+pub use dispatch::verify_key;
 pub use libsql::{Connection, params};
 pub use serde_json::json;
 pub fn id() -> String {
@@ -90,7 +92,7 @@ pub async fn call(
     body: Value,
 ) -> Result<Value, ApiError> {
     if path.starts_with("/api-key/") {
-        return auth_api_key::call(db, session, path, body)
+        return auth_api_key::call_with(selected().key_compiler(), db, session, path, body)
             .await
             .map_err(|e| ApiError {
                 code: e.code,
@@ -98,7 +100,7 @@ pub async fn call(
             });
     }
     Organization { teams: true }
-        .call(db, session, path, body)
+        .call_with(selected(), db, session, path, body)
         .await
 }
 pub async fn provision(
@@ -108,6 +110,6 @@ pub async fn provision(
     slug: &str,
 ) -> Result<Value, ApiError> {
     Organization { teams: true }
-        .provision(db, owner, name, slug)
+        .provision_with(selected(), db, owner, name, slug)
         .await
 }

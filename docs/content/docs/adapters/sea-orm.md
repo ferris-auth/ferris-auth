@@ -21,43 +21,47 @@ Each application owns its database, origin and keys. No data conversion is
 required when switching adapters against an unchanged profile. A failed
 query returns an error without trying another adapter.
 
-## Run the checks
+## Use the same adapter throughout
 
-From the repository root run the [switch test](../../../../packages/better-auth/tests/adapter.rs)
-and [dialect example](../../../../packages/sea-orm-adapter/examples/dialects.rs).
+Pass the same choice to `bootstrap_with` for standalone installation and
+to `Organization::call_with` or `provision_with` for server-side operations.
+The unqualified helpers retain the original direct libSQL behavior.
+The API key crate accepts `adapter.key_compiler()` through `call_with` and
+`verify_key_with`. Phone's isolated service has `with_adapter` and remains
+unavailable as an HTTP plugin.
+
+Selected plans cover installation markers, bootstrap, credential and
+session operations, MFA, WebAuthn, admin reads, organization membership,
+Teams, keys and phone state. The adapter binds statement values on the
+existing connection. Writes, rollback and commit remain under the owning
+application transaction. Schema introspection, DDL, triggers and
+transaction control stay native. A host may pass additional typed
+SeaQuery builders to `SeaOrmAdapter::read` and `write` for its own policy
+tables. Host routes and schemas remain the host's responsibility.
+
+## Provider boundary
+
+The Axum builder uses libSQL. For PostgreSQL an application may supply
+its own SeaORM connection or transaction to the [executor](../../../../packages/sea-orm-adapter/src/executor.rs).
+Enable the PostgreSQL driver on the application's SeaORM dependency.
+Use an equivalent schema with quoted identifiers, text UUIDs, BIGINT
+milliseconds, BOOLEAN flags, BYTEA secrets and matching membership and
+session views. Use `unique` for bounded identity reads. Reject missing
+or ambiguous results and unexpected affected counts. Discard the whole
+transaction on failure. Do not log statements, values or private rows.
+
+PostgreSQL statement execution does not include a PostgreSQL router or
+schema installer in this patch. MySQL and MariaDB are deferred. The
+libSQL build requires no SQLx driver.
+
+## Reproduce
 
 ```sh
-cargo test --locked -p better-auth --no-default-features
-cargo test --locked -p better-auth --features sea-orm --test adapter
+python3 -B test/layout.py
+cargo test --locked --workspace --all-targets
 cargo test --locked --workspace --all-targets --features sea-orm
-cargo run --locked -p better-auth-sea-orm-adapter --example dialects
 ```
 
-The example prints synthetic JSON lines with SQL, ordered parameters and
-types. Never print parameters from live requests.
-
-## Coverage
-
-The adapter handles username login, user lookup after passkey verification,
-credential recheck, guarded password change, membership selection, session
-cleanup, guarded creation, lookup, revocation and logout. The same handlers
-own authentication rules, cookie policy, hashing and transaction boundaries.
-A managed host can use `Adapter::managed_session` with the single raw cookie
-inside an existing transaction for protected resources.
-
-Database installation, bootstrap, membership views and triggers, factor
-proofs, WebAuthn state, organization management, admin listing and API keys
-still use explicit SQL. Keep the database constraints and verified schema.
-
-## Providers
-
-The active transport is libSQL with bound SQLite statements. The same
-operations produce SeaORM statements for PostgreSQL and MySQL. The example
-targets text IDs, boolean flags, case-preserving column names and signed
-64-bit millisecond timestamps. It requires equivalent human_member and
-eligible_session views, including membership, ban and MFA checks. Other
-providers still need native connections, compatible schema and transaction
-handling before hosting the whole authentication service. SQLx drivers are
-absent from the libSQL deployment.
-
-[Documentation](../../../README.md) · [Adapter package](../../../../packages/sea-orm-adapter/README.md)
+See the [switch test](../../../../packages/better-auth/tests/adapter.rs),
+[binary round trip](../../../../packages/better-auth/tests/binary.rs)
+and [adapter package](../../../../packages/sea-orm-adapter/README.md).

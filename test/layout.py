@@ -27,3 +27,6 @@ for folder in [root, Path("test")]:
 print("Workspace packages, source layout and sizes verified")
 workspace = tomllib.loads(Path("Cargo.toml").read_text())["workspace"]["package"]
 assert workspace["version"] == "1.7.32" and workspace["publish"] is False
+
+import runpy
+runpy.run_path("test/routing.py")

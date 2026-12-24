@@ -1,18 +1,17 @@
 //! Explicit integration for a host that owns schema, bootstrap and resource ACLs.
 use super::*;
-use libsql::Connection;
+use auth_core::storage::system::{Op, Probe};
 
 pub(crate) async fn validate(db: &Database, adapter: crate::adapters::Adapter) -> io::Result<()> {
     let c = db.connect().map_err(io::Error::other)?;
-    for sql in [
-        "SELECT u.id,u.username,u.displayUsername,u.twoFactorEnabled,u.banned,u.banExpires,
-         u.role,a.password,a.providerId,a.accountId FROM user u JOIN account a ON a.userId=u.id LIMIT 0",
-        "SELECT m.home,s.home,s.allowedFrom,s.activeOrganizationId,s.expiresAt,s.token
-         FROM human_member m JOIN eligible_session s ON m.userId=s.userId LIMIT 0",
-        "SELECT f.sessionId,t.secret,t.backupCodes,r.pendingSession,p.credentialID,v.identifier
-         FROM factor_session f,twoFactor t,factor_state r,passkey p,verification v LIMIT 0",
-    ] {
-        probe(&c,sql).await?;
+    for source in [Probe::Identity, Probe::Session, Probe::Factors] {
+        adapter
+            .query(&c, crate::adapters::Operation::System(Op::Probe(source)))
+            .await
+            .map_err(io::Error::other)?
+            .next()
+            .await
+            .map_err(io::Error::other)?;
     }
     // Exercise the selected adapter on the actual connection, even before
     // bootstrap. Empty strings cannot be issued as digests or usernames.
@@ -25,16 +24,6 @@ pub(crate) async fn validate(db: &Database, adapter: crate::adapters::Adapter) -
             .await
             .map_err(|_| io::Error::other("Invalid managed identity projection"))?;
     }
-    Ok(())
-}
-
-async fn probe(db: &Connection, sql: &str) -> io::Result<()> {
-    db.query(sql, ())
-        .await
-        .map_err(io::Error::other)?
-        .next()
-        .await
-        .map_err(io::Error::other)?;
     Ok(())
 }
 

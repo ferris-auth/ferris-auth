@@ -9,7 +9,7 @@ use axum::{
     http::{HeaderMap, header},
     response::Response,
 };
-use libsql::{Connection, params};
+use libsql::Connection;
 use uuid::Uuid;
 const SESSION_SECONDS: i64 = 8 * 60 * 60;
 pub(super) async fn create_session(
@@ -55,13 +55,17 @@ pub(super) async fn create_session(
         .await
         .map_err(unavailable)?;
     if user.two_factor_enabled {
-        transaction
-            .execute(
-                "INSERT INTO factor_session(sessionId,userId) VALUES(?,?)",
-                params![session.id.clone(), user.id.clone()],
-            )
+        let proof = auth_core::storage::system::Op::Proof(&session.id, &user.id);
+        if auth
+            .adapter
+            .execute(&transaction, Operation::System(proof))
             .await
-            .map_err(unavailable)?;
+            .map_err(unavailable)?
+            != 1
+        {
+            transaction.rollback().await.map_err(unavailable)?;
+            return Err(unavailable("Proof could not be saved"));
+        }
     }
     let token_digest = digest(&token);
     let stmt = Operation::Issue(

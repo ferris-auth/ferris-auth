@@ -16,8 +16,21 @@ macro_rules! bind {
     }
 }
 
+mod admin;
+mod factors;
+mod org;
+mod passkeys;
+mod phone;
+mod system;
 pub(super) fn build(op: Operation<'_>) -> Result<(String, Vec<Value>)> {
     match op {
+        Admin(q) => admin::build(q),
+        Factors(q) => factors::build(q),
+        Passkeys(q) => passkeys::build(q),
+        Phone(q) => phone::build(q),
+        Org(q) => org::build(q),
+        Keys(q) => auth_api_key::direct::build(q),
+        System(q) => system::build(q),
         Login(m, name, t) => bind!(
             format!(
                 "SELECT {FIELDS},a.password FROM {} u

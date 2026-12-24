@@ -2,7 +2,7 @@
 mod auth;
 mod builder;
 mod secrets;
-pub use auth::bootstrap;
+pub use auth::{bootstrap, bootstrap_with};
 pub use builder::Builder;
 
 pub struct Config {

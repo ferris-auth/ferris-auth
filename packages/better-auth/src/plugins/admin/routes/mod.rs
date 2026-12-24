@@ -62,7 +62,10 @@ async fn respond(db: &Connection, req: Request, one: bool, auth: &Auth) -> AuthR
     let Some(q) = query::parse(req.uri(), one) else {
         return Ok(error(S::BAD_REQUEST, "VALIDATION_ERROR", "Invalid request"));
     };
-    let Some(body) = read::fetch(db, q, one).await.map_err(unavailable)? else {
+    let Some(body) = read::fetch(auth.adapter, db, q, one)
+        .await
+        .map_err(unavailable)?
+    else {
         return Ok(error(S::NOT_FOUND, "USER_NOT_FOUND", "User not found"));
     };
     Ok(([("cache-control", "private, no-store")], Json(body)).into_response())

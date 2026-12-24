@@ -12,7 +12,13 @@ The [binder](src/bind.rs) converts SQLite values into libSQL parameters.
 The caller supplies the transaction. No SQLx pool or embedded engine is
 required for remote use. Never log statements with their values.
 
-Run `cargo run --locked -p better-auth-sea-orm-adapter --example dialects`
-at the workspace root for synthetic statements in SQLite, PostgreSQL and
-MySQL dialects. The full authentication runtime currently uses libSQL.
-See the guide for provider requirements and remaining SQL.
+The [native executor](src/executor.rs) uses a caller-supplied SeaORM
+connection or transaction for PostgreSQL statements. See the application
+guide for type and schema requirements. This patch keeps Axum on libSQL.
+MySQL and MariaDB remain deferred.
+
+Run `python3 -B test/layout.py` at the root and test both
+`cargo test --locked --workspace --all-targets` and the same command
+with `--features sea-orm`. The [guard](../../test/routing.py) checks
+runtime source boundaries. The tests cover rollback, MFA, passkeys,
+membership and key verification with synthetic data.

@@ -1,8 +1,6 @@
 use super::*;
-use query::Plan;
-const FIELDS: &str = "id,name,email,emailVerified,image,createdAt,updatedAt,
- username,displayUsername,role,banned,banReason,banExpires,twoFactorEnabled";
-
+use crate::adapters::{Adapter, Operation::Admin};
+use auth_core::storage::admin::{Op, Plan};
 fn date(ms: i64) -> libsql::Result<String> {
     chrono::DateTime::from_timestamp_millis(ms)
         .map(|d| d.to_rfc3339_opts(chrono::SecondsFormat::Millis, true))
@@ -23,13 +21,13 @@ fn project(r: libsql::Row) -> libsql::Result<Value> {
         "twoFactorEnabled":r.get::<i64>(13)?!=0
     }))
 }
-pub(super) async fn fetch(db: &Connection, q: Plan, one: bool) -> libsql::Result<Option<Value>> {
-    let clause = format!("FROM auth_user WHERE {}", q.predicate);
-    let mut sql = format!("SELECT {FIELDS} {clause} ORDER BY {}", q.sort);
-    if q.limit > 0 {
-        sql.push_str(&format!(" LIMIT {} OFFSET {}", q.limit, q.offset))
-    }
-    let mut rows = db.query(&sql, q.values.clone()).await?;
+pub(super) async fn fetch(
+    adapter: Adapter,
+    db: &Connection,
+    q: Plan,
+    one: bool,
+) -> libsql::Result<Option<Value>> {
+    let mut rows = adapter.query(db, Admin(Op::Users(&q))).await?;
     if one {
         return rows.next().await?.map(project).transpose();
     }
@@ -38,8 +36,8 @@ pub(super) async fn fetch(db: &Connection, q: Plan, one: bool) -> libsql::Result
         users.push(project(row)?)
     }
     drop(rows);
-    let total = db
-        .query(&format!("SELECT count(*) {clause}"), q.values)
+    let total = adapter
+        .query(db, Admin(Op::Count(&q)))
         .await?
         .next()
         .await?

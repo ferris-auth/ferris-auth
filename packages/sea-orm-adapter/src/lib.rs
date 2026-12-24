@@ -1,7 +1,10 @@
 //! SeaORM query plans. The application retains connection and transaction ownership.
+pub use sea_orm::sea_query;
 mod account;
 mod bind;
 mod eligible_session;
+pub mod executor;
+mod host;
 mod human_member;
 pub mod queries;
 mod session;
@@ -18,6 +21,13 @@ impl SeaOrmAdapter {
         use Operation::*;
         use queries::*;
         match op {
+            Admin(q) => admin::build(db, q),
+            Factors(q) => factors::build(db, q),
+            Passkeys(q) => passkeys::build(db, q),
+            Phone(q) => phone::build(db, q),
+            Org(q) => org::build(db, q),
+            Keys(q) => keys::build(db, q),
+            System(q) => system::build(db, q),
             Login(m, name, t) => login(db, m, name, t),
             ById(m, id, t) => by_id(db, m, id, t),
             Credential(id) => credential(db, id),
@@ -42,3 +52,6 @@ impl SeaOrmAdapter {
 }
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod binary;

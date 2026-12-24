@@ -1,5 +1,5 @@
 use super::*;
-use crate::adapters::{Adapter, Operation};
+use crate::adapters::Adapter;
 use axum::{
     Json,
     extract::{Request, State},
@@ -88,18 +88,12 @@ async fn execute(
     teams: bool,
 ) -> Result<Value, ApiError> {
     if path.starts_with("/api-key/") {
-        return auth_api_key::call_with(
-            move |op| adapter.parts(Operation::Keys(op)),
-            db,
-            session,
-            path,
-            body,
-        )
-        .await
-        .map_err(|e| ApiError {
-            code: e.code,
-            status: e.status,
-        });
+        return auth_api_key::call_with(adapter.key_compiler(), db, session, path, body)
+            .await
+            .map_err(|e| ApiError {
+                code: e.code,
+                status: e.status,
+            });
     }
     Organization { teams }
         .call_with(adapter, db, session, path, body)

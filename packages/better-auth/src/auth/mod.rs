@@ -39,7 +39,7 @@ mod sign_in;
 mod tests;
 mod workspace;
 
-pub use admin::bootstrap;
+pub use admin::{bootstrap, bootstrap_with};
 
 struct Auth {
     adapter: crate::adapters::Adapter,

@@ -8,7 +8,9 @@ use axum::{
     http::{HeaderMap, StatusCode as Code},
     routing::{get, post},
 };
-use libsql::{Connection, params};
+use libsql::Connection;
+#[cfg(test)]
+use libsql::params;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::{io, sync::Arc};

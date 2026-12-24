@@ -1,0 +1,98 @@
+mod admin;
+use auth_core::storage::system::Op;
+use sea_orm::{
+    DbBackend, Statement,
+    sea_query::{Expr, ExprTrait, Query},
+};
+
+pub fn build(db: DbBackend, op: Op<'_>) -> Statement {
+    use Op::*;
+    match op {
+        Marker(v) => db.build(
+            Query::select()
+                .column("version")
+                .from("auth_schema")
+                .and_where(Expr::col("version").eq(v)),
+        ),
+        SaveMarker(v) => db.build(
+            Query::insert()
+                .into_table("auth_schema")
+                .columns(["version"])
+                .values_panic([v.into()]),
+        ),
+        Admin {
+            id,
+            email,
+            name,
+            now,
+        } => admin::insert(db, id, email, name, now),
+        Credential {
+            id,
+            user,
+            hash,
+            now,
+        } => db.build(
+            Query::insert()
+                .into_table("account")
+                .columns([
+                    "id",
+                    "userId",
+                    "accountId",
+                    "providerId",
+                    "password",
+                    "createdAt",
+                    "updatedAt",
+                ])
+                .values_panic([
+                    id.into(),
+                    user.into(),
+                    user.into(),
+                    "credential".into(),
+                    hash.into(),
+                    now.into(),
+                    now.into(),
+                ]),
+        ),
+        Organization(org, t) => db.build(
+            Query::insert()
+                .into_table("organization")
+                .columns(["id", "name", "slug", "createdAt"])
+                .values_panic([org.into(), "Home".into(), "home".into(), t.into()]),
+        ),
+        Owner { id, user, org, now } => db.build(
+            Query::insert()
+                .into_table("member")
+                .columns(["id", "userId", "organizationId", "role", "createdAt"])
+                .values_panic([
+                    id.into(),
+                    user.into(),
+                    org.into(),
+                    "owner".into(),
+                    now.into(),
+                ]),
+        ),
+        Home(org) => db.build(
+            Query::update()
+                .table("auth_install")
+                .value("organizationId", org)
+                .and_where(Expr::col("version").eq("auth-v1"))
+                .and_where(Expr::col("organizationId").is_null()),
+        ),
+        Proof(session, user) => db.build(
+            Query::insert()
+                .into_table("factor_session")
+                .columns(["sessionId", "userId"])
+                .values_panic([session.into(), user.into()]),
+        ),
+        Probe(p) => {
+            let mut q = Query::select();
+            for &(table, fields) in p.sources() {
+                q.from(table);
+                for &name in fields {
+                    q.column((table, name));
+                }
+            }
+            db.build(q.limit(0))
+        }
+    }
+}

@@ -31,7 +31,9 @@ impl Fixture {
         for p in [username(), admin(), organization(true), two_factor()] {
             profile.register(p).unwrap()
         }
-        auth::schema::install(&database, &profile).await.unwrap();
+        auth::schema::install(&database, &profile, crate::adapters::selected())
+            .await
+            .unwrap();
         let db = database.connect().unwrap();
         let mut ids = vec![];
         for (name, role) in [
@@ -50,7 +52,9 @@ impl Fixture {
             .unwrap();
             ids.push(user);
         }
-        auth::workspace::bootstrap(&db, &ids[2], 1).await.unwrap();
+        auth::workspace::bootstrap(crate::adapters::selected(), &db, &ids[2], 1)
+            .await
+            .unwrap();
         let token = cookie::random_token();
         db.execute(
             "INSERT INTO session(id,userId,token,activeOrganizationId,createdAt,updatedAt,
@@ -65,7 +69,7 @@ impl Fixture {
         }
         let state = Arc::new(Auth {
             managed: false,
-            adapter: Default::default(),
+            adapter: crate::adapters::selected(),
             plugins: reg.clone(),
             database: Arc::new(database),
             identity: Default::default(),

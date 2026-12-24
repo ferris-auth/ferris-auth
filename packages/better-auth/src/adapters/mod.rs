@@ -21,7 +21,7 @@ pub enum Adapter {
 }
 
 impl Adapter {
-    fn parts(self, op: Operation<'_>) -> Result<(String, Vec<Value>)> {
+    pub(crate) fn parts(self, op: Operation<'_>) -> Result<(String, Vec<Value>)> {
         match self {
             Self::LibSql => direct::build(op),
             #[cfg(feature = "sea-orm")]
@@ -29,6 +29,10 @@ impl Adapter {
         }
     }
 
+    /// Pass to the API-key crate for server-only verification on this adapter.
+    pub fn key_compiler(self) -> impl auth_api_key::Compiler {
+        move |op: auth_core::storage::keys::Op<'_>| self.parts(Operation::Keys(op))
+    }
     pub fn name(self) -> &'static str {
         match self {
             Self::LibSql => "libsql",
@@ -53,3 +57,11 @@ impl Adapter {
 pub use crate::auth::principal::{ActiveSession, Human, Principal};
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+pub(crate) fn selected() -> Adapter {
+    #[cfg(feature = "sea-orm")]
+    return SeaOrmAdapter.into();
+    #[cfg(not(feature = "sea-orm"))]
+    return Adapter::LibSql;
+}

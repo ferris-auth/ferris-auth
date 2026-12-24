@@ -1,18 +1,17 @@
 use axum::{extract::Query, http::Uri};
 use std::collections::HashMap;
 
-pub(super) struct Plan {
-    pub predicate: String,
-    pub values: Vec<String>,
-    pub sort: String,
-    pub limit: usize,
-    pub offset: usize,
-}
-fn column(name: &str) -> Option<&str> {
-    match name {
-        "name" | "email" | "id" | "role" | "username" | "displayUsername" => Some(name),
-        _ => None,
-    }
+use auth_core::storage::admin::{Field, Plan};
+fn column(name: &str) -> Option<Field> {
+    Some(match name {
+        "name" => Field::Name,
+        "email" => Field::Email,
+        "id" => Field::Id,
+        "role" => Field::Role,
+        "username" => Field::Username,
+        "displayUsername" => Field::DisplayUsername,
+        _ => return None,
+    })
 }
 fn number(value: Option<&str>, max: usize) -> Option<usize> {
     let Some(raw) = value else { return Some(0) };
@@ -33,26 +32,19 @@ pub(super) fn parse(uri: &Uri, one: bool) -> Option<Plan> {
             return None;
         }
     }
-    let mut plan = Plan {
-        predicate: "1".into(),
-        values: vec![],
-        sort: "rowid".into(),
-        limit: 0,
-        offset: 0,
-    };
+    let mut plan = Plan::default();
     if one {
         let id = m.remove("id")?;
         if !m.is_empty() || id.is_empty() {
             return None;
         }
-        plan.values.push(id.into());
-        plan.predicate = "id=?".into();
+        plan.filter = Some((Field::Id, false, id.into()));
         return Some(plan);
     }
     if let Some(search) = m.remove("searchValue") {
         let field = match m.remove("searchField").unwrap_or("email") {
-            "name" => "name",
-            "email" => "email",
+            "name" => Field::Name,
+            "email" => Field::Email,
             _ => return None,
         };
         let escaped = search
@@ -65,30 +57,31 @@ pub(super) fn parse(uri: &Uri, one: bool) -> Option<Plan> {
             "ends_with" => format!("%{escaped}"),
             _ => return None,
         };
-        plan.predicate = format!("{field} LIKE ? ESCAPE '!'");
-        plan.values.push(pat);
+        plan.search = Some((field, pat));
     }
     if let Some(v) = m.remove("filterValue") {
         let field = column(m.remove("filterField").unwrap_or("email"))?;
         let op = match m.remove("filterOperator").unwrap_or("eq") {
-            "eq" => "=",
-            "ne" => "<>",
+            "eq" => false,
+            "ne" => true,
             _ => return None,
         };
-        plan.predicate.push_str(&format!(" AND {field} {op} ?"));
-        plan.values.push(v.into());
+        plan.filter = Some((field, op, v.into()));
     }
     if let Some(sort) = m.remove("sortBy") {
         let field = match sort {
-            "createdAt" | "updatedAt" | "banned" | "emailVerified" => sort,
+            "createdAt" => Field::CreatedAt,
+            "updatedAt" => Field::UpdatedAt,
+            "banned" => Field::Banned,
+            "emailVerified" => Field::EmailVerified,
             _ => column(sort)?,
         };
         let dir = match m.remove("sortDirection").unwrap_or("asc") {
-            "asc" => "ASC",
-            "desc" => "DESC",
+            "asc" => false,
+            "desc" => true,
             _ => return None,
         };
-        plan.sort = format!("{field} {dir},rowid");
+        plan.sort = Some((field, dir));
     }
     plan.limit = number(m.remove("limit"), 100)?;
     plan.offset = number(m.remove("offset"), 1_000_000)?;
