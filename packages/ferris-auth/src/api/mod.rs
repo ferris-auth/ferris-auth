@@ -2,7 +2,7 @@ use super::*;
 mod messages;
 pub(crate) use messages::message as error_message;
 use crate::adapters::Adapter;
-use crate::auth::schema::TeamDates;
+use crate::auth::schema::StandaloneSchema;
 use axum::{
     Json,
     extract::{Request, State},
@@ -17,7 +17,7 @@ async fn dispatch(State(auth): State<Arc<Auth>>, req: Request) -> AuthResult<Res
         .await?
         .ok_or_else(identity::denied)?
         .session;
-    let dates = req.extensions().get::<TeamDates>().copied().unwrap_or_default();
+    let schema = req.extensions().get::<StandaloneSchema>().copied().unwrap_or_default();
     let path = req.uri().path().to_owned();
     let invalid = || (StatusCode::BAD_REQUEST, "Invalid request");
     let input: Value = if req.method() == axum::http::Method::GET {
@@ -39,7 +39,7 @@ async fn dispatch(State(auth): State<Arc<Auth>>, req: Request) -> AuthResult<Res
     }
     let db = auth.database.connect().map_err(unavailable)?;
     let organization = Organization::configured(auth.plugins.organization_options().unwrap_or_default())
-        .team_dates(dates);
+        .team_dates(schema.dates);
     Ok(
         match execute(
             auth.adapter,
@@ -49,6 +49,7 @@ async fn dispatch(State(auth): State<Arc<Auth>>, req: Request) -> AuthResult<Res
             input,
             organization,
             auth.managed.is_none(),
+            schema.manual_key_disable,
         )
         .await
         {
@@ -69,10 +70,15 @@ async fn execute(
     mut body: Value,
     organization: Configured,
     standalone: bool,
+    manual_keys: bool,
 ) -> Result<Value, ApiError> {
     if path.starts_with("/api-key/") {
-        return auth_api_key::call_with(adapter.key_compiler(), db, session, path, body)
-            .await
+        let call = if standalone && manual_keys {
+            auth_api_key::call_standalone_with(adapter.key_compiler(), db, session, path, body).await
+        } else {
+            auth_api_key::call_with(adapter.key_compiler(), db, session, path, body).await
+        };
+        return call
             .map_err(|e| ApiError {
                 code: e.code,
                 status: e.status,

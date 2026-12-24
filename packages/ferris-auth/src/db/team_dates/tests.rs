@@ -25,13 +25,13 @@ async fn fresh_and_old_markers_keep_their_own_storage_layout() {
             .unwrap();
         let adapter = selected();
         assert_eq!(
-            super::super::install_batches(&db, batches.clone(), legacy.clone(), adapter, None)
+            super::super::install_batches(&db, batches.clone(), legacy.clone(), adapter, None, false)
                 .await
-                .unwrap(),
+                .unwrap().dates,
             want
         );
         assert_eq!(
-            super::super::install(&db, &profile, adapter).await.unwrap(),
+            super::super::install(&db, &profile, adapter).await.unwrap().dates,
             want
         );
         let c = db.connect().unwrap();
@@ -74,4 +74,34 @@ fn postgres_plan_changes_only_the_team_date() {
     );
     assert_eq!(versions.dates(&versions.legacy).unwrap(), TeamDates::Legacy);
     assert!(versions.dates("unrecognized").is_err());
+}
+
+
+#[tokio::test]
+async fn provenance_is_only_selected_for_a_new_recognized_marker() {
+    let mut p = profile();
+    for plugin in [Plugin::Username, Plugin::Admin, Plugin::ApiKey(vec![auth_core::KeyConfig::User])] {
+        p.register(plugin).unwrap();
+    }
+    let legacy = super::super::plan::batches(&p);
+    let nullable = nullable_sqlite(&legacy);
+    for old in [Some(legacy.clone()), Some(nullable), None] {
+        let dir = tempfile::tempdir().unwrap();
+        let db = libsql::Builder::new_local(dir.path().join("keys.db")).build().await.unwrap();
+        let adapter = selected();
+        let fresh = old.is_none();
+        if let Some(batches) = old {
+            super::super::install_batches(&db, batches, legacy.clone(), adapter, None, false)
+                .await.unwrap();
+        }
+        for _ in 0..2 {
+            let capabilities = super::super::install(&db, &p, adapter).await.unwrap();
+            assert_eq!(capabilities.manual_key_disable, fresh);
+        }
+        let c = db.connect().unwrap();
+        let mut tables = c.query(
+            "SELECT name FROM sqlite_schema WHERE name='key_manual_disable' AND type='table'", ()
+        ).await.unwrap();
+        assert_eq!(tables.next().await.unwrap().is_some(), fresh);
+    }
 }

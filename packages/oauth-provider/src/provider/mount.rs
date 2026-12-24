@@ -9,6 +9,8 @@ impl Service {
             || (!config.grants.is_empty() && config.private.is_none())
             || (config.private.is_some() && config.client.is_none())
             || (config.dynamic && config.clients.is_none())
+            || (config.admin_default_resource
+                && (config.clients.is_none() || config.resources.is_none()))
             || (config.query_key.is_some() && config.client.is_none())
             || (config.continuation_page.is_some() && config.query_key.is_none())
             || (config.authorization_login_page.is_some() && browser != config.origin)

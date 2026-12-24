@@ -83,6 +83,11 @@ impl Service {
         self.inner = self.inner.confidential_clients(p);
         self
     }
+    /// Opt in to policy-checked default resource links on admin client creation.
+    pub fn admin_client_default_resource(mut self) -> Self {
+        self.inner = self.inner.admin_client_default_resource();
+        self
+    }
     pub fn dynamic_registration(mut self) -> Self {
         self.inner = self.inner.dynamic_registration();
         self

@@ -123,3 +123,6 @@ mod full_details;
 
 #[path = "native/unselected.rs"]
 mod unselected;
+
+#[path = "native/key_provenance.rs"]
+mod key_provenance;

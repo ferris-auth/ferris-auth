@@ -1,4 +1,6 @@
 use super::*;
+#[path = "manual.rs"]
+mod manual;
 
 pub(super) async fn edit(
     db: Store<'_, impl Compiler>,
@@ -7,6 +9,7 @@ pub(super) async fn edit(
     b: &Value,
     config: &str,
     reference: &str,
+    manual: bool,
 ) -> Result<Value> {
     let write = path == "/api-key/update";
     let id = input(b, if write { "keyId" } else { "id" })?;
@@ -38,6 +41,13 @@ pub(super) async fn edit(
     } else {
         None
     };
+    if manual {
+        match b.get("enabled") {
+            Some(Value::Bool(enable)) => return manual::change(db, id, name, *enable).await,
+            Some(_) => return Err(err(400, "INVALID_INPUT")),
+            None => {}
+        }
+    }
     let disabled = match b.get("enabled") {
         None => false,
         Some(Value::Bool(false)) => true,

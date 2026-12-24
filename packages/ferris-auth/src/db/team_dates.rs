@@ -9,9 +9,16 @@ pub(crate) enum TeamDates {
     Nullable,
 }
 
+#[derive(Clone, Copy, Debug, Default)]
+pub(crate) struct StandaloneSchema {
+    pub dates: TeamDates,
+    pub manual_key_disable: bool,
+}
+
 pub(super) struct SchemaVersions {
     pub fresh: String,
     legacy: String,
+    previous: Option<String>,
 }
 
 pub(super) fn unknown() -> io::Error {
@@ -23,13 +30,36 @@ impl SchemaVersions {
         Self {
             fresh: schema_marker(fresh),
             legacy: schema_marker(legacy),
+            previous: None,
         }
+    }
+
+    pub fn install_plan(
+        mut fresh: Vec<String>,
+        legacy: &[String],
+        extension: impl IntoIterator<Item = String>,
+    ) -> (Self, Vec<String>) {
+        let mut versions = Self::new(&fresh, legacy);
+        let count = fresh.len();
+        fresh.extend(extension);
+        if count != fresh.len() {
+            versions.previous = Some(versions.fresh);
+            versions.fresh = schema_marker(&fresh);
+        }
+        (versions, fresh)
+    }
+
+    pub fn capability(&self, marker: &str) -> io::Result<StandaloneSchema> {
+        Ok(StandaloneSchema {
+            dates: self.dates(marker)?,
+            manual_key_disable: self.previous.is_some() && marker == self.fresh,
+        })
     }
 
     pub fn dates(&self, marker: &str) -> io::Result<TeamDates> {
         if marker == self.legacy {
             Ok(TeamDates::Legacy)
-        } else if marker == self.fresh {
+        } else if marker == self.fresh || self.previous.as_deref() == Some(marker) {
             Ok(TeamDates::Nullable)
         } else {
             Err(unknown())

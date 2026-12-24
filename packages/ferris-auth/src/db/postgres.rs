@@ -1,7 +1,7 @@
 //! Install into a dedicated PostgreSQL database, in one transaction.
 mod plan;
 use crate::adapters::SeaOrmAdapter;
-use super::team_dates::{self, SchemaVersions, TeamDates};
+use super::team_dates::{self, SchemaVersions, StandaloneSchema};
 use auth_core::{
     Registry,
     storage::{Operation::System, system::Op},
@@ -30,10 +30,12 @@ pub(crate) async fn install(db: &DatabaseConnection, p: &Registry) -> io::Result
     }
 }
 
-async fn check(tx: &sea_orm::DatabaseTransaction, p: &Registry) -> Result<TeamDates, DbErr> {
+async fn check(tx: &sea_orm::DatabaseTransaction, p: &Registry) -> Result<StandaloneSchema, DbErr> {
     let legacy = plan::batches(p);
     let batches = team_dates::nullable_postgres(&legacy);
-    let versions = SchemaVersions::new(&batches, &legacy);
+    let extension = p.has("api-key").then_some(auth_api_key::provenance::POSTGRES)
+        .into_iter().flat_map(|ddl| ddl.split("\n-- next\n").map(str::to_owned));
+    let (versions, batches) = SchemaVersions::install_plan(batches, &legacy, extension);
     let pg = DbBackend::Postgres;
     let catalog = Query::select()
         .column("relname")
@@ -65,6 +67,6 @@ async fn check(tx: &sea_orm::DatabaseTransaction, p: &Registry) -> Result<TeamDa
         return Err(DbErr::Custom(team_dates::unknown().to_string()));
     };
     versions
-        .dates(&marker.try_get::<String>("", "version")?)
+        .capability(&marker.try_get::<String>("", "version")?)
         .map_err(|error| DbErr::Custom(error.to_string()))
 }
