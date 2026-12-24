@@ -23,10 +23,14 @@ impl Agent {
         h.insert("origin", origin().parse().unwrap());
         let r = self.0.manage_resource(&self.2, &h, request).await;
         assert_eq!(r.status(), code);
-        if !r.status().is_success() {
-            return Value::Null;
+        let success = r.status().is_success();
+        let bytes = to_bytes(r.into_body(), 8192).await.unwrap();
+        let value = serde_json::from_slice(&bytes);
+        if success {
+            value.unwrap()
+        } else {
+            value.unwrap_or(Value::Null)
         }
-        serde_json::from_slice(&to_bytes(r.into_body(), 8192).await.unwrap()).unwrap()
     }
 }
 fn path(name: &str) -> String {
@@ -46,11 +50,14 @@ async fn resource_lifecycle() {
     agent
         .request("POST", "", json!({"identifier":"http://example.test"}), 400)
         .await;
-    let v = agent.request("POST", "", body.clone(), 201).await;
+    let v = agent.request("POST", "", body.clone(), 200).await;
     assert_eq!(v["identifier"], key);
     assert_eq!(v["allowedScopes"], body["allowedScopes"]);
     assert_eq!(v["policyVersion"], 1);
-    agent.request("POST", "", body, 400).await;
+    assert_eq!(
+        agent.request("POST", "", body, 400).await,
+        json!({"error":"invalid_request","error_description":format!("resource {key} already exists")})
+    );
     assert_eq!(agent.request("GET", &p, n.clone(), 200).await, v);
     let updated = agent
         .request("PATCH", &p, json!({"name":"Reports"}), 200)
