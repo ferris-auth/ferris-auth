@@ -14,6 +14,7 @@ use webauthn_rs::prelude::*;
 
 mod browser;
 mod ceremony;
+mod encoding;
 mod finish;
 mod manage;
 mod metadata;

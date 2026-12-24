@@ -30,10 +30,11 @@ pub(super) async fn check(app: &Router, c: &str) -> String {
     let list = "passkey/list-user-passkeys";
     let (keys, _) = send(app, c, list, Value::Null, 200).await;
     assert_eq!(keys.as_array().unwrap().len(), 1);
-    assert!(keys[0].get("publicKey").is_none());
+    assert!(keys[0]["publicKey"].is_string());
     let input = json!({"id":keys[0]["id"],"name":"fixture key"});
     let (named, _) = send(app, c, "passkey/update-passkey", input.clone(), 200).await;
     assert_eq!(named["passkey"]["name"], "fixture key");
+    assert_eq!(named["passkey"]["publicKey"], keys[0]["publicKey"]);
     send(app, c, "passkey/delete-passkey", input, 200).await;
     assert_eq!(send(app, c, list, Value::Null, 200).await.0, json!([]));
     send(app, "", "passkey/login", json!({"username":"fixture"}), 401).await;

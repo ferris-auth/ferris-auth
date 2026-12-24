@@ -71,10 +71,23 @@ pub async fn issue(app: &Router, cookie: &str) -> String {
     let data = form(&consent(app, cookie, true).await);
     let r = exchange(app, data.clone()).await;
     r.check(200);
-    exchange(app, data).await.check(400);
+    let replay = exchange(app, data).await;
+    replay.check(400);
+    assert_eq!(
+        replay.value(),
+        json!({"error":"invalid_grant","error_description":"invalid code"})
+    );
     let v = r.value();
     assert_eq!(v["expires_in"], 300);
     assert_eq!(v["scope"], "mcp:read");
     assert!(v.get("refresh_token").is_none());
-    v["access_token"].as_str().unwrap().into()
+    let raw = v["access_token"].as_str().unwrap();
+    let body = B64.decode(raw.split('.').nth(1).unwrap()).unwrap();
+    let claims: Value = serde_json::from_slice(&body).unwrap();
+    assert_eq!(v["expires_at"], claims["exp"]);
+    assert_eq!(
+        v["expires_at"].as_i64().unwrap() - claims["iat"].as_i64().unwrap(),
+        300
+    );
+    raw.into()
 }

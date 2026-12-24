@@ -1,5 +1,5 @@
 use super::*;
-use base64::engine::general_purpose::STANDARD;
+use base64::{Engine, engine::general_purpose::STANDARD};
 use serde_cbor_2::Value::{self as Cbor, Bytes, Integer, Map};
 
 // Only expose public COSE parameters obtained from the verified credential.

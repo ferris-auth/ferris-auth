@@ -1,6 +1,6 @@
 use super::*;
 use crate::adapters::NewSession;
-use crate::auth::{cookie::with_session_cookie, errors::error};
+use crate::auth::cookie::with_session_cookie;
 use auth_core::storage::factors::Challenge;
 use axum::response::Response;
 
@@ -8,24 +8,15 @@ pub(super) async fn disable(
     State(a): State<Arc<Auth>>,
     h: HeaderMap,
     Json(input): Json<Value>,
-) -> AuthResult<Response> {
-    let password = input["password"].as_str().unwrap_or_default();
-    let (tx, s) = match access::checked(&a, &h, password.into()).await {
-        Err((Code::BAD_REQUEST, _)) => {
-            return Ok(error(
-                Code::BAD_REQUEST,
-                "INVALID_PASSWORD",
-                "Invalid password",
-            ));
-        }
-        other => other?,
-    };
+) -> axum::response::Result<Response> {
+    let (tx, s) = input::authorize(&a, &h, input::string(&input, "password")?).await?;
     let user = &s.user.id;
     let token = Zeroizing::new(random_token());
     let sid = id();
     let now = now_millis();
     let expires = s.session.expires_at;
     let prefix = format!("2fa-otp-{user}!%");
+    let flows = format!("2fa-flow-{user}!%");
     let result = async {
         verify::once(&a, &tx, Op::Disable(now, user)).await?;
         let removed = a
@@ -39,6 +30,7 @@ pub(super) async fn disable(
         // Do not make other sessions eligible by dropping their proof requirement.
         for op in [
             Operation::Factors(Op::Otp(Challenge::Clear(&prefix))),
+            Operation::Factors(Op::Otp(Challenge::Clear(&flows))),
             Operation::Factors(Op::ClearProofs(user)),
         ] {
             a.adapter.execute(&tx, op).await.map_err(unavailable)?;
@@ -72,12 +64,10 @@ pub(super) async fn disable(
     .await;
     if let Err(err) = result {
         tx.rollback().await.map_err(unavailable)?;
-        return Err(err);
+        return Err(err.into());
     }
     tx.commit().await.map_err(unavailable)?;
-    Ok(with_session_cookie(
-        Json(json!({"status":true})),
-        &token,
-        -1,
-    ))
+    let mut response = with_session_cookie(Json(json!({"status":true})), &token, -1);
+    flow::clear(&h, &mut response);
+    Ok(response)
 }

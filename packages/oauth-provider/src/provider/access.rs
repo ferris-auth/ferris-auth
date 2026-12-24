@@ -43,9 +43,14 @@ pub async fn revoke(State(s): State<Arc<Server>>, h: HeaderMap, b: Bytes) -> Res
     let r: Revoke = form(&h, &b)?;
     ensure(s.client()?.id == r.client_id && !r.token.is_empty())?;
     if !s.revoke_jwt || r.token_type_hint.is_some_and(|x| x != "access_token") {
+        let description = if s.revoke_jwt {
+            "only access_token can be revoked by this profile"
+        } else {
+            "JWT access tokens are self-contained and cannot be revoked server-side"
+        };
         return Ok((
             StatusCode::BAD_REQUEST,
-            Json(json!({"error":"unsupported_token_type"})),
+            Json(json!({"error":"unsupported_token_type","error_description":description})),
         )
             .into_response());
     }
