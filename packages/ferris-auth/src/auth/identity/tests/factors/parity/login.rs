@@ -1,4 +1,5 @@
 use super::*;
+mod hints;
 mod proofs;
 mod suppress;
 
