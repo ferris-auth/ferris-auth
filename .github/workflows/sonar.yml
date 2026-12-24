@@ -5,6 +5,10 @@ name: Rust coverage and SonarQube Cloud
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      website_only:
+        description: Build website coverage only
+        type: boolean
 
 permissions:
   contents: read
@@ -15,7 +19,7 @@ concurrency:
 
 jobs:
   coverage:
-    if: github.repository_id == '1510247397'
+    if: github.repository_id == '1510247397' && !inputs.website_only
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     env:
@@ -51,8 +55,11 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  website:
+    uses: ./.github/workflows/website-coverage.yml
+
   sonar:
-    needs: coverage
+    needs: [coverage, website]
     if: >-
       github.repository_id == '1510247397' && github.ref == 'refs/heads/main' &&
       github.ref_protected && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
@@ -68,6 +75,15 @@ jobs:
         with:
           name: rust-lcov
           path: coverage-report
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: website-coverage
+          path: coverage-report
+      - name: Require all three reports
+        run: |
+          test -s coverage-report/lcov.info
+          test -s coverage-report/website-python.xml
+          test -s coverage-report/website-js.lcov
       - name: Analyze the trusted main revision
         uses: SonarSource/sonarqube-scan-action@a31c9398be7ace6bbfaf30c0bd5d415f843d45e9 # v7.0.0
         env:
@@ -77,5 +93,7 @@ jobs:
             "-Dsonar.organization=${{ vars.SONAR_ORGANIZATION }}"
             "-Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY }}"
             "-Dsonar.rust.lcov.reportPaths=coverage-report/lcov.info"
+            -Dsonar.python.coverage.reportPaths=coverage-report/website-python.xml
+            -Dsonar.javascript.lcov.reportPaths=coverage-report/website-js.lcov
             -Dsonar.coverage.exclusions=**/tests/**,**/examples/**
             -Dsonar.qualitygate.wait=false
