@@ -31,10 +31,10 @@ def github(w, repo, pin, path, name=None):
 def collect(w):
     for path in Path(".gitea/workflows").glob("*.yml"):
         for ref in re.findall(r"actions/checkout@([^\s]+)", path.read_text()):
-            if ref != "11bd71901bbe5b1630ceea73d27597364c9af683":
+            if ref != "3d3c42e5aac5ba805825da76410c181273ba90b1":
                 w.note("Review checkout pin")
                 continue
-            github(w, "actions/checkout", "4.2.2", str(path))
+            github(w, "actions/checkout", "7.0.1", str(path))
 
     for path in Path("packages").glob("*/Cargo.toml"):
         w.cargo(str(path), workspace="Cargo.toml")
