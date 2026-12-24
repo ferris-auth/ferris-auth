@@ -12,6 +12,9 @@ pub(super) fn routes(p: &auth_core::Registry) -> Router<Arc<Auth>> {
     let mut api = Router::new();
     for path in [
         "/organization/list",
+        "/organization/get-organization",
+        "/organization/get-full-organization",
+        "/organization/list-invitations",
         "/organization/get-active-member",
         "/organization/get-active-member-role",
         "/organization/list-members",
@@ -27,6 +30,7 @@ pub(super) fn routes(p: &auth_core::Registry) -> Router<Arc<Auth>> {
     }
     for path in [
         "/organization/create",
+        "/organization/has-permission",
         "/organization/check-slug",
         "/organization/remove-team",
         "/organization/create-team",

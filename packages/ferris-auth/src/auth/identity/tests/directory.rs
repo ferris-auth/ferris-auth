@@ -51,6 +51,17 @@ async fn directory_contract() {
     )
     .await
     .unwrap();
+    let detail=read("/organization/get-organization").await;
+    assert_eq!(detail["id"],org);
+    let full=read("/organization/get-full-organization?membersLimit=1").await;
+    assert_eq!(full["members"][0]["id"],who["id"]);
+    assert_eq!(full["teams"].as_array().unwrap().len(),2);
+    let listed=read("/organization/list-invitations").await;
+    assert_eq!(listed[0]["teamId"],tid);
+    assert_eq!(full["invitations"],listed);
+    let perms=json!({"permissions":{"team":["update"]}});
+    let answer=write("/organization/has-permission",perms).await;
+    assert_eq!(body(answer).await,json!({"success":true,"error":null}));
     let remove = "/organization/remove-team";
     assert_eq!(write(remove, json!({"teamId":tid})).await.status(), 200);
     let row = db

@@ -20,6 +20,7 @@ pub(super) fn message(code: &str) -> &str {
         "YOU_ARE_NOT_ALLOWED_TO_DELETE_TEAMS_IN_THIS_ORGANIZATION" => {
             "You are not allowed to delete teams in this organization"
         }
+        "YOU_ARE_NOT_ALLOWED_TO_LIST_INVITATIONS" => "You are not allowed to list invitations for this organization",
         _ => code,
     }
 }

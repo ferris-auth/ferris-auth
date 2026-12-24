@@ -1,4 +1,5 @@
 pub enum Op<'a> {
+    Invitations(&'a str, bool),
     Actor(&'a str, i64),
     Role(&'a str, &'a str),
     Owner(&'a str),

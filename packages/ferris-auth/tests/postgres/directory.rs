@@ -25,6 +25,13 @@ pub(super) async fn check(app: &Router, c: &str) {
         let login=json!({"username":"new.reader","password":secret});
         send(app,"","sign-in/username",login,401).await;
     }
+    let full=send(app,c,"organization/get-full-organization?membersLimit=1",Value::Null,200).await.0;
+    assert_eq!(full["members"][0]["userId"],*id);
+    assert_eq!(full["invitations"],json!([]));
+    assert_eq!(full["teams"][0]["name"],"Group");
+    let query=json!({"permissions":{"organization":["delete"]}});
+    let allowed=send(app,c,"organization/has-permission",query,200).await.0;
+    assert_eq!(allowed,json!({"success":true,"error":null}));
     let sessions = send(app, c, "admin/list-user-sessions", json!({"userId":id}), 200)
         .await
         .0;

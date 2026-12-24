@@ -6,11 +6,13 @@ use sea_orm::{
 pub(super) mod columns;
 use columns::Col::*;
 mod manage;
+mod invitations;
 pub(super) mod read;
 mod writes;
 
 pub fn build(db: DbBackend, op: Op<'_>) -> Statement {
     match op {
+        Op::Invitations(o, teams) => invitations::list(db, o, teams),
         Op::Actor(id, t) => read::actor(db, id, t),
         Op::Role(user, org) => read::role(db, user, org),
         Op::Members(org, one, user) => read::members(db, org, one, user),

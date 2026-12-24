@@ -8,6 +8,10 @@ macro_rules! bind {
 }
 pub(crate) fn build(op: Op<'_>) -> Result<(String, Vec<Value>)> {
     match op {
+        Invitations(org, teams) => {
+            let team = if teams { ",teamId" } else { "" };
+            bind!(format!("SELECT id,email,role,status,inviterId,createdAt,expiresAt{team} FROM invitation WHERE organizationId=? ORDER BY id"), org)
+        }
         Actor(session, t) => bind!(sql::ACTOR, session, t),
         Role(user, org) => bind!(sql::ROLE, user, org),
         Members(org, one, user) => bind!(sql::MEMBERS, org, one as i64, user),

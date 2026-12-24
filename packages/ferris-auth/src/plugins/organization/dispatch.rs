@@ -44,6 +44,9 @@ impl Organization {
             .get(0)?;
         let a = Actor { user, org, role };
         match path {
+            "/organization/get-organization" | "/organization/get-full-organization"
+            | "/organization/list-invitations" => details::read(adapter, db, &a, b, path, self.teams).await,
+            "/organization/has-permission" => permission::check(&a, b, self.teams),
             "/organization/get-active-member" | "/organization/list-members" => {
                 members::list(adapter, db, &a, path, b).await
             }
