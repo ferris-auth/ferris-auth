@@ -5,13 +5,16 @@ pub fn verifier() -> String {
     "p".repeat(64)
 }
 pub fn authorize() -> String {
+    authorize_scope("mcp:read")
+}
+pub fn authorize_scope(scope: &str) -> String {
     let pkce = B64.encode(Sha256::digest(verifier().as_bytes()));
     let query = serde_urlencoded::to_string([
         ("client_id", CLIENT),
         ("resource", &format!("{}/mcp", origin())),
         ("redirect_uri", REDIRECT),
         ("response_type", "code"),
-        ("scope", "mcp:read"),
+        ("scope", scope),
         ("state", "fixture"),
         ("code_challenge", &pkce),
         ("code_challenge_method", "S256"),
@@ -20,7 +23,10 @@ pub fn authorize() -> String {
     format!("/api/auth/oauth2/authorize?{query}")
 }
 pub async fn consent(app: &Router, cookie: &str, allow: bool) -> String {
-    let page = send(app, &authorize(), cookie, "", None).await;
+    consent_scope(app, cookie, allow, "mcp:read").await
+}
+pub async fn consent_scope(app: &Router, cookie: &str, allow: bool, scope: &str) -> String {
+    let page = send(app, &authorize_scope(scope), cookie, "", None).await;
     page.check(200);
     let marker = "name=\"approval\" value=\"";
     let ticket = page

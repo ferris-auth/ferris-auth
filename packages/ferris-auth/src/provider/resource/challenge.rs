@@ -9,13 +9,16 @@ pub(super) enum Failure {
 
 impl Failure {
     pub(super) fn reply(self, s: &Server) -> Response {
-        // Only fixed descriptions and the validated server origin enter the header.
+        // The registered scope is validated as a single ASCII atom at configuration.
+        let Some(client) = s.registered() else {
+            return StatusCode::UNAUTHORIZED.into_response();
+        };
         // Never disclose which policy or signature check rejected a credential.
         let metadata = format!(
             r#"resource_metadata="{}/.well-known/oauth-protected-resource/mcp""#,
             s.origin
         );
-        let scope = r#"scope="mcp:read""#;
+        let scope = format!(r#"scope="{}""#, client.scope);
         let basic = format!("{metadata}, {scope}");
         let mut status = StatusCode::UNAUTHORIZED;
         let (params, message) = match self {
