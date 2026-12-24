@@ -1,7 +1,7 @@
 use auth_core::storage::org::Op;
 use sea_orm::{
     DbBackend, Statement,
-    sea_query::{Expr, ExprTrait, Query},
+    sea_query::{Expr, ExprTrait, Order, Query},
 };
 pub(super) mod columns;
 use columns::Col::*;
