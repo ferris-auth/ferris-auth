@@ -11,7 +11,7 @@ cargo run --locked --example parity <<'JSON'
 JSON
 ```
 
-Look for cookieSet after sign-in, a user and session on the first read, cookieCleared on logout and a null body on the final read. The [runner](../../../packages/better-auth/examples/parity.rs) supplies Origin and masks sensitive fields. Its envelope is test output.
+Look for cookieSet after sign-in, a user and session on the first read, cookieCleared on logout and a null body on the final read. The [runner](../../../packages/ferris-auth/examples/parity.rs) supplies Origin and masks sensitive fields. Its envelope is test output.
 
 To check membership loss, insert `{"action":"leave"}` immediately after sign-in. The next read must no longer return a session. This action edits only the fixture. It is unavailable over HTTP.
 

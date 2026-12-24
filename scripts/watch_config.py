@@ -1,7 +1,7 @@
 from pathlib import Path
 import re
 
-REPO = "privatedevelopment/better-auth-rust"
+REPO = "privatedevelopment/ferris-auth"
 BRANCH = "main"
 
 

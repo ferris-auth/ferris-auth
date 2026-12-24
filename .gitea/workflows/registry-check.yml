@@ -2,7 +2,7 @@ name: Cargo access checks
 "on": workflow_dispatch
 jobs:
   check:
-    if: gitea.repository == 'privatedevelopment/better-auth-rust' && gitea.ref == 'refs/heads/main'
+    if: gitea.repository == 'privatedevelopment/ferris-auth' && gitea.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -10,6 +10,7 @@ jobs:
       - uses: https://github.com/actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - name: Verify the publisher identity and package scope with a read-only request
         env:
           CARGO_REGISTRY_PUBLISHER: ${{ secrets.CARGO_REGISTRY_PUBLISHER }}

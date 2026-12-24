@@ -24,7 +24,7 @@ for(const name of ['better-auth','@better-auth/mcp','@better-auth/oauth-provider
 await (await getMigrations({plugins,database:native,telemetry:{enabled:false},
   logger:{disabled:true},rateLimit:{enabled:false}})).runMigrations()
 const rust=new DatabaseSync(':memory:')
-const root=new URL('../../packages/better-auth/src/db/',import.meta.url)
+const root=new URL('../../packages/ferris-auth/src/db/',import.meta.url)
 for(const file of ['native/native-core','native/native-plugins','native/native-indexes',
  'protocol/jwt','protocol/clients','protocol/tokens','protocol/indexes']){
  rust.exec(readFileSync(new URL(file+'.sql',root),'utf8'))

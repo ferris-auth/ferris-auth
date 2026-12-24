@@ -1,6 +1,6 @@
 [workspace]
 members = ["packages/*"]
-default-members = ["packages/better-auth"]
+default-members = ["packages/ferris-auth"]
 resolver = "3"
 
 [workspace.package]

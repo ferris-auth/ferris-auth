@@ -11,9 +11,10 @@ from patch_gate import SERVER
 
 API = SERVER + '/api/packages/privatedevelopment/cargo'
 INDEX = 'sparse+' + API + '/'
-NAMES = ('better-auth-core', 'better-auth-api-key', 'better-auth-oauth-provider',
-         'better-auth-mcp', 'better-auth-passkey', 'better-auth-sea-orm-adapter',
-         'better-auth')
+NAMES = ('ferris-auth-core', 'ferris-auth-api-key', 'ferris-auth-oauth-provider',
+         'ferris-auth-mcp', 'ferris-auth-passkey', 'ferris-auth-sea-orm-adapter',
+         'ferris-auth')
+OLD_NAMES = tuple(n.replace("ferris-auth", "better-auth", 1) for n in NAMES)
 CARGO = ['cargo', 'package', '--workspace', '--registry', 'privatedevelopment',
          '--frozen', '--no-verify', '--exclude-lockfile']
 
@@ -35,7 +36,7 @@ def stage(root, sha, version):
     manifest.write_text(manifest.read_text().replace(f'"{BASE}"', f'"{version}"')
                         .replace('publish = false', 'publish = ["privatedevelopment"]'))
     lock = root/'Cargo.lock'
-    body, n = re.subn(r'(name = "better-auth[^"]*"\nversion = ")' + re.escape(BASE) + '"',
+    body, n = re.subn(r'(name = "ferris-auth[^"]*"\nversion = ")' + re.escape(BASE) + '"',
                       rf'\g<1>{version}"', lock.read_text())
     if n != len(NAMES):
         raise ValueError('workspace lock mismatch')

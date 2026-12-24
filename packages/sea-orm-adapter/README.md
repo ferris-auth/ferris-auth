@@ -1,7 +1,7 @@
-# SeaORM adapter for Better Auth Rust
+# SeaORM adapter for Ferris Auth
 
 Use the [selection guide](../../docs/content/docs/adapters/sea-orm.md) and
-[application example](../better-auth/tests/adapter.rs). The optional
+[application example](../ferris-auth/tests/adapter.rs). The optional
 `sea-orm` feature in the main package makes this adapter available.
 Select it with `Builder::default().adapter(SeaOrmAdapter)`. Direct libSQL
 remains the default on each builder.
@@ -19,6 +19,6 @@ MySQL and MariaDB remain deferred.
 
 Run `python3 -B test/layout.py` at the root and test both
 `cargo test --locked --workspace --all-targets` and the same command
-with `--features better-auth/sea-orm`. The [guard](../../test/routing.py) checks
+with `--features ferris-auth/sea-orm`. The [guard](../../test/routing.py) checks
 runtime source boundaries. The tests cover rollback, MFA, passkeys,
 membership and key verification with synthetic data.

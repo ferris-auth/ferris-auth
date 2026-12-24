@@ -29,7 +29,7 @@ def request(path, key=None, payload=None):
         if (key or PUBLIC_READS) and r.status == 200:
             return data
         if key and ((payload and r.status == 409)
-                    or (path.startswith('/be/tt/') and r.status == 404)):
+                    or (path.startswith('/fe/rr/') and r.status == 404)):
             return b''
         raise RuntimeError(f'unexpected registry status {r.status} at {path}')
     finally:
@@ -57,7 +57,7 @@ def upload(key, version, bundle):
     preflight(key)
     missing = []
     for name in NAMES:
-        idx = '/be/tt/' + name
+        idx = '/fe/rr/' + name
         dl = f'{DL}/{name}/{version}/download'
         if not PUBLIC_READS:
             request(idx)
@@ -70,7 +70,7 @@ def upload(key, version, bundle):
     lines = []
     for name in NAMES:
         expected, payload = bundle[name]
-        idx = '/be/tt/' + name
+        idx = '/fe/rr/' + name
         dl = f'{DL}/{name}/{version}/download'
         if name in missing:
             response = request(DL + '/new', key, payload)

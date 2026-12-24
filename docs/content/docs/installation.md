@@ -7,7 +7,7 @@ cargo run --locked --example quickstart
 cargo test --locked --workspace --all-targets
 ```
 
-The [quickstart source](../../../packages/better-auth/examples/quickstart.rs) creates a temporary database and registers username, admin and organization with Teams off. It sends one in-process request and asserts a 200 response containing JSON null. Expect “Anonymous session returned null”. The directory is discarded on exit.
+The [quickstart source](../../../packages/ferris-auth/examples/quickstart.rs) creates a temporary database and registers username, admin and organization with Teams off. It sends one in-process request and asserts a 200 response containing JSON null. Expect “Anonymous session returned null”. The directory is discarded on exit.
 
 For a cached, offline build add `--offline` to each Cargo command. A missing dependency in that mode means the cache needs filling. No production credentials or running database are required.
 

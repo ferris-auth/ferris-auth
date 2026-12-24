@@ -2,7 +2,7 @@ use axum::{
     body::{Body, to_bytes},
     http::{Method, Request},
 };
-use better_auth::{Builder, Config, bootstrap, plugins::*};
+use ferris_auth::{Builder, Config, bootstrap, plugins::*};
 use serde_json::json;
 use tower::ServiceExt;
 
@@ -42,7 +42,7 @@ async fn selection_is_explicit_and_sessions_survive_adapter_changes() {
         #[cfg(feature = "sea-orm")]
         (
             "sea-orm",
-            plain().adapter(better_auth::adapters::SeaOrmAdapter),
+            plain().adapter(ferris_auth::adapters::SeaOrmAdapter),
         ),
         ("libsql", plain()),
     ] {

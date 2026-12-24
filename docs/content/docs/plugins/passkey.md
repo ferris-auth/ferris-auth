@@ -7,7 +7,7 @@ Under `/api/auth/passkey`, POST to `/register` with a password or `/login` with 
 The implementation requires user verification. A software authenticator exercised round trip, replay denial and revocation. The upstream GET `/api/auth/passkey/generate-register-options` returned 404. No browser or hardware compatibility claim follows from these tests.
 
 ```rust
-use better_auth::{Builder, plugins::{passkey}};
+use ferris_auth::{Builder, plugins::{passkey}};
 let builder = Builder::default().plugin(passkey()).unwrap();
 assert!(builder.plugins().has("passkey"));
 ```

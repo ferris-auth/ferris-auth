@@ -9,14 +9,14 @@ Use the same adapter at bootstrap and when serving requests.
 let router = builder.build_native_sqlite(database, config).await?;
 ```
 
-The [example under test](../../../../packages/better-auth/src/auth/identity/tests/native.rs)
+The [example under test](../../../../packages/ferris-auth/src/auth/identity/tests/native.rs)
 installs, reopens and authenticates. A different profile's fingerprint
 causes startup to fail. The original builder keeps its original installer.
 Neither path converts existing data.
 
-[The reference generator](../../../../packages/better-auth/tests/schema/upstream.mjs)
+[The reference generator](../../../../packages/ferris-auth/tests/schema/upstream.mjs)
 captures the executed SQLite CREATE statements from Better Auth 1.7.32.
-[The catalog test](../../../../packages/better-auth/tests/schema.rs)
+[The catalog test](../../../../packages/ferris-auth/tests/schema.rs)
 compares all 115 physical columns, positions, raw defaults, nullability,
 primary keys, 11 foreign keys with actions and 34 ordered indexes with
 collations, uniqueness and origin on libSQL.
@@ -40,7 +40,7 @@ because the native factor owner index is nonunique. Retried setup addresses
 the existing factor by primary key, checks its owner and only updates
 unverified rows inside the transaction.
 
-[Shared batches](../../../../packages/better-auth/src/db/native/mod.rs) are
+[Shared batches](../../../../packages/ferris-auth/src/db/native/mod.rs) are
 for hosts taking responsibility for installation, identity policy views,
 workspace ownership, startup checks and rollback. They contain no accounts.
 Use the [profile checks](schema.md) before adoption. No hosted service,

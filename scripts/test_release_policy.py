@@ -22,7 +22,7 @@ class Policy(TestCase):
         with self.assertRaises(ValueError):
             crate_release.release(policy.WITHDRAWN, policy.ANCHORS[policy.WITHDRAWN], BASE)
         request.assert_not_called()
-        for suffix in ('3', '4', '10'):
+        for suffix in ('8', '9', '10'):
             policy.allowed(BASE + '-rust.' + suffix)
 
     @patch('release_policy.http.client.HTTPSConnection')

@@ -269,18 +269,18 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2af50177e190e07a26ab74f8b1efbfe2ef87da2116221318cb1c2e82baf7de06"
 
 [[package]]
-name = "better-auth"
+name = "ferris-auth"
 version = "1.7.32"
 dependencies = [
  "argon2",
  "axum",
  "base64 0.23.1",
- "better-auth-api-key",
- "better-auth-core",
- "better-auth-mcp",
- "better-auth-oauth-provider",
- "better-auth-passkey",
- "better-auth-sea-orm-adapter",
+ "ferris-auth-api-key",
+ "ferris-auth-core",
+ "ferris-auth-mcp",
+ "ferris-auth-oauth-provider",
+ "ferris-auth-passkey",
+ "ferris-auth-sea-orm-adapter",
  "chacha20poly1305",
  "chrono",
  "ed25519-dalek",
@@ -309,11 +309,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "better-auth-api-key"
+name = "ferris-auth-api-key"
 version = "1.7.32"
 dependencies = [
  "base64 0.23.1",
- "better-auth-core",
+ "ferris-auth-core",
  "chrono",
  "getrandom 0.4.4",
  "libsql",
@@ -325,7 +325,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "better-auth-core"
+name = "ferris-auth-core"
 version = "1.7.32"
 dependencies = [
  "libsql",
@@ -334,20 +334,20 @@ dependencies = [
 ]
 
 [[package]]
-name = "better-auth-mcp"
+name = "ferris-auth-mcp"
 version = "1.7.32"
 dependencies = [
- "better-auth-core",
- "better-auth-oauth-provider",
+ "ferris-auth-core",
+ "ferris-auth-oauth-provider",
  "serde",
  "serde_json",
 ]
 
 [[package]]
-name = "better-auth-oauth-provider"
+name = "ferris-auth-oauth-provider"
 version = "1.7.32"
 dependencies = [
- "better-auth-core",
+ "ferris-auth-core",
  "oauth2",
  "serde",
  "serde_json",
@@ -355,18 +355,18 @@ dependencies = [
 ]
 
 [[package]]
-name = "better-auth-passkey"
+name = "ferris-auth-passkey"
 version = "1.7.32"
 dependencies = [
- "better-auth-core",
+ "ferris-auth-core",
  "webauthn-rs",
 ]
 
 [[package]]
-name = "better-auth-sea-orm-adapter"
+name = "ferris-auth-sea-orm-adapter"
 version = "1.7.32"
 dependencies = [
- "better-auth-core",
+ "ferris-auth-core",
  "libsql",
  "sea-orm",
  "serde_json",

@@ -1,5 +1,5 @@
 [package]
-name = "better-auth-core"
+name = "ferris-auth-core"
 version.workspace = true
 license.workspace = true
 publish.workspace = true

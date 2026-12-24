@@ -7,7 +7,7 @@ GET `/api/auth/admin/list-users?searchField=name&searchValue=Sample` searches by
 A missing or expired session returns 401. An authenticated ordinary user gets 403. Virtual users are excluded. Phone fields are placeholders because phone enrollment is disconnected. This release has no administrator write endpoints or impersonation.
 
 ```rust
-use better_auth::{Builder, plugins::{admin}};
+use ferris_auth::{Builder, plugins::{admin}};
 let builder = Builder::default().plugin(admin()).unwrap();
 assert!(builder.plugins().has("admin"));
 ```

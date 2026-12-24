@@ -3,7 +3,7 @@ use axum::{
     body::{Body, to_bytes},
     http::Request,
 };
-use better_auth::{
+use ferris_auth::{
     Builder, Config,
     plugins::{admin, organization, username},
 };

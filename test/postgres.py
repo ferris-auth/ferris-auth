@@ -26,8 +26,8 @@ with tempfile.TemporaryDirectory(prefix="auth-pg-", dir="/tmp") as folder:
         run("createdb", "auth_fixture")
         for n in range(9):
             run("createdb", f"profile_{n}")
-        for package, target in (("better-auth-core", "postgres"),
-                                ("better-auth", "schema"), ("better-auth", "postgres")):
+        for package, target in (("ferris-auth-core", "postgres"),
+                                ("ferris-auth", "schema"), ("ferris-auth", "postgres")):
             run("cargo", "test", "--locked", "-p", package, "--features", "postgres",
                 "--test", target, "--", "--ignored", "--test-threads=1")
     finally:

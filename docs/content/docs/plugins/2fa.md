@@ -9,7 +9,7 @@ The upstream `/api/auth/two-factor/enable` returned 404 in the Rust probe. Upstr
 To label new enrollments, use `two_factor_with_issuer("Example")` instead of `two_factor()`. Setup then returns a sensitive `totpURI` alongside the seed. There is no endpoint to retrieve an enrolled secret.
 
 ```rust
-use better_auth::{Builder, plugins::{two_factor}};
+use ferris_auth::{Builder, plugins::{two_factor}};
 let builder = Builder::default().plugin(two_factor()).unwrap();
 assert!(builder.plugins().has("two-factor"));
 ```

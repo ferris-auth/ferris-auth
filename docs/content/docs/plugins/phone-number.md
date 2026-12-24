@@ -5,7 +5,7 @@
 The tests cover expiry, replay, invalid inputs, number and peer limits, and rollback when the issuer fails. Real SMS transport, user-session issuance and registration remain disconnected. Do not present phone login to users.
 
 ```rust
-use better_auth::{Builder, plugins::{phone_number}};
+use ferris_auth::{Builder, plugins::{phone_number}};
 assert!(Builder::default().plugin(phone_number()).is_err());
 ```
 

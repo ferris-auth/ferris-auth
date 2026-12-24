@@ -1,4 +1,4 @@
-use better_auth::{Builder, Config, plugins::*};
+use ferris_auth::{Builder, Config, plugins::*};
 #[path = "schema/contract.rs"]
 mod contract;
 #[path = "schema/profiles.rs"]
@@ -38,7 +38,7 @@ async fn postgres_profiles_match_upstream() {
     for (index, &p) in PROFILES.iter().enumerate() {
         let url =
             format!("postgres://postgres@localhost/profile_{index}?host={dir}&sslmode=disable");
-        let db = better_auth::Postgres::connect(&url, 1).await.unwrap();
+        let db = ferris_auth::Postgres::connect(&url, 1).await.unwrap();
         let (b, c) = profile(p);
         let _app = b.build_postgres(&db, c).await.unwrap();
         let stmt = Statement::from_string(DbBackend::Postgres, include_str!("schema/postgres.sql"));

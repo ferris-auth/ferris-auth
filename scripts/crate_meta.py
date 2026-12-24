@@ -42,7 +42,7 @@ def prepare(name, version, archive):
                     or spec.get('registry-index') != (INDEX if internal else None)
                     or internal and (spec['version'] != '=' + version
                                      or NAMES.index(actual) >= NAMES.index(name))
-                    or not internal and actual.startswith('better-auth')):
+                    or not internal and actual.startswith(('better-auth', 'ferris-auth'))):
                 raise ValueError('unexpected dependency ' + alias)
             attrs = dict(kind=kind, optional=spec.get('optional', False), target=None,
                          features=spec.get('features', []), registry=None if internal else PUBLIC,

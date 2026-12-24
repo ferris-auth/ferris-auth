@@ -1,5 +1,5 @@
 use super::*;
-use better_auth::{Builder, adapters::SeaOrmAdapter, plugins::*};
+use ferris_auth::{Builder, adapters::SeaOrmAdapter, plugins::*};
 use std::sync::Arc;
 
 #[tokio::test]
@@ -32,7 +32,7 @@ async fn activation_requires_the_configured_plugin_in_order() {
                 .plugin(two_factor())
                 .unwrap()
         };
-        let key = better_auth::provider::Service::new(
+        let key = ferris_auth::provider::Service::new(
             &origin(),
             &uuid::Uuid::now_v7().to_string(),
             &[9; 32],

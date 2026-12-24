@@ -1,7 +1,7 @@
 use super::*;
 #[path="directory.rs"]
 mod directory;
-use better_auth::adapters::Adapter;
+use ferris_auth::adapters::Adapter;
 pub(super) async fn check(app: &Router, c: &str, db: &Postgres, org: &str) {
     send(app, c, "admin/list-users", Value::Null, 200).await;
     let (list, _) = send(app, c, "organization/list", Value::Null, 200).await;

@@ -1,10 +1,10 @@
 [package]
-name = "better-auth-passkey"
+name = "ferris-auth-passkey"
 version.workspace = true
 license.workspace = true
 publish.workspace = true
 edition="2024"
 
 [dependencies]
-auth-core={package="better-auth-core",path="../core"}
+auth-core={package="ferris-auth-core",path="../core"}
 webauthn-rs = {version="0.6.3",features=["danger-allow-state-serialisation"]}

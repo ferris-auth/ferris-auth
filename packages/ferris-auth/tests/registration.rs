@@ -1,5 +1,5 @@
 use axum::{Router, body::Body, http::Request};
-use better_auth::{Builder, Config, bootstrap, plugins::*};
+use ferris_auth::{Builder, Config, bootstrap, plugins::*};
 use std::sync::Arc;
 use tower::ServiceExt;
 const ORIGIN: &str = "https://console.example.test";

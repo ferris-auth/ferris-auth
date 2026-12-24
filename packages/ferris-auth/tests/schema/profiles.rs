@@ -30,7 +30,7 @@ pub fn profile(p: &str) -> (Builder, Config) {
     let mut b = Builder::default();
     #[cfg(feature = "sea-orm")]
     {
-        b = b.adapter(better_auth::adapters::SeaOrmAdapter);
+        b = b.adapter(ferris_auth::adapters::SeaOrmAdapter);
     }
     let mut keys = None;
     for name in p.split_whitespace() {

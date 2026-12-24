@@ -11,7 +11,7 @@ cargo test --workspace --locked --all-targets
 ## Register the interactive profile
 
 ```rust
-use better_auth::{Builder, plugins::{username, admin, organization}};
+use ferris_auth::{Builder, plugins::{username, admin, organization}};
 let builder = Builder::default()
     .plugin(username()).unwrap()
     .plugin(admin()).unwrap()

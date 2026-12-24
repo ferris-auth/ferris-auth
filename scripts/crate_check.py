@@ -9,7 +9,7 @@ from crate_stage import INDEX, NAMES
 
 def resolve(root, version, archives, prepared):
     private = root/'private'
-    index = private/'index/be/tt'
+    index = private/'index/fe/rr'
     index.mkdir(parents=True)
     for name, (record, _) in prepared.items():
         file = f'{name}-{version}.crate'
@@ -31,7 +31,7 @@ name = "consumer"
 version = "0.0.0"
 edition = "2024"
 [dependencies]
-better-auth = {{version = "={version}", registry = "privatedevelopment", features = ["sea-orm"]}}
+ferris-auth = {{version = "={version}", registry = "privatedevelopment", features = ["sea-orm"]}}
 """)
     (root/'src').mkdir()
     (root/'src/lib.rs').touch()

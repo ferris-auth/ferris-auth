@@ -1,13 +1,13 @@
-# Better Auth Rust prereleases
+# Ferris Auth prereleases
 
-The first supported registry version is `1.7.31-rust.3`. The seven
+The first legacy registry release is `1.7.31-rust.3`. The seven
 `1.7.31-rust.2` downloads were withdrawn because license notices were
 incomplete. The Git tags, source history, release notes and original hashes
 remain available. Use the numeric Rust prerelease suffix when comparing
 versions. The workspace version identifies the stable upstream release.
 Direct workspace publication stays disabled. Each newer upstream base
 starts at `-rust.1` and advances independently to `-rust.2` and beyond.
-The withdrawal applies only to the historical 1.7.31 series.
+Legacy `better-auth` lockfiles still work. Import `ferris_auth` from .8.
 
 ## Install
 
@@ -22,7 +22,7 @@ Add the dependency to your `Cargo.toml`.
 
 ```toml
 [dependencies]
-better-auth = { version = "=1.7.32-rust.1", registry = "privatedevelopment" }
+ferris-auth = { version = "=1.7.32-rust.8", registry = "privatedevelopment" }
 ```
 
 Enable `features = ["sea-orm"]` for the optional adapter. Fetches are public
@@ -38,7 +38,7 @@ other branches, tags, releases and pull requests cannot publish. Review
 workflow and publisher changes before merging into main.
 
 The server enforces verified signed commits. Tests run in an isolated
-Rust container with locked dependencies on both the direct libSQL and
+Rust container with locked dependencies on the direct libSQL, PostgreSQL and
 SeaORM paths. The publisher runs only after tests pass. It checks the
 repository, owner and publisher identities and the package write scope.
 Only the publisher job requests contents write through the temporary
@@ -46,7 +46,7 @@ job token. Keep the restricted bot's organization-wide package write
 token in the repository's CARGO_REGISTRY_PUBLISHER secret.
 
 Before reserving a number the publisher checks all previous series,
-the four original tag targets and the latest prerelease manifest, even
+all historical tag targets through 1.7.32-rust.7 and the latest prerelease manifest, even
 across an upstream change. Finish any pending reservation before bumping
 the workspace. Never reuse a prior base or promote its source to a new
 series. The publisher reserves a lightweight tag and packages its revision
@@ -64,7 +64,7 @@ release artifacts are unsigned.
   Linux dependencies to check offline package resolution.
 - Run Cargo access checks on main to verify publisher identity and scope
   with a read-only request. A separate anonymous step checks registry
-  configuration, indexes and downloads against the baseline release.
+  configuration, indexes and downloads against both registry baselines.
 - In Rust patch on main, leave confirm as `dry-run` and retry blank to
   test without publishing. Enter the current full main SHA to publish.
   Unchanged package code does not consume another number.

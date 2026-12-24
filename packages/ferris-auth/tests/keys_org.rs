@@ -1,6 +1,6 @@
 mod common;
 use auth_core::storage::keys::Op;
-use better_auth::{adapters::Adapter, plugins::organization::Organization};
+use ferris_auth::{adapters::Adapter, plugins::organization::Organization};
 use common::{json, setup};
 
 fn compiler(op: Op<'_>) -> libsql::Result<(String, Vec<libsql::Value>)> {

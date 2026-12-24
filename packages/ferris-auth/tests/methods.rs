@@ -1,4 +1,4 @@
-use better_auth::{Builder, plugins::*};
+use ferris_auth::{Builder, plugins::*};
 
 #[test]
 fn resolve_primary_methods_without_mounting_phone_routes() {

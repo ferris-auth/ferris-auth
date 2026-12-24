@@ -4,7 +4,7 @@
 from migrations. The default builder and PostgreSQL retain their existing
 profiles. Their separate logical checks and exceptions are described below.
 
-[The generator](../../../../packages/better-auth/tests/schema/upstream.mjs)
+[The generator](../../../../packages/ferris-auth/tests/schema/upstream.mjs)
 runs Better Auth 1.7.32 getAuthTables and native migrations in disposable
 SQLite databases. It adds one plugin at a time. Teams is an option of
 organization. Last-login hints are cookie-only and must add zero fields.
@@ -14,12 +14,12 @@ the pinned reference packages, then run the following commands.
 
 ```sh
 (cd test/reference && npm ci --ignore-scripts --no-audit --no-fund)
-cd packages/better-auth/tests/schema
+cd packages/ferris-auth/tests/schema
 node upstream.mjs ../../../../test/reference/node_modules
 ```
 
 Use `--write` only to review an upstream change. It also replaces the native DDL.
-The [catalog tests](../../../../packages/better-auth/tests/schema.rs) open
+The [catalog tests](../../../../packages/ferris-auth/tests/schema.rs) open
 real installed databases for nine profiles. They reject missing and extra
 table fields. Run the normal workspace tests and the
 [disposable PostgreSQL suite](postgres.md). The full profile covers 115
@@ -32,7 +32,7 @@ relationships, trigger effects, revocation, membership keys and quotas.
 
 IDs are checked UUIDv7 text. Dates are signed millisecond integers populated
 by the service, including native creation-time defaults. SQLite flags use
-integer values and PostgreSQL flags use booleans. The [exception list](../../../../packages/better-auth/tests/schema/policy.txt)
+integer values and PostgreSQL flags use booleans. The [exception list](../../../../packages/ferris-auth/tests/schema/policy.txt)
 matches the exact original definition before substituting any rule.
 
 - Roles default to user. Login requires a current organization. Privilege,

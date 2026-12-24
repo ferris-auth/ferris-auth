@@ -7,7 +7,7 @@ use axum::{
     http::Request,
 };
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
-use better_auth::{Builder, Config, Postgres, adapters::SeaOrmAdapter, plugins::*};
+use ferris_auth::{Builder, Config, Postgres, adapters::SeaOrmAdapter, plugins::*};
 use serde_json::{Value, json};
 use tower::ServiceExt;
 #[path = "postgres/factors.rs"]

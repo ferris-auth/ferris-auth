@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   watch:
-    if: gitea.repository == 'privatedevelopment/better-auth-rust' && gitea.ref == 'refs/heads/main'
+    if: gitea.repository == 'privatedevelopment/ferris-auth' && gitea.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read

@@ -7,7 +7,7 @@ GET `/api/auth/organization/list` returns organizations for the current user. Us
 An explicit organizationId cannot switch the active tenant. Client organization creation is denied. No public invitation delivery or active-organization switch is provided here. Removing a member invalidates access even if that user later rejoins.
 
 ```rust
-use better_auth::{Builder, plugins::{organization}};
+use ferris_auth::{Builder, plugins::{organization}};
 let builder = Builder::default().plugin(organization(true)).unwrap();
 assert!(builder.plugins().has("organization"));
 ```

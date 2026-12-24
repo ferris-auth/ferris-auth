@@ -11,7 +11,7 @@ The pool disables SQLx logging and statement spans. Keep SeaORM debug
 printing off throughout the application's feature graph.
 
 ```rust
-use better_auth::{Builder, Config, Postgres, adapters::SeaOrmAdapter, plugins::*};
+use ferris_auth::{Builder, Config, Postgres, adapters::SeaOrmAdapter, plugins::*};
 
 async fn router(dsn: &str, config: Config) -> std::io::Result<axum::Router> {
     let db = Postgres::connect(dsn, 4).await?;
@@ -41,11 +41,11 @@ with a caller-owned SeaORM transaction and the same logging restrictions.
 
 ## Verification
 
-Run `cargo test --locked --workspace --all-targets --features better-auth/postgres`.
+Run `cargo test --locked --workspace --all-targets --features ferris-auth/postgres`.
 With its dependencies cached and PostgreSQL 18 tools on PATH as a non-root
 user, run `python3 -B test/postgres.py` on Unix. It runs the ignored tests
 on an isolated temporary cluster with TCP disabled. It needs no existing
-server, login or network. See the [HTTP test](../../../../packages/better-auth/tests/postgres.rs)
+server, login or network. See the [HTTP test](../../../../packages/ferris-auth/tests/postgres.rs)
 and [schema checks](schema.md).
 
 The fixture tests PostgreSQL 18.7. It does not exercise a production server,

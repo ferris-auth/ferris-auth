@@ -6,9 +6,10 @@ from unittest.mock import patch
 import crate_registry as reg
 from crate_stage import NAMES
 from patch import BASE, plan
+from release_policy import ANCHORS
 import release_api
 
-V = plan({'v1.7.31-rust.2': 'b'}, 'a')[1:]
+V = plan(ANCHORS, 'a')[1:]
 
 
 class Registry(TestCase):

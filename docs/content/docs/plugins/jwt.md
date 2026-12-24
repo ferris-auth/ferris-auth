@@ -6,7 +6,7 @@ and organization profile and supply a provider. Use the same builder with
 native libSQL or PostgreSQL.
 
 ```rust
-use better_auth::{Builder, adapters::SeaOrmAdapter, plugins::*, provider::Service};
+use ferris_auth::{Builder, adapters::SeaOrmAdapter, plugins::*, provider::Service};
 fn configure(origin: &str, kid: &str, seed: &[u8; 32]) -> std::io::Result<Builder> {
     let service = Service::new(origin, kid, seed)?;
     Builder::default().adapter(SeaOrmAdapter)

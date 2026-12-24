@@ -5,7 +5,7 @@ use axum::{
     body::{Body, to_bytes},
     http::Request,
 };
-use better_auth::{Builder, Config, bootstrap, plugins::*};
+use ferris_auth::{Builder, Config, bootstrap, plugins::*};
 use serde_json::{Value, json};
 use std::{
     io::{self, BufRead},
