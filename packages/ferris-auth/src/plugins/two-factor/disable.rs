@@ -26,6 +26,7 @@ pub(super) async fn disable(
     let now = now_millis();
     let expires = s.session.expires_at;
     let prefix = format!("2fa-otp-{user}!%");
+    let flows = format!("2fa-flow-{user}!%");
     let result = async {
         verify::once(&a, &tx, Op::Disable(now, user)).await?;
         let removed = a
@@ -39,6 +40,7 @@ pub(super) async fn disable(
         // Do not make other sessions eligible by dropping their proof requirement.
         for op in [
             Operation::Factors(Op::Otp(Challenge::Clear(&prefix))),
+            Operation::Factors(Op::Otp(Challenge::Clear(&flows))),
             Operation::Factors(Op::ClearProofs(user)),
         ] {
             a.adapter.execute(&tx, op).await.map_err(unavailable)?;
@@ -75,9 +77,7 @@ pub(super) async fn disable(
         return Err(err);
     }
     tx.commit().await.map_err(unavailable)?;
-    Ok(with_session_cookie(
-        Json(json!({"status":true})),
-        &token,
-        -1,
-    ))
+    let mut response = with_session_cookie(Json(json!({"status":true})), &token, -1);
+    flow::clear(&h, &mut response);
+    Ok(response)
 }

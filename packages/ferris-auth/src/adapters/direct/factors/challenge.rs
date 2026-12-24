@@ -5,7 +5,7 @@ pub(super) fn build(op: Challenge<'_>) -> Result<(String, Vec<Value>)> {
     match op {
         Prune(k, t) => bind!(
             "DELETE FROM verification WHERE identifier=? OR
-             (identifier LIKE '2fa-otp-%' AND expiresAt<=?)",
+             ((identifier LIKE '2fa-otp-%' OR identifier LIKE '2fa-flow-%') AND expiresAt<=?)",
             k,
             t
         ),
@@ -33,6 +33,11 @@ pub(super) fn build(op: Challenge<'_>) -> Result<(String, Vec<Value>)> {
             t,
             id,
             k
+        ),
+        Find(id) => bind!(
+            "SELECT identifier,value,expiresAt FROM verification WHERE id=?
+             AND identifier LIKE '2fa-flow-%'",
+            id
         ),
         Take(k) => bind!(
             "DELETE FROM verification WHERE identifier=? AND value<>'pending'

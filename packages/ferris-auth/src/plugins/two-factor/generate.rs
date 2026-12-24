@@ -21,6 +21,8 @@ type Sender = dyn Fn(String, Zeroizing<String>) -> Delivery + Send + Sync;
 pub struct TwoFactorOptions {
     pub(crate) otp: Option<(hmac::Key, Arc<Sender>)>,
     pub(crate) recoverable: bool,
+    pub(crate) login: Option<hmac::Key>,
+    pub(crate) trust: bool,
 }
 
 impl TwoFactorOptions {
@@ -39,6 +41,22 @@ impl TwoFactorOptions {
             hmac::Key::new(hmac::HMAC_SHA256, key),
             Arc::new(move |user, code| Box::pin(send(user, code))),
         ));
+        Ok(self)
+    }
+
+    /// Require a separate challenge after password authentication on the
+    /// standalone username route. Pass an independent stable random key.
+    /// Trusted devices remain off unless explicitly allowed by the host.
+    pub fn with_login_challenges(
+        mut self,
+        key: &[u8; 32],
+        allow_trusted_devices: bool,
+    ) -> io::Result<Self> {
+        if *key == [0; 32] {
+            return Err(io::Error::other("Invalid login challenge key"));
+        }
+        self.login = Some(hmac::Key::new(hmac::HMAC_SHA256, key));
+        self.trust = allow_trusted_devices;
         Ok(self)
     }
 

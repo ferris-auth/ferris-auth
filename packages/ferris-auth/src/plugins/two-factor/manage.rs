@@ -1,4 +1,5 @@
 use super::*;
+use axum::response::{IntoResponse, Response};
 
 pub(in crate::auth::identity) fn routes() -> Router<Arc<Auth>> {
     Router::new()
@@ -88,10 +89,16 @@ async fn check(
     State(a): State<Arc<Auth>>,
     h: HeaderMap,
     uri: axum::http::Uri,
+    opts: Option<Extension<TwoFactorOptions>>,
     Json(i): Json<Confirm>,
-) -> AuthResult<Json<Value>> {
-    let s = current(&a, &h).await?;
+) -> AuthResult<Response> {
     let backup = uri.path().ends_with("/verify-backup-code");
+    let Some(s) = session_for_headers(&a, &h).await? else {
+        let Some(Extension(cfg)) = opts else {
+            return Err(denied());
+        };
+        return flow::check(&a, &h, &cfg, i, backup).await;
+    };
     let valid = if backup {
         s.user.two_factor_enabled && matches!(i.code.len(), 11 | 43)
     } else {
@@ -104,5 +111,5 @@ async fn check(
     let pending = (!s.user.two_factor_enabled).then_some(s.session.id.as_str());
     verify::consume(&a, &db, &s.user.id, &i.code, pending, Some(&h)).await?;
     let fresh = current(&a, &h).await?;
-    Ok(Json(json!({"user":fresh.user})))
+    Ok(Json(json!({"user":fresh.user})).into_response())
 }

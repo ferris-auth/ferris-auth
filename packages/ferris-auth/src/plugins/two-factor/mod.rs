@@ -6,6 +6,7 @@ use axum::Extension;
 mod access;
 mod disable;
 mod enroll;
+mod flow;
 mod load;
 mod manage;
 mod otp;
@@ -41,6 +42,8 @@ struct Setup {
 #[derive(Deserialize)]
 struct Confirm {
     code: String,
+    #[serde(default, rename = "trustDevice")]
+    trust: bool,
 }
 async fn setup(
     State(auth): State<Arc<Auth>>,

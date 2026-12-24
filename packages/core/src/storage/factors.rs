@@ -30,5 +30,6 @@ pub enum Challenge<'a> {
         now: i64,
     },
     Sent(&'a str, &'a str, &'a str, i64),
+    Find(&'a str),
     Take(&'a str),
 }
