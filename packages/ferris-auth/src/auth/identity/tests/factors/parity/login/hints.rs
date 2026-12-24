@@ -71,7 +71,7 @@ async fn pending_recovery_writes_hints_only_after_session_issue() {
         HeaderValue::from_static(ORIGIN),
         settings,
         p,
-        false,
+        None,
         selected(),
     )
     .layer(Extension(options(false)));
