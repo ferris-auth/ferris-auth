@@ -57,7 +57,7 @@ impl Host for Auth {
             .adapter
             .one(
                 db,
-                Operation::ById(self.managed, user, now_millis()),
+                Operation::ById(self.managed.is_some(), user, now_millis()),
                 read_user,
             )
             .await
@@ -80,7 +80,7 @@ impl Host for Auth {
         let created = chrono::DateTime::parse_from_rfc3339(&session.session.created_at)
             .map_err(unavailable)?
             .timestamp_millis();
-        if self.managed
+        if self.managed.is_some_and(|policy| policy.legacy_passkey_routes)
             || session.session.impersonated_by.is_some()
             || !(0..86_400_000).contains(&(now_millis() - created))
         {
