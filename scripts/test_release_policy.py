@@ -29,7 +29,7 @@ class Policy(TestCase):
     def test_publisher(self, connect):
         response = connect.return_value.getresponse.return_value
         response.status = 200
-        owner = dict(id=8, login='better-auth-rust-bot')
+        owner = dict(id=8, login='ferris-auth-bot')
         token = dict(id=123, name='fixture', scopes=['write:package'], user=owner,
                      created_at='2026-01-01T00:00:00Z', last_used_at='2026-01-01T00:00:00Z')
         response.read.return_value = json.dumps(token)

@@ -37,7 +37,7 @@ def publisher(key):
         if response.status != 200:
             raise ValueError('publisher authentication failed')
         data = json.load(response)
-        if (data['user'] != {'id': 8, 'login': 'better-auth-rust-bot'}
+        if (data['user'] != {'id': 8, 'login': 'ferris-auth-bot'}
                 or data['scopes'] != ['write:package']):
             raise ValueError('unexpected publisher identity or scope')
     finally:

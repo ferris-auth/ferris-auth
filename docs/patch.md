@@ -42,7 +42,7 @@ Rust container with locked dependencies on the direct libSQL, PostgreSQL and
 SeaORM paths. The publisher runs only after tests pass. It checks the
 repository, owner and publisher identities and the package write scope.
 Only the publisher job requests contents write through the temporary
-job token. Keep the restricted bot's organization-wide package write
+job token. Keep the restricted `ferris-auth-bot` organization-wide package write
 token in the repository's CARGO_REGISTRY_PUBLISHER secret.
 
 Before reserving a number the publisher checks all previous series,
