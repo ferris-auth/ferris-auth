@@ -1,5 +1,5 @@
 use super::*;
-use ferris_auth::provider::{Account, Connection, McpRequest, ToolResult};
+use ferris_auth::provider::{Account, Connection, McpRequest, Service, Tool, ToolResult};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 static CALLED: AtomicUsize = AtomicUsize::new(0);
@@ -64,4 +64,44 @@ async fn metadata_matches_active_profile() {
         r.check(400);
         assert_eq!(r.value()["error"], "unsupported_grant_type");
     }
+}
+
+#[tokio::test]
+async fn default_revocation_matches_public_error_envelope() {
+    let svc = Service::new(&origin(), &uuid::Uuid::now_v7().to_string(), &[9; 32])
+        .unwrap()
+        .client(
+            CLIENT,
+            REDIRECT,
+            &format!("{}/mcp", origin()),
+            "mcp:read",
+            |a| a.home,
+        )
+        .unwrap()
+        .with_tool(Tool {
+            name: "example.summary",
+            description: "Summary",
+            run: |_, _| Box::pin(async { Some(json!({"count":1})) }),
+        })
+        .unwrap();
+    let (_d, _, app) = with_service(svc).await;
+    let cookie = login(&app).await;
+    let token = issue(&app, &cookie).await;
+    let r = send(
+        &app,
+        "/api/auth/oauth2/revoke",
+        "",
+        "",
+        Some(format!("client_id={CLIENT}&token={token}")),
+    )
+    .await;
+    r.check(400);
+    assert_eq!(
+        r.value(),
+        json!({
+            "error":"unsupported_token_type",
+            "error_description":"JWT access tokens are self-contained and cannot be revoked server-side"
+        })
+    );
+    rpc(&app, &token, "ping", json!({}), 200).await;
 }
