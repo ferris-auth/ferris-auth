@@ -18,6 +18,7 @@ pub fn build(db: DbBackend, op: Op<'_>) -> Statement {
         Op::Actor(id, t) => read::actor(db, id, t),
         Op::Role(user, org) => read::role(db, user, org),
         Op::Check(digest, c, org) => verify::check(db, digest, c, org),
+        Op::PurgeExpired(id, digest, c, org, now) => verify::purge(db, id, digest, c, org, now),
         Op::Inspect(_) | Op::Configure { .. } | Op::Refill { .. } => policy::build(db, op),
         Op::Debit {
             next,

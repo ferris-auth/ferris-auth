@@ -1,5 +1,5 @@
 use super::*;
-use sea_orm::sea_query::Func;
+use sea_orm::sea_query::{Func, SelectStatement};
 
 fn authority() -> Cond {
     Cond::any()
@@ -16,7 +16,7 @@ fn authority() -> Cond {
         )
 }
 pub(super) fn check(db: DbBackend, digest: &str, c: &str, org: &str) -> Statement {
-    let mut q = Query::select();
+    let mut q = authorized(db, digest, c, org);
     q.columns([
         (Apikey, Id),
         (Apikey, ReferenceId),
@@ -30,8 +30,25 @@ pub(super) fn check(db: DbBackend, digest: &str, c: &str, org: &str) -> Statemen
         (Apikey, RefillAmount),
         (Apikey, LastRefillAt),
         (Apikey, CreatedAt),
-    ])
-    .from(Apikey)
+    ]);
+    db.build(&q)
+}
+
+pub(super) fn purge(
+    db: DbBackend, id: &str, digest: &str, config: &str, org: &str, now: i64,
+) -> Statement {
+    db.build(Query::delete().from_table(Apikey)
+        .and_where(Expr::col(Id).eq(id))
+        .and_where(Expr::col(Enabled).eq(true))
+        .and_where(Expr::col(ExpiresAt).lte(now))
+        .and_where(Expr::col(Id).in_subquery(
+            authorized(db, digest, config, org).column((Apikey, Id)).to_owned(),
+        )))
+}
+
+fn authorized(db: DbBackend, digest: &str, c: &str, org: &str) -> SelectStatement {
+    let mut q = Query::select();
+    q    .from(Apikey)
     .join(InnerJoin, KeyScope, Expr::col(KeyId).equals((Apikey, Id)))
     .join(
         InnerJoin,
@@ -68,7 +85,7 @@ pub(super) fn check(db: DbBackend, digest: &str, c: &str, org: &str) -> Statemen
         .and_where(Expr::col(RateLimitMax).eq(10i64))
         .and_where(Expr::col(RateLimitTimeWindow).eq(86400000i64))
         .cond_where(authority());
-    db.build(&q)
+    q
 }
 pub(super) fn debit(
     db: DbBackend,

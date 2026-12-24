@@ -53,7 +53,8 @@ impl KeyPolicy {
             self,
         )
         .await;
-        if result.is_ok() {
+        // KEY_EXPIRED is returned only after the scoped delete succeeds.
+        if result.is_ok() || result.as_ref().is_err_and(|e| e.code == "KEY_EXPIRED") {
             tx.commit().await?
         } else {
             tx.rollback().await?
