@@ -45,19 +45,12 @@ def article(slug, doc, version, *, historic=False, published=False, route=None):
         body = (f'Install this release from crates.io.\n\n```sh\ncargo add ferris-auth@={version}\n'
                 '```\n\n' + body.strip())
     if slug == 'setup' and not historic:
-        if body.strip().startswith('Choose the latest published prerelease'):
-            body = body.strip().split('\n\n', 1)[1]
-        old = 'The port is not published on crates.io.'
-        body = body.replace(old + ' ', '')
-        if 'not published' in body:
-            raise ValueError('Review changed installation text')
-        body = (f'Install the published crate and import it as `ferris_auth`.\n\n```sh\n'
-                f'cargo add ferris-auth@={version}\n```\n\n'
-                '## Run the quickstart\n\n'
-                'To try the example without an existing app, clone the matching release.\n\n'
-                f'```sh\ngit clone --branch v{version} --depth 1 '
-                'https://github.com/ferris-auth/ferris-auth.git\ncd ferris-auth\n'
-                'cargo run --locked --example quickstart\n```\n\n' + body.strip())
+        quickstart = ('## Run the quickstart\n\n'
+                      'To try the example without an existing app, clone the matching release.\n\n'
+                      f'```sh\ngit clone --branch v{version} --depth 1 '
+                      'https://github.com/ferris-auth/ferris-auth.git\ncd ferris-auth\n'
+                      'cargo run --locked --example quickstart\n```\n\n')
+        body = body.replace('## Check the build', quickstart+'## Check the build', 1)
     if slug == 'index' and not historic:
         title = '# Overview'
     parts, lines, code = [], [], False

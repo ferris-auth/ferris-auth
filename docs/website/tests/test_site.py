@@ -60,7 +60,10 @@ class SiteTest(TestCase):
         self.assertEqual(meta, dict(
             tag=RELEASE.tag, sha=RELEASE.sha, main=REVISION,
             archives={RELEASE.tag: RELEASE.sha, OLDER.tag: OLDER.sha}))
-        self.assertIn('cargo add ferris-auth@=1.7.32-rust.99', (out / 'index.html').read_text())
+        for page in ('index.html', 'docs/setup/index.html'):
+            html = (out / page).read_text()
+            self.assertIn('<code>cargo add ferris-auth</code>', html)
+            self.assertNotIn('cargo add ferris-auth@=', html)
         routes = json.loads((out / 'search.json').read_text())
         self.assertEqual([r['url'] for r in routes], [build.url(slug) for slug in source.SLUGS])
         verify_archive(self, out, OLDER, RELEASE)

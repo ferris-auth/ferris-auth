@@ -43,7 +43,7 @@ Independent Rust implementation inspired by Better Auth. No affiliation or endor
 ## Get started
 
 ```sh
-cargo add ferris-auth@=1.7.32-rust.10
+cargo add ferris-auth
 ```
 
 Register plugins with `Builder::default().plugin(...)`. Use a dedicated database and keyring. For libSQL use `libsql = "0.10.0"`.

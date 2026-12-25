@@ -15,7 +15,7 @@ licenses from this checkout. Each input must match the reviewed manifest in
 adding content. The templates, styles, interactive Ferris artwork and search
 run without external scripts, analytics or a package manager.
 
-The install command tracks public releases by ferris-release[bot]. A release
+The current install command lets Cargo select a published registry version. A release
 must have a full revision and matching lightweight tag. Use the release for
 the quickstart and the main revision for guide source links.
 

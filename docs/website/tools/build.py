@@ -25,7 +25,7 @@ def render(entry, pages, licenses, archived):
         raise ValueError("Unexpected asset symlink")
     shutil.copytree('static', out)
     base = dict(ICONS, repo=HOME, source=HOME+'/tree/'+rev,
-                release=entry.link, install='cargo add ferris-auth@='+entry.tag[1:])
+                release=entry.link, install='cargo add ferris-auth')
     editions = [('', 'Latest docs', pages)]
     for release, content, _ in archived:
         name = release.tag + (' (Gitea archive)' if release.historical else '')
