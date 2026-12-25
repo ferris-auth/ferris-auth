@@ -9,7 +9,9 @@ export COVERAGE_FILE="$RUNNER_TEMP/library-website.coverage"
 export COVERAGE_RCFILE="$RUNNER_TEMP/library-website.coveragerc"
 printf '[run]\nbranch = true\nrelative_files = true\ninclude = docs/website/tools/*.py,scripts/*.py,scripts/depwatch/*.py\n' > "$COVERAGE_RCFILE"
 "$py" -B -m coverage run -m unittest discover -s docs/website/tests -v
-"$py" -B -m coverage run --append -m unittest discover -s scripts -p "test_*.py"
+for module in test_dependency_issues test_watch_config test_gh_public; do
+  "$py" -B -m coverage run --append -m unittest discover -s scripts -p "$module.py"
+done
 "$py" -B -m coverage xml -o "$RUNNER_TEMP/website-python.xml"
 python3 - "$RUNNER_TEMP/website-python.xml" <<'PY'
 import sys
