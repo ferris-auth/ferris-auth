@@ -17,7 +17,7 @@ sys.path.insert(0, str(WEBSITE / 'tools'))
 
 import build
 import source
-from archive_checks import RELEASE, OLDER, archive_fixture, verify_archive
+from archive_checks import RELEASE, OLDER, archive_fixture, verify_archive, verify_current_install
 
 REVISION = '2' * 40
 
@@ -60,10 +60,7 @@ class SiteTest(TestCase):
         self.assertEqual(meta, dict(
             tag=RELEASE.tag, sha=RELEASE.sha, main=REVISION,
             archives={RELEASE.tag: RELEASE.sha, OLDER.tag: OLDER.sha}))
-        for page in ('index.html', 'docs/setup/index.html'):
-            html = (out / page).read_text()
-            self.assertIn('<code>cargo add ferris-auth</code>', html)
-            self.assertNotIn('cargo add ferris-auth@=', html)
+        verify_current_install(self, out)
         routes = json.loads((out / 'search.json').read_text())
         self.assertEqual([r['url'] for r in routes], [build.url(slug) for slug in source.SLUGS])
         verify_archive(self, out, OLDER, RELEASE)

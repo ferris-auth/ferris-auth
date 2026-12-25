@@ -60,3 +60,9 @@ def verify_archive(test, out, older, latest):
     finally:
         index.unlink()
         index.write_text(original)
+
+def verify_current_install(test, out):
+    for page in ('index.html', 'docs/setup/index.html'):
+        html = (out / page).read_text()
+        test.assertIn('<code>cargo add ferris-auth</code>', html)
+        test.assertNotIn('cargo add ferris-auth@=', html)
