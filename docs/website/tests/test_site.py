@@ -55,6 +55,7 @@ class SiteTest(TestCase):
     def check_site(self, root):
         out = Path('dist')
         check = str(WEBSITE / 'tools/check.py')
+        self.assertNotIn('<title>Ferris Auth Ferris wheel</title>', (out / 'index.html').read_text())
         runpy.run_path(check, run_name='__main__')
         meta = json.loads((out / 'release.json').read_text())
         self.assertEqual(meta, dict(

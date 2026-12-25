@@ -1,6 +1,6 @@
 const idleAngle = -22.5;
 const station = 45;
-const park = angle => idleAngle + station * Math.round((angle - idleAngle) / station);
+const forwardStation = angle => idleAngle + station * Math.ceil((angle - idleAngle) / station);
 
 export function wheelMotion() {
   let angle = idleAngle;
@@ -12,7 +12,7 @@ export function wheelMotion() {
     if (reduced) {
       coast = undefined;
       speed = 0;
-      angle = park(angle);
+      angle = forwardStation(angle);
       gap = spin ? 1 : 0;
     } else if (spin) {
       coast = undefined;
@@ -25,22 +25,23 @@ export function wheelMotion() {
       }
     } else if (coast || speed !== 0) {
       if (!coast) {
-        const travel = speed * Math.abs(speed) / .000192;
-        const distance = park(angle + travel) - angle;
-        const duration = distance > 0 && speed > 0
-          ? Math.min(1200, 2 * distance / speed)
-          : Math.min(850, 250 + Math.abs(distance) / .032);
-        coast = { start: angle, distance, duration, tangent: speed * duration, elapsed: 0 };
+        const ahead = forwardStation(angle);
+        const target = ahead > angle ? ahead : ahead + station;
+        const distance = target - angle;
+        // This bound keeps the cubic's starting tangent at most twice its distance.
+        const duration = Math.min(1500, 2 * distance / speed);
+        coast = { start: angle, target, distance, duration, tangent: speed * duration, elapsed: 0 };
       }
       coast.elapsed = Math.min(coast.duration, coast.elapsed + ms);
       const t = coast.elapsed / coast.duration;
-      // Match the incoming speed and come to rest at the selected station.
-      angle = coast.start + coast.distance * t * t * (3 - 2 * t)
-        + coast.tangent * t * (1 - t) ** 2;
-      speed = (6 * coast.distance * t * (1 - t)
-        + coast.tangent * (1 - t) * (1 - 3 * t)) / coast.duration;
+      const tail = 1 - t;
+      const next = coast.start + coast.distance * t * t * (3 - 2 * t)
+        + coast.tangent * t * tail ** 2;
+      angle = Math.min(coast.target, Math.max(angle, next));
+      speed = tail * (coast.tangent * tail
+        + t * (6 * coast.distance - 2 * coast.tangent)) / coast.duration;
       if (t === 1) {
-        angle = park(angle);
+        angle = coast.target;
         speed = 0;
         coast = undefined;
       }
