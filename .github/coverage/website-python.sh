@@ -7,8 +7,9 @@ echo "coverage @ $wheel --hash=sha256:1af1641e57cf7ba1bd67d677c9abdbcd6cc2ab7da3
 "$py" -m pip install --no-deps --only-binary=:all: --require-hashes -r "$RUNNER_TEMP/coverage.txt"
 export COVERAGE_FILE="$RUNNER_TEMP/library-website.coverage"
 export COVERAGE_RCFILE="$RUNNER_TEMP/library-website.coveragerc"
-printf '[run]\nbranch = true\nrelative_files = true\ninclude = docs/website/tools/*.py\n' > "$COVERAGE_RCFILE"
+printf '[run]\nbranch = true\nrelative_files = true\ninclude = docs/website/tools/*.py,scripts/*.py,scripts/depwatch/*.py\n' > "$COVERAGE_RCFILE"
 "$py" -B -m coverage run -m unittest discover -s docs/website/tests -v
+"$py" -B -m coverage run --append -m unittest discover -s scripts -p "test_*.py"
 "$py" -B -m coverage xml -o "$RUNNER_TEMP/website-python.xml"
 python3 - "$RUNNER_TEMP/website-python.xml" <<'PY'
 import sys
@@ -22,5 +23,9 @@ sources.clear()
 ET.SubElement(sources, "source").text = "."
 files = report.findall(".//class")
 assert files and all(Path(file.attrib["filename"]).is_file() for file in files)
+required = {"scripts/watch_config.py", "scripts/gh_public.py", "scripts/depwatch/collect.py"}
+executed = {file.attrib["filename"] for file in files
+            if any(int(line.attrib["hits"]) for line in file.findall("lines/line"))}
+assert required <= executed
 report.write(sys.argv[1], encoding="utf-8", xml_declaration=True)
 PY
