@@ -2,17 +2,14 @@
 
 ## Install
 
-Open [GitHub Releases](https://github.com/ferris-auth/ferris-auth/releases).
-Find the newest published Ferris Auth prerelease, including the numeric
-Rust suffix. Check its [implementation limits](README.md) and confirm the
-same version appears in [crates.io versions](https://crates.io/crates/ferris-auth/versions).
-
-Copy the exact `cargo add` command from the prerelease notes. Alternatively,
-set `FERRIS_VERSION` to that full version without its leading `v`, then run
+Add Ferris Auth to an existing project and let Cargo select a published version.
 
 ```sh
-cargo add "ferris-auth@=${FERRIS_VERSION:?set FERRIS_VERSION to a published version}"
+cargo add ferris-auth
 ```
+
+For an exact pin, choose a published version in [GitHub Releases](https://github.com/ferris-auth/ferris-auth/releases), confirm it on [crates.io](https://crates.io/crates/ferris-auth/versions),
+and use the release notes' pinned install command. Include the numeric Rust suffix.
 
 Import `ferris_auth`. Use `--features sea-orm` to enable the adapter.
 Commit the lockfile after checking all seven package sources and hashes.

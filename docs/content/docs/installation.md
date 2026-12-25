@@ -1,7 +1,12 @@
 # Installation
 
-For an existing project, use the [crates.io installation guide](../../patch.md#install).
-Choose a published prerelease and keep the exact version in your manifest.
+From an existing project, let Cargo select a published registry version.
+
+```sh
+cargo add ferris-auth
+```
+
+For an exact version, use the optional pin in the [crates.io installation guide](../../patch.md#install).
 
 ## From source
 

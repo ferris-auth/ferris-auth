@@ -46,7 +46,9 @@ Independent Rust implementation inspired by Better Auth. No affiliation or endor
 cargo add ferris-auth
 ```
 
-Register plugins with `Builder::default().plugin(...)`. Use a dedicated database and keyring. For libSQL use `libsql = "0.10.0"`.
+Optional pin: `cargo add ferris-auth@=1.7.32-rust.10`.
+
+Register plugins with `Builder::default().plugin(...)`. Use libSQL `0.10.0`.
 [Source guide](docs/README.md) · [Router example](packages/ferris-auth/examples/quickstart.rs)
 
 Derived from MIT Rust components and Better Auth plugin contracts. [License](LICENSE) · [Upstream attribution](LICENSE-BETTER-AUTH.md).

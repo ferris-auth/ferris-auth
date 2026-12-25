@@ -6,7 +6,7 @@ Install the published crate and import it as `ferris_auth`.
 cargo add ferris-auth
 ```
 
-Cargo selects the published registry version for your project. Your lockfile records the resolved version.
+Cargo selects the published registry version for your project. Your lockfile records the resolved version. For an exact pin, use the command in the release notes.
 
 For source builds, use the Rust version declared in the workspace Cargo.toml or newer, Cargo and a native C toolchain. Use a fresh, dedicated libSQL database for evaluation.
 

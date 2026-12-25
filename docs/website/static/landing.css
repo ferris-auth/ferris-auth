@@ -47,3 +47,5 @@ em{font-style:normal;color:var(--hot)}
 .demo{grid-template-columns:minmax(0,1fr)}
 }
 @media(max-width:550px){.guides{grid-template-columns:1fr}.browse{padding:50px 0}.hero{grid-template-columns:minmax(0,1fr)}}
+
+.install-pin{margin-top:8px;color:var(--muted);font-size:13px;overflow-wrap:anywhere}

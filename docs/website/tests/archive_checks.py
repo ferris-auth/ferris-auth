@@ -65,4 +65,6 @@ def verify_current_install(test, out):
     for page in ('index.html', 'docs/setup/index.html'):
         html = (out / page).read_text()
         test.assertIn('<code>cargo add ferris-auth</code>', html)
-        test.assertNotIn('cargo add ferris-auth@=', html)
+        pin = f'<code>cargo add ferris-auth@={RELEASE.tag[1:]}</code>'
+        test.assertIn(pin, html)
+        test.assertLess(html.index('<code>cargo add ferris-auth</code>'), html.index(pin))

@@ -45,6 +45,8 @@ def article(slug, doc, version, *, historic=False, published=False, route=None):
         body = (f'Install this release from crates.io.\n\n```sh\ncargo add ferris-auth@={version}\n'
                 '```\n\n' + body.strip())
     if slug == 'setup' and not historic:
+        body = body.replace('For an exact pin, use the command in the release notes.',
+                            f'For an exact pin, use `cargo add ferris-auth@={version}`.', 1)
         quickstart = ('## Run the quickstart\n\n'
                       'To try the example without an existing app, clone the matching release.\n\n'
                       f'```sh\ngit clone --branch v{version} --depth 1 '
