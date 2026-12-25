@@ -4,15 +4,13 @@ import subprocess
 from pathlib import Path
 import re
 import shutil
+from archives import catalog, docs_snapshot, ensure_commits
+from guides import navigation, render_guides, url
 from icons import ICONS
 from markup import article
-from source import HOME, SLUGS, release, read_docs, path
+from source import HOME, SLUGS, read_docs
 
 OUT = Path('dist')
-
-
-def url(s):
-    return '/docs/' if s == 'index' else '/docs/'+s+'/'
 
 
 def template(name, **values):
@@ -20,51 +18,43 @@ def template(name, **values):
     return re.sub('@@([a-z]+)@@', lambda m: values[m[1]], text)
 
 
-def render(tag, sha, pages, licenses):
+def render(entry, pages, licenses, archived):
     out = OUT
-    rev = subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
+    rev = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
     if any(p.is_symlink() for p in Path("static").rglob("*")):
         raise ValueError("Unexpected asset symlink")
     shutil.copytree('static', out)
     base = dict(ICONS, repo=HOME, source=HOME+'/tree/'+rev,
-                release=HOME+'/releases/tag/'+tag, tag=tag, install='cargo add ferris-auth@='+tag[1:])
-    items = {s: article(s, pages[s], tag[1:]) for s in SLUGS}
-    labels = {s: v[0] for s, v in items.items()}
-    groups = {0: 'Getting started', 3: 'Identity', 7: 'Access control',
-              10: 'Tokens and tools', 12: 'Limitations'}
-    guides = ''.join(f'<a href="{url(s)}">{labels[s]}{ICONS["arrow"]}</a>' for s in SLUGS[3:12])
+                release=entry.link, install='cargo add ferris-auth@='+entry.tag[1:])
+    editions = [('', 'Latest docs', pages)]
+    for release, content, _ in archived:
+        name = release.tag + (' (Gitea archive)' if release.historical else '')
+        editions.append((release.tag, name, content))
+
+    labels = {s: article(s, pages[s], entry.tag[1:])[0] for s in SLUGS[3:12]}
+    guides = ''.join(f'<a href="{url(s)}">{labels[s]}{ICONS["arrow"]}</a>' for s in labels)
     wheel, greeting = wheel_assets(out)
-    home = template('home', **base, guides=guides, wheel=wheel)
-    (out/'index.html').write_text(template('frame', **base, title='Ferris Auth · Authentication for Rust',
-                                           greeting=greeting, content=home))
-    index = []
-    for i, s in enumerate(SLUGS):
-        title, text, body = items[s]
-        index.append(dict(title=title, url=url(s), text=text))
-        nav = ''
-        for j, k in enumerate(SLUGS):
-            if j in groups:
-                nav += '<small>'+groups[j]+'</small>'
-            current = ' aria-current="page"' if s == k else ''
-            nav += f'<a href="{url(k)}"{current}>{labels[k]}</a>'
-        def step(n):
-            if not 0 <= n < len(SLUGS):
-                return '<span></span>'
-            k = SLUGS[n]
-            name = ('← '+labels[k]) if n < i else (labels[k]+' →')
-            return f'<a href="{url(k)}">{name}</a>'
-        content = template('article', **base, heading=title, body=body, links=nav, path=path(s), file=HOME+'/blob/'+rev,
-                           section=groups[max(j for j in groups if j <= i)], prev=step(i-1), next=step(i+1))
-        folder = out/url(s).strip('/')
-        folder.mkdir(parents=True, exist_ok=True)
-        (folder/'index.html').write_text(template('frame', **base, title=title+' · Ferris Auth',
-                                                   greeting='', content=content))
-    (out/'search.json').write_text(json.dumps(index))
+    home = template('home', **base, tag=entry.tag, guides=guides, wheel=wheel)
+    (out/'index.html').write_text(template(
+        'frame', **base, **navigation(editions, 'index', '', pages),
+        title='Ferris Auth · Authentication for Rust', greeting=greeting, content=home))
+    routes = render_guides(out, template, base, entry, rev, pages, editions)
+    index = [{'tag': '', 'search': '/search.json', 'routes': routes}]
+    for release, content, old_licenses in archived:
+        version = release.tag
+        routes = render_guides(out, template, base, release, release.sha, content, editions, version)
+        (out/f'docs/{version}/licenses.txt').write_text(old_licenses)
+        index.append({'tag': version, 'search': f'/docs/{version}/search.json', 'routes': routes})
     (out/'licenses.txt').write_text(licenses)
-    (out/'release.json').write_text(json.dumps(dict(tag=tag, sha=sha, main=rev)))
-    print('Rendered', len(index), 'guides for', tag)
+    (out/'versions.json').write_text(json.dumps(index))
+    (out/'release.json').write_text(json.dumps(dict(
+        tag=entry.tag, sha=entry.sha, main=rev,
+        archives={release.tag: release.sha for release, _, _ in archived})))
+    print('Rendered', len(SLUGS), 'guides for', entry.tag, 'and', len(archived), 'archives')
 
 
 if __name__ == '__main__':
-    tag, sha = release()
-    render(tag, sha, *read_docs(lambda p: (Path("../..")/p).read_bytes()))
+    releases = catalog()
+    ensure_commits(releases)
+    render(releases[0], *read_docs(lambda p: (Path("../..")/p).read_bytes()),
+           [(release, *docs_snapshot(release)) for release in releases])

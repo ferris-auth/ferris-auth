@@ -17,8 +17,8 @@ sys.path.insert(0, str(WEBSITE / 'tools'))
 
 import build
 import source
+from archive_checks import RELEASE, OLDER, archive_fixture, verify_archive
 
-RELEASE = 'v1.7.32-rust.99', '1' * 40
 REVISION = '2' * 40
 
 
@@ -46,11 +46,10 @@ class SiteTest(TestCase):
         (Path('static') / 'unsafe.js').symlink_to('theme.js')
         with patch('subprocess.check_output', return_value=REVISION + '\n') as git:
             with self.assertRaisesRegex(ValueError, 'Unexpected asset symlink'):
-                build.render(*RELEASE, {}, '')
+                build.render(RELEASE, {}, '', [])
             (Path('static') / 'unsafe.js').unlink()
-            with patch.object(source, 'release', return_value=RELEASE) as release:
+            with archive_fixture():
                 runpy.run_path(str(WEBSITE / 'tools/build.py'), run_name='__main__')
-                release.assert_called_once_with()
             git.assert_called_with(['git', 'rev-parse', 'HEAD'], text=True)
 
     def check_site(self, root):
@@ -58,10 +57,13 @@ class SiteTest(TestCase):
         check = str(WEBSITE / 'tools/check.py')
         runpy.run_path(check, run_name='__main__')
         meta = json.loads((out / 'release.json').read_text())
-        self.assertEqual(meta, dict(tag=RELEASE[0], sha=RELEASE[1], main=REVISION))
+        self.assertEqual(meta, dict(
+            tag=RELEASE.tag, sha=RELEASE.sha, main=REVISION,
+            archives={RELEASE.tag: RELEASE.sha, OLDER.tag: OLDER.sha}))
         self.assertIn('cargo add ferris-auth@=1.7.32-rust.99', (out / 'index.html').read_text())
         routes = json.loads((out / 'search.json').read_text())
         self.assertEqual([r['url'] for r in routes], [build.url(slug) for slug in source.SLUGS])
+        verify_archive(self, out, OLDER, RELEASE)
         bundle, = (out / 'assets/wheel').glob('wheel.*.js')
         self.assertEqual(bundle.name, 'wheel.' + sha256(bundle.read_bytes()).hexdigest()[:16] + '.js')
         self.assertIn((Path('brand') / 'turn.js').read_bytes(), bundle.read_bytes())

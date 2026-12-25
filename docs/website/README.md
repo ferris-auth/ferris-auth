@@ -19,6 +19,20 @@ The install command tracks public releases by ferris-release[bot]. A release
 must have a full revision and matching lightweight tag. Use the release for
 the quickstart and the main revision for guide source links.
 
+## Release archives
+
+The docs menu keeps current guides under `/docs/` and renders published
+release editions under versioned paths. Each archive reads only reviewed
+Markdown and license files from the release's pinned Git commit. The current
+renderer supplies the interface, and each archive has its own search index.
+If a release lacks a particular guide, the menu links to that edition's index.
+
+GitHub archives start with v1.7.32-rust.9. Each public release requires the
+Ferris release bot and a tag pointing to its recorded commit. The v1.7.32-rust.8
+entry is pinned separately to its original Gitea release. Earlier Better Auth
+Rust tags are outside the Ferris archive. A shallow checkout fetches any
+missing verified Git objects without running code from those revisions.
+
 The publisher workflow lives in the ferris-auth.github.io repository. It
 requires a verified library main commit with successful push CI at that exact
 revision. It builds without repository permissions, then deploys only the

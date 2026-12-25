@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="/base.css">
 <link rel="stylesheet" href="/landing.css">
 <link rel="stylesheet" href="/docs.css">
+<link rel="stylesheet" href="/versions.css">
 <script src="/theme.js"></script>
 <script src="/ui.js" defer></script>
 @@greeting@@
@@ -19,7 +20,8 @@
 <header><div class="bar wrap">
 <a href="/" class="brand"><img src="/assets/wheel/light.svg" data-brand-icon width="40" height="40" alt="">Ferris Auth</a>
 <nav id="links" aria-label="Primary">
-<a href="/docs/">Docs</a><a href="/docs/api/">API</a><a href="/docs/username/">Plugins</a>
+<a href="@@docs@@">Docs</a><a href="@@api@@">API</a><a href="@@plugins@@">Plugins</a>
+@@versions@@
 <a href="@@repo@@/releases">Releases&nbsp;↗</a>
 </nav>
 <div class="tools">
@@ -34,8 +36,8 @@
 <footer><div class="wrap"><a href="/" class="brand">Ferris Auth</a>
 <span>Ferris Auth is an independent Rust implementation inspired by <a href="https://github.com/better-auth/better-auth">Better Auth</a>.
 It is not affiliated with or endorsed by Better Auth, the Rust Project, or the Rust Foundation.</span>
-<a href="/licenses.txt">MIT licenses</a><a href="@@repo@@">GitHub ↗</a></div></footer>
-<dialog aria-label="Documentation search">
+<a href="@@licenses@@">MIT licenses</a><a href="@@repo@@">GitHub ↗</a></div></footer>
+<dialog aria-label="Documentation search" data-search="@@searchpath@@">
 <div class="row">@@search@@<input id="query" type="search" placeholder="Search documentation" aria-label="Search documentation" autofocus>
 <form method="dialog"><button>Esc</button></form></div>
 <div id="results" aria-live="polite"></div>

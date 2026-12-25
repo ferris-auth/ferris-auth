@@ -53,7 +53,7 @@ function attachUi(browser = globalThis) {
     input.select()
     try {
       results.textContent = 'Loading guides…'
-      docs ??= await (await browser.fetch('/search.json')).json()
+      docs ??= await (await browser.fetch(dialog.dataset.search || '/search.json')).json()
       search()
     } catch { results.textContent = 'Search unavailable. Browse the Docs menu.' }
   }

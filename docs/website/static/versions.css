@@ -1,0 +1,19 @@
+.versions { position:relative; white-space:nowrap; }
+.versions summary { cursor:pointer; width:max-content; }
+.versions ul {
+  position:absolute; inset-inline-end:0; top:calc(100% + 6px);
+  z-index:2; margin:0; padding:6px; list-style:none;
+  background:var(--solid); border:1px solid var(--rule); border-radius:8px;
+}
+.versions a { display:block; padding:5px 9px; border-radius:4px; }
+.versions a[aria-current], .versions a:hover { background:var(--pale); }
+.archive { color:var(--muted); font-size:14px; margin:1rem 0; }
+.archive a { text-decoration:underline; }
+@media(max-width:1150px) and (min-width:951px){
+  .bar:has(.versions) { gap:3%; }
+  #links:has(.versions) { gap:18px; }
+  .bar:has(.versions) #find kbd { display:none; }
+}
+@media(max-width:950px){
+  .versions ul { position:static; margin-top:6px; width:max-content; }
+}

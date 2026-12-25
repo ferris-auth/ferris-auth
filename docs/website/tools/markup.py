@@ -3,7 +3,7 @@ import re
 from icons import ICONS
 
 
-def inline(text):
+def inline(text, route=lambda name: '/docs/' + name + '/'):
     def sub(m):
         if m[1]:
             return '<code>' + m[1] + '</code>'
@@ -11,7 +11,7 @@ def inline(text):
             return '<strong>' + m[2] + '</strong>'
         url = m[4]
         if url in ('jwt.md', 'mcp.md'):
-            url = '/docs/' + url[:-3] + '/'
+            url = route(url[:-3])
         elif not re.fullmatch(r'https://(?:github\.com/better-auth/|better-auth\.com/docs/)[\w./-]+', url):
             raise ValueError('Review new documentation link')
         return '<a href="' + url + '">' + m[3] + '</a>'
@@ -19,7 +19,7 @@ def inline(text):
     return re.sub(r'`([^`]+)`|\*\*(.+?)\*\*|\[([^\]]+)\]\(([^)]+)\)', sub, escape(text))
 
 
-def block(text):
+def block(text, route):
     if text.startswith('```'):
         parts = text.splitlines()
         if parts[0] not in ('```rust', '```sh') or parts[-1] != '```':
@@ -28,19 +28,19 @@ def block(text):
         return ('<div class="editor"><div class="row">' + parts[0][3:] + ICONS['copy'] +
                 '</div><pre tabindex="0"><code>' + code + '</code></pre></div>')
     if text.startswith('## '):
-        return '<h2>' + inline(text[3:]) + '</h2>'
+        return '<h2>' + inline(text[3:], route) + '</h2>'
     if text.startswith(('- ', '1. ')):
         tag = 'ol' if text[0] == '1' else 'ul'
         items = re.split(r'^(?:- |\d+\. )', text, flags=re.M)[1:]
-        return '<'+tag+'>'+''.join('<li>'+inline(x.strip())+'</li>' for x in items)+'</'+tag+'>'
-    return '<p>' + inline(text) + '</p>'
+        return '<'+tag+'>'+''.join('<li>'+inline(x.strip(), route)+'</li>' for x in items)+'</'+tag+'>'
+    return '<p>' + inline(text, route) + '</p>'
 
 
-def article(slug, doc, version):
+def article(slug, doc, version, *, historic=False, route=None):
     title, body = doc.split('\n', 1)
     if not re.fullmatch(r'# [\w -]+', title):
         raise ValueError('Unexpected title')
-    if slug == 'setup':
+    if slug == 'setup' and not historic:
         if body.strip().startswith('Choose the latest published prerelease'):
             body = body.strip().split('\n\n', 1)[1]
         old = 'The port is not published on crates.io.'
@@ -54,7 +54,7 @@ def article(slug, doc, version):
                 f'```sh\ngit clone --branch v{version} --depth 1 '
                 'https://github.com/ferris-auth/ferris-auth.git\ncd ferris-auth\n'
                 'cargo run --locked --example quickstart\n```\n\n' + body.strip())
-    if slug == 'index':
+    if slug == 'index' and not historic:
         title = '# Overview'
     parts, lines, code = [], [], False
     for line in body.strip().splitlines()+['']:
@@ -67,4 +67,4 @@ def article(slug, doc, version):
             lines.clear()
     if code:
         raise ValueError('Unclosed code fence')
-    return title[2:], body, '\n'.join(block(x) for x in parts)
+    return title[2:], body, '\n'.join(block(x, route or (lambda name: '/docs/' + name + '/')) for x in parts)

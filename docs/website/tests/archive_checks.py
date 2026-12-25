@@ -1,0 +1,39 @@
+"""Shared assertions for the disposable edition fixture."""
+import json
+from contextlib import contextmanager
+from unittest.mock import patch
+from archives import Release
+from source import HOME
+from guides import url
+
+
+RELEASE = Release('v1.7.32-rust.99', '1' * 40, HOME+'/releases/tag/v1.7.32-rust.99')
+OLDER = Release('v1.7.32-rust.98', '3' * 40, HOME+'/releases/tag/v1.7.32-rust.98')
+
+
+@contextmanager
+def archive_fixture():
+    def snapshot(release):
+        return ({
+            'index': '# Archived overview\n\nOriginal edition.',
+            **({'jwt': '# Historical JWT\n\nSee [MCP](mcp.md).'} if release == OLDER else {}),
+        }, 'Historic MIT notices')
+
+    with patch('archives.catalog', return_value=[RELEASE, OLDER]) as catalog, \
+         patch('archives.ensure_commits'), patch('archives.docs_snapshot', side_effect=snapshot):
+        yield
+        catalog.assert_called_once_with()
+
+
+def verify_archive(test, out, older, latest):
+    archived = out / 'docs' / older.tag
+    search = json.loads((archived / 'search.json').read_text())
+    test.assertEqual([row['url'] for row in search],
+                     [url('index', older.tag), url('jwt', older.tag)])
+    old_jwt = (archived / 'jwt/index.html').read_text()
+    test.assertIn(f'<a href="/docs/{older.tag}/">MCP</a>', old_jwt)
+    test.assertIn(f'/blob/{older.sha}/docs/content/docs/plugins/jwt.md', old_jwt)
+    test.assertIn(f'data-search="/docs/{older.tag}/search.json"', old_jwt)
+    test.assertIn(f'<a href="/docs/{latest.tag}/">{latest.tag}</a>', old_jwt)
+    test.assertIn('<a href="/docs/jwt/">Latest docs</a>', old_jwt)
+    test.assertFalse((archived / 'mcp/index.html').exists())
