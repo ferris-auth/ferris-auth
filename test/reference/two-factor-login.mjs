@@ -1,3 +1,4 @@
+import {compareFields} from './order.mjs'
 import assert from 'node:assert/strict'
 import {base32} from '@better-auth/utils/base32'
 import {betterAuth} from 'better-auth'
@@ -23,7 +24,7 @@ async function post(path,body={},status=200){
     else jar.delete(name)
   }
   const data=await res.json()
-  console.log(path,res.status,data.code??Object.keys(data).sort().join(','),'sessions',rows())
+  console.log(path,res.status,data.code??Object.keys(data).sort(compareFields).join(','),'sessions',rows())
   assert.equal(res.status,status)
   return data
 }

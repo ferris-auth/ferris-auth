@@ -1,3 +1,4 @@
+import {compareFields} from './order.mjs'
 import assert from 'node:assert/strict'
 import {base32} from '@better-auth/utils/base32'
 import {auth,db,password,versions,options} from './library.mjs'
@@ -18,7 +19,7 @@ async function post(name,body,status=200,code){
   const data=await res.json()
   assert.equal(res.status,status)
   if(code)assert.equal(data.code,code)
-  console.log(name,res.status,code??Object.keys(data).sort().join(','),'sessions',sessions())
+  console.log(name,res.status,code??Object.keys(data).sort(compareFields).join(','),'sessions',sessions())
   return data
 }
 const pass={password}
@@ -61,7 +62,7 @@ assert.equal(sessions(),0)
 await post(backup,{...wrong,disableSession:true},401,'INVALID_BACKUP_CODE')
 const verified=await post(backup,proof(1))
 assert.deepEqual(Object.keys(verified),['user'])
-const keys=Object.keys(verified.user).filter(k=>!k.startsWith('phoneNumber')).sort().join(' ')
+const keys=Object.keys(verified.user).filter(k=>!k.startsWith('phoneNumber')).sort(compareFields).join(' ')
 assert.equal(keys,'banExpires banReason banned createdAt displayUsername email emailVerified id image name role twoFactorEnabled updatedAt username')
 console.log('Shared user fields',keys)
 assert.equal(sessions(),0)

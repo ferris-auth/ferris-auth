@@ -1,3 +1,4 @@
+import {compareFields} from './order.mjs'
 import assert from 'node:assert/strict'
 import {base32} from '@better-auth/utils/base32'
 import {betterAuth} from 'better-auth'
@@ -21,7 +22,7 @@ async function call(path,body={},status=200,err,guest=false){
     if(!guest)jar.set(cookie.split('=')[0],cookie)
   }
   const data=await res.json().catch(()=>({}))
-  console.log(path,res.status,data.code??Object.keys(data).sort().join(','))
+  console.log(path,res.status,data.code??Object.keys(data).sort(compareFields).join(','))
   assert.equal(res.status,status)
   if(err)assert.equal(data.code,err)
   return data

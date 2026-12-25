@@ -1,3 +1,4 @@
+import {compareFields} from './order.mjs'
 import assert from 'node:assert/strict'
 import {auth,ids,password} from './library.mjs'
 import {origin} from './plugins.mjs'
@@ -25,7 +26,7 @@ async function get(path,cookie,status,code){
 }
 const userPath='/admin/get-user?id='+ids.alice
 const row=await get(userPath,chief,200)
-assert.deepEqual(Object.keys(row).sort(),fields)
+assert.deepEqual(Object.keys(row).sort(compareFields),fields)
 assert.equal(row.name,'alice')
 await get('/admin/get-user?id=missing',chief,404,'USER_NOT_FOUND')
 await get('/admin/get-user',chief,400,'VALIDATION_ERROR')

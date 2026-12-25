@@ -1,4 +1,5 @@
 // Invoked over private pipes by the Rust upstream test. All data is synthetic.
+import {compareFields} from './order.mjs'
 import { createInterface } from 'node:readline'
 import assert from 'node:assert/strict'
 import { verifyAuthenticationResponse } from '@simplewebauthn/server'
@@ -37,7 +38,7 @@ assert.equal(allow[0].id,key.credentialID)
 const opts = await call(guest,auth)
 assert.equal(opts.allowCredentials,undefined)
 send({opts,allow,name:key.name,deviceType:key.deviceType,backedUp:key.backedUp,
-  transports:key.transports,aaguid:key.aaguid,fields:Object.keys(key).sort()})
+  transports:key.transports,aaguid:key.aaguid,fields:Object.keys(key).sort(compareFields)})
 const signed = await read()
 const result = await call(guest,login,signed)
 assert.equal(result.session.userId,key.userId)
@@ -53,4 +54,4 @@ const {verified} = await verifyAuthenticationResponse({
   credential:{id:item.credentialID,publicKey:Buffer.from(item.publicKey,'base64'),counter:item.counter}
 })
 assert.ok(verified)
-send({result:Object.keys(result).sort(),verified})
+send({result:Object.keys(result).sort(compareFields),verified})
