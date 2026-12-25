@@ -7,8 +7,8 @@ publish.workspace = true
 edition = "2024"
 
 [features]
-postgres = ["sea-orm","dep:sea-orm","auth-core/postgres","auth-api-key/postgres"]
-sea-orm = ["auth-core/protocol", "dep:auth-sea-orm", "dep:jsonwebtoken", "dep:ed25519-dalek", "dep:serde_urlencoded"]
+postgres = ["sea-orm","auth-oauth-provider/postgres","dep:sea-orm","auth-core/postgres","auth-api-key/postgres"]
+sea-orm = ["auth-core/protocol","auth-oauth-provider/server", "dep:auth-sea-orm", "dep:jsonwebtoken", "dep:ed25519-dalek", "dep:serde_urlencoded"]
 
 [dependencies]
 jsonwebtoken = {version="12.0.0",default-features=false,features=["rust_crypto"],optional=true}

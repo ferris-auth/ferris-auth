@@ -24,6 +24,15 @@ pub fn origin() -> String {
     s
 }
 pub fn service() -> Service {
+    bare()
+        .with_tool(Tool {
+            name: "example.summary",
+            description: "Summary",
+            run: |_, _| Box::pin(async { Some(json!({"count":1})) }),
+        })
+        .unwrap()
+}
+pub fn bare() -> Service {
     let mut seed = [0; 32];
     getrandom::fill(&mut seed).unwrap();
     Service::new(&origin(), &uuid::Uuid::now_v7().to_string(), &seed)
@@ -39,12 +48,6 @@ pub fn service() -> Service {
         .organization_claim("org_id")
         .unwrap()
         .targeted_revocation()
-        .with_tool(Tool {
-            name: "example.summary",
-            description: "Summary",
-            run: |_, _| Box::pin(async { Some(json!({"count":1})) }),
-        })
-        .unwrap()
 }
 pub fn config() -> Config {
     Config {
@@ -58,6 +61,9 @@ pub fn config() -> Config {
     }
 }
 pub fn builder(service: Service) -> Builder {
+    profile(service, true)
+}
+fn profile(service: Service, mcp_enabled: bool) -> Builder {
     let mut b = Builder::default().adapter(SeaOrmAdapter);
     for p in [
         username(),
@@ -68,7 +74,7 @@ pub fn builder(service: Service) -> Builder {
         passkey(),
         api_key(vec![KeyConfig::User, KeyConfig::Organization]),
         jwt(),
-        mcp(),
+        if mcp_enabled { mcp() } else { oauth_provider() },
     ] {
         b = b.plugin(p).unwrap()
     }
@@ -76,6 +82,16 @@ pub fn builder(service: Service) -> Builder {
 }
 
 pub async fn local() -> (tempfile::TempDir, libsql::Connection, Router) {
+    with_service(service()).await
+}
+
+pub async fn with_service(service: Service) -> (tempfile::TempDir, libsql::Connection, Router) {
+    fixture(service, true).await
+}
+pub async fn fixture(
+    service: Service,
+    mcp_enabled: bool,
+) -> (tempfile::TempDir, libsql::Connection, Router) {
     let dir = tempfile::tempdir().unwrap();
     let db = Arc::new(
         libsql::Builder::new_local(dir.path().join("test.db"))
@@ -83,8 +99,8 @@ pub async fn local() -> (tempfile::TempDir, libsql::Connection, Router) {
             .await
             .unwrap(),
     );
-    let service = service();
-    let app = builder(service.clone())
+
+    let app = profile(service.clone(), mcp_enabled)
         .build_native_sqlite(db.clone(), config())
         .await
         .unwrap();

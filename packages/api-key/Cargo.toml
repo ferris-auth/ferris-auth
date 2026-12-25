@@ -9,7 +9,7 @@ edition = "2021"
 [dependencies]
 sea-orm = { version = "=2.0.4", default-features = false, features = ["macros","runtime-tokio","sqlx-postgres"], optional = true }
 chrono={version="0.4",default-features=false,features=["std"]}
-auth-core={package="ferris-auth-core",path="../core"}
+auth-core={package="ferris-auth-core",path="../core",features=["connection"]}
 libsql = {version="0.10.0",default-features=false,features=["remote","tls"]}
 serde_json = "1"
 uuid = {version="1.30.0",features=["v7"]}

@@ -8,7 +8,7 @@ pub(crate) struct Key {
     pub id: String,
     pub jwk: Value,
     secret: Zeroizing<Vec<u8>>,
-    public: DecodingKey,
+    pub(super) public: DecodingKey,
 }
 
 impl Key {
@@ -27,8 +27,14 @@ impl Key {
         })
     }
     pub fn issue(&self, typ: &str, payload: &Value) -> Option<String> {
+        self.encode(Some(typ), payload)
+    }
+    pub(super) fn session(&self, payload: &Value) -> Option<String> {
+        self.encode(None, payload)
+    }
+    fn encode(&self, typ: Option<&str>, payload: &Value) -> Option<String> {
         let mut h = Header::new(Algorithm::EdDSA);
-        h.typ = Some(typ.to_owned());
+        h.typ = typ.map(str::to_owned);
         h.kid = Some(self.id.clone());
         jsonwebtoken::encode(&h, payload, &EncodingKey::from_ed_der(&self.secret)).ok()
     }

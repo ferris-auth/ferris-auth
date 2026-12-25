@@ -68,7 +68,7 @@ async fn revoke_registered_passkey() {
     );
 }
 
-async fn register(app: &Router, cookie: &str) -> SoftPasskey {
+pub(super) async fn register(app: &Router, cookie: &str) -> SoftPasskey {
     let origin = Url::parse(ORIGIN).unwrap();
     let res = post(
         app,
@@ -94,3 +94,5 @@ async fn register(app: &Router, cookie: &str) -> SoftPasskey {
     assert_eq!(post(app, cookie, finish, data).await.status(), 401);
     key
 }
+
+mod browser;

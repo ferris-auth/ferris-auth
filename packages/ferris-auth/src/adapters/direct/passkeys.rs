@@ -9,21 +9,17 @@ pub(crate) fn build(op: Op<'_>) -> Result<(String, Vec<Value>)> {
             t
         ),
         Load(u) => bind!("SELECT publicKey FROM passkey WHERE userId=? LIMIT 10", u),
-        Add(r) => bind!(
-            "INSERT INTO
-             passkey(id,userId,publicKey,credentialID,counter,deviceType,backedUp,createdAt)
-             SELECT ?1,?2,?3,?4,?5,?6,?7,?8 WHERE EXISTS(SELECT 1 FROM eligible_session
-             WHERE allowedFrom<=?8 AND userId=?2 AND id=?9 AND expiresAt>?8) AND (SELECT
-             count(*) FROM passkey WHERE userId=?2)<10",
-            r.id,
-            r.user,
-            r.key,
-            r.credential,
-            r.counter,
-            r.device,
-            r.backed as i64,
-            r.now,
-            r.session
+        Add(r) => add(r, Default::default()),
+        Enroll(r, details) => add(r, details),
+        Metadata(u) => bind!(
+            "SELECT id,name,credentialID,counter,deviceType,backedUp,transports,aaguid,createdAt FROM passkey WHERE userId=? ORDER BY createdAt,id",
+            u
+        ),
+        Rename(u, id, name) => bind!(
+            "UPDATE passkey SET name=? WHERE userId=? AND id=?",
+            name,
+            u,
+            id
         ),
         List(u) => bind!(
             "SELECT id,createdAt FROM passkey WHERE userId=? ORDER BY createdAt",
@@ -65,4 +61,27 @@ pub(crate) fn build(op: Op<'_>) -> Result<(String, Vec<Value>)> {
             t
         ),
     }
+}
+
+use auth_core::storage::passkeys::{Details, Registration};
+fn add(r: Registration<'_>, d: Details<'_>) -> Result<(String, Vec<Value>)> {
+    bind!(
+            "INSERT INTO
+             passkey(id,userId,publicKey,credentialID,counter,deviceType,backedUp,createdAt,name,transports,aaguid)
+             SELECT ?1,?2,?3,?4,?5,?6,?7,?8,?10,?11,?12 WHERE EXISTS(SELECT 1 FROM eligible_session
+             WHERE allowedFrom<=?8 AND userId=?2 AND id=?9 AND expiresAt>?8) AND (SELECT
+             count(*) FROM passkey WHERE userId=?2)<10",
+            r.id,
+            r.user,
+            r.key,
+            r.credential,
+            r.counter,
+            r.device,
+            r.backed as i64,
+            r.now,
+            r.session,
+            d.name,
+            d.transports,
+            d.aaguid
+        )
 }

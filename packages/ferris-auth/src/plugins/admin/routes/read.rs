@@ -52,3 +52,16 @@ pub(super) async fn fetch(
     }
     Ok(Some(out))
 }
+
+pub(super) fn session_row(r: crate::storage::Row, teams: bool) -> libsql::Result<Value> {
+    let mut out = json!({
+        "id":r.get::<String>(0)?, "userId":r.get::<String>(1)?,
+        "createdAt":date(r.get(2)?)?, "updatedAt":date(r.get(3)?)?, "expiresAt":date(r.get(4)?)?,
+        "ipAddress":r.get::<Option<String>>(5)?, "userAgent":r.get::<Option<String>>(6)?,
+        "impersonatedBy":r.get::<Option<String>>(7)?, "activeOrganizationId":r.get::<Option<String>>(8)?
+    });
+    if teams {
+        out["activeTeamId"] = json!(r.get::<Option<String>>(9)?);
+    }
+    Ok(out)
+}

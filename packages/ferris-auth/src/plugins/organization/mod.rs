@@ -6,6 +6,19 @@ use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use uuid::Uuid;
 mod dispatch;
+#[path = "routes/select.rs"]
+mod select;
+pub(crate) use org::list as user_organizations;
+#[path = "routes/role.rs"]
+mod role;
+#[path = "routes/details.rs"]
+mod details;
+#[path = "routes/permission.rs"]
+mod permission;
+#[path = "routes/page.rs"]
+mod page;
+#[path = "routes/manage.rs"]
+mod manage;
 use crate::adapters::{Adapter, Operation};
 use auth_core::storage::org::Op;
 #[path = "routes/members.rs"]
@@ -26,6 +39,12 @@ pub struct Organization {
 pub struct ApiError {
     pub status: u16,
     pub code: &'static str,
+}
+impl ApiError {
+    /// The public message associated with this server operation error.
+    pub fn message(&self) -> &'static str {
+        crate::auth::error_message(self.code)
+    }
 }
 type Result<T> = std::result::Result<T, ApiError>;
 fn err(status: u16, code: &'static str) -> ApiError {
@@ -68,69 +87,25 @@ impl Actor {
         }
     }
 }
-impl Organization {
-    pub async fn call(
-        self,
-        db: &impl Source,
-        session_id: &str,
-        path: &str,
-        body: Value,
-    ) -> Result<Value> {
-        self.call_with(Adapter::default(), db, session_id, path, body)
-            .await
-    }
-    pub async fn call_with(
-        self,
-        adapter: Adapter,
-        db: &impl Source,
-        session_id: &str,
-        path: &str,
-        body: Value,
-    ) -> Result<Value> {
-        let tx = db
-            .auth_connection()
-            .transaction_with_behavior(TransactionBehavior::Immediate)
-            .await?;
-        let result = self.dispatch(adapter, &tx, session_id, path, &body).await;
-        if result.is_ok() {
-            tx.commit().await?;
-        } else {
-            tx.rollback().await?;
-        }
-        result
-    }
-    pub async fn provision(
-        self,
-        db: &impl Source,
-        owner: &str,
-        name: &str,
-        slug: &str,
-    ) -> Result<Value> {
-        self.provision_with(Adapter::default(), db, owner, name, slug)
-            .await
-    }
-    pub async fn provision_with(
-        self,
-        adapter: Adapter,
-        db: &impl Source,
-        owner: &str,
-        name: &str,
-        slug: &str,
-    ) -> Result<Value> {
-        provision::provision(
-            adapter,
-            &db.auth_connection(),
-            owner,
-            name,
-            slug,
-            self.teams,
-        )
-        .await
-    }
-}
-
+mod service;
+mod full_details;
+mod lifecycle;
+pub(crate) use lifecycle::PreparedDeletion;
+use auth_core::storage::org::lifecycle::Change;
+use super::OrganizationOptions;
+#[derive(Clone, Copy)]
+pub struct Configured(OrganizationOptions, TeamDates);
+use crate::auth::schema::TeamDates;
 pub(super) fn date(t: i64) -> Result<String> {
     chrono::DateTime::from_timestamp_millis(t)
         .map(|d| d.to_rfc3339_opts(chrono::SecondsFormat::Millis, true))
         .ok_or(err(500, "INVALID_DATE"))
 }
+mod lookups;
+mod invites;
+#[path = "routes/active.rs"]
+mod active;
+mod advisory_team;
+pub(crate) use advisory_team::team_hint;
+#[path = "routes/limits.rs"]
+mod limits;

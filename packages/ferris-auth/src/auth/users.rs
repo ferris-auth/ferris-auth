@@ -1,6 +1,8 @@
 use super::{Session, SessionResponse, User};
 use crate::adapters::Fields;
 use libsql::Result;
+pub(super) mod unselected;
+pub(super) mod advisory_team;
 
 pub(super) fn read_user(r: &mut Fields) -> Result<User> {
     let id = r.text("id")?;

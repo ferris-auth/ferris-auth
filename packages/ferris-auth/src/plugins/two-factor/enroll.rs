@@ -1,0 +1,80 @@
+use super::*;
+
+pub(super) fn uri(secret: &[u8], issuer: &str, email: &str) -> AuthResult<String> {
+    let otp = totp_rs::Builder::new()
+        .with_secret(secret.to_vec())
+        .with_issuer(Some(issuer))
+        .with_account_name(email)
+        .build()
+        .map_err(|_| bad())?;
+    let uri = otp.to_url().map_err(|_| bad())?;
+    Ok(uri)
+}
+
+pub(super) async fn start(
+    auth: &Auth,
+    (tx, s): (crate::storage::Transaction, SessionResponse),
+    issuer: Option<&str>,
+    legacy: bool,
+    recoverable: bool,
+) -> AuthResult<Json<Value>> {
+    if s.user.two_factor_enabled {
+        return Err(bad());
+    }
+    let user = &s.user.id;
+    let mut raw = Zeroizing::new([0u8; 20]);
+    getrandom::fill(&mut *raw).map_err(unavailable)?;
+    let mut enrollment = if legacy {
+        json!({"secret":totp_rs::Secret::from(*raw).to_base32()})
+    } else {
+        json!({"method":"totp"})
+    };
+    if let Some(label) = issuer {
+        let uri = uri(&*raw, label, &s.user.email)?;
+        enrollment["totpURI"] = if legacy {
+            uri
+        } else {
+            format!("{uri}&digits=6&period=30")
+        }
+        .into();
+    }
+    let encrypted = auth
+        .identity
+        .advanced()?
+        .keys
+        .as_ref()
+        .ok_or_else(denied)?
+        .seal(Store::Totp, user, &*raw)
+        .map_err(unavailable)?;
+    let (codes, stored) = recovery::issue(auth, user, recoverable)?;
+    let result = async {
+        let id = id();
+        let insert = Op::Enroll {
+            id: &id,
+            user,
+            secret: &encrypted,
+            codes: &stored,
+        };
+        let pending = Op::Pending(user, &s.session.id, now_millis() + 600000);
+        for op in [insert, pending] {
+            if auth
+                .adapter
+                .execute(&tx, Operation::Factors(op))
+                .await
+                .map_err(unavailable)?
+                != 1
+            {
+                return Err(bad());
+            }
+        }
+        Ok(())
+    }
+    .await;
+    if let Err(error) = result {
+        tx.rollback().await.map_err(unavailable)?;
+        return Err(error);
+    }
+    tx.commit().await.map_err(unavailable)?;
+    enrollment["backupCodes"] = json!(codes);
+    Ok(Json(enrollment))
+}

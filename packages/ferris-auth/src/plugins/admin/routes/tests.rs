@@ -9,7 +9,13 @@ use libsql::Connection;
 use libsql::params;
 use uuid::Uuid;
 mod access;
+mod delegated;
+mod sessions;
+mod policy;
 mod listing;
+mod management;
+mod create;
+mod support;
 fn id() -> String {
     Uuid::now_v7().to_string()
 }
@@ -75,7 +81,7 @@ impl Fixture {
             reg.register(crate::plugins::admin()).unwrap()
         }
         let state = Arc::new(Auth {
-            managed: false,
+            managed: None,
             adapter: crate::adapters::selected(),
             plugins: reg.clone(),
             database: crate::storage::local(Arc::new(database)),
@@ -83,7 +89,8 @@ impl Fixture {
             origin: HeaderValue::from_static("https://console.example.test"),
             attempts: Arc::new(tokio::sync::Mutex::new((std::time::Instant::now(), 0))),
         });
-        let app = router(&reg).with_state(state);
+        let app = router(&reg).route("/get-session", get(session::get_session))
+            .route("/sign-out", post(session::sign_out)).with_state(state);
         Self {
             db,
             app,

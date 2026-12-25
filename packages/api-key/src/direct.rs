@@ -1,4 +1,5 @@
 mod sql;
+use auth_core::storage::keys::KeySort;
 use auth_core::storage::keys::Op::{self, *};
 use libsql::{params, Result, Value};
 macro_rules! bind {
@@ -6,6 +7,7 @@ macro_rules! bind {
         Ok(($sql.into(),params![$($arg),+].into_iter().collect::<Result<Vec<_>>>()?))
     }
 }
+mod edits;
 pub fn build(op: Op<'_>) -> Result<(String, Vec<Value>)> {
     match op {
         Actor(session, t) => bind!(sql::ACTOR, session, t),
@@ -25,9 +27,42 @@ pub fn build(op: Op<'_>) -> Result<(String, Vec<Value>)> {
         ),
         Scope(id, org, user) => bind!(sql::SCOPE, id, org, user),
         Delete(id, c, r, org, user) => bind!(sql::DELETE, id, c, r, org, user, user),
-        List(c, r, org, user) => bind!(sql::LIST, c, r, org, user),
+        Count(s) => bind!(format!("SELECT count(*) {}", sql::LIST),
+            s.config, s.reference, s.organization, s.user),
+        List(s, p) => {
+            let col = match p.sort {
+                KeySort::Id => "id",
+                KeySort::Name => "name",
+                KeySort::CreatedAt => "createdAt",
+                KeySort::ExpiresAt => "expiresAt",
+                KeySort::UpdatedAt => "updatedAt",
+                KeySort::RequestCount => "requestCount",
+                KeySort::LastRequest => "lastRequest",
+                KeySort::Remaining => "remaining",
+            };
+            let dir = if p.descending { "DESC" } else { "ASC" };
+            let nulls = if p.descending { "LAST" } else { "FIRST" };
+            bind!(format!("SELECT apikey.id {} ORDER BY apikey.{col} {dir} NULLS {nulls}, apikey.id ASC LIMIT ? OFFSET ?", sql::LIST),
+                s.config, s.reference, s.organization, s.user,
+                p.limit.unwrap_or(i64::MAX), p.offset.unwrap_or(0))
+        }
+        Owned(id,c,r,org,user) => bind!(
+            "SELECT apikey.id FROM apikey JOIN key_scope ON keyId=apikey.id WHERE apikey.id=? AND configId=? AND referenceId=? AND organizationId=? AND (configId='organization' OR issuerId=?)",id,c,r,org,user),
+        Edit(..) | SwitchManual { .. } | MarkManual(_) => edits::build(op),
+        Expired(t)=>bind!("DELETE FROM apikey WHERE expiresAt<=?",t),
         Output(id) => bind!(sql::OUTPUT, id),
-        Check(digest, c, org) => bind!(sql::CHECK, digest, c, org),
+        Check(digest, c, org) => bind!(sql::check(), digest, c, org),
+        PurgeExpired(id, digest, config, org, now) => {
+            bind!(sql::purge_expired(), id, now, digest, config, org)
+        }
+        Inspect(id) => bind!(
+            "SELECT metadata,refillAmount,refillInterval,lastRefillAt FROM apikey WHERE id=?", id),
+        Configure { id, metadata, amount, interval, remaining } => bind!(
+            "UPDATE apikey SET metadata=?,refillAmount=?,refillInterval=?,remaining=? WHERE id=? AND requestCount=0",
+            metadata, amount, interval, remaining, id),
+        Refill { id, amount, interval, last, remaining, now } => bind!(
+            "UPDATE apikey SET remaining=?,lastRefillAt=? WHERE id=? AND refillAmount=? AND refillInterval=? AND lastRefillAt IS ? AND remaining=? AND enabled=1 AND expiresAt>?",
+            amount, now, id, amount, interval, last, remaining, now),
         Debit {
             next,
             now,

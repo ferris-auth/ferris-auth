@@ -24,10 +24,13 @@ with tempfile.TemporaryDirectory(prefix="auth-pg-", dir="/tmp") as folder:
     run("pg_ctl", "-l", folder + "/server.log", "-o", flags, "-w", "start")
     try:
         run("createdb", "auth_fixture")
+        for name in ("last_login_cookie", "last_login_database"):
+            run("createdb", name)
         for n in range(9):
             run("createdb", f"profile_{n}")
         for package, target in (("ferris-auth-core", "postgres"),
-                                ("ferris-auth", "schema"), ("ferris-auth", "postgres")):
+                                ("ferris-auth", "schema"), ("ferris-auth", "postgres"),
+                                ("ferris-auth", "last_login_postgres")):
             run("cargo", "test", "--locked", "-p", package, "--features", "postgres",
                 "--test", target, "--", "--ignored", "--test-threads=1")
     finally:

@@ -1,4 +1,5 @@
 use super::*;
+mod parity;
 
 #[tokio::test]
 async fn encrypted_enrollment_replay_recovery_and_ban() {
@@ -90,5 +91,7 @@ async fn exercise(native: bool) {
     assert!(get(&app, &cookie, "/get-session").await.is_null());
     let data =
         json!({"username":"fixture","password":PASSWORD,"code":enrollment["backupCodes"][1]});
-    assert_eq!(post(&app, "", LOGIN, data).await.status(), 401);
+    let blocked = post(&app, "", LOGIN, data).await;
+    assert_eq!(blocked.status(), 403);
+    assert_eq!(body(blocked).await["code"], "BANNED_USER");
 }

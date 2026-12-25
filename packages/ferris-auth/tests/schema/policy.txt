@@ -3,7 +3,6 @@ user.banned boolean? false - - => boolean! false - -
 user.twoFactorEnabled boolean? false - - => boolean! false - -
 session.activeOrganizationId string? - - - => string! - - -
 invitation.inviterId string! - - user.id.CASCADE => string! - - user.id.NO_ACTION
-team.updatedAt date? - - - => date! - - -
 teamMember.createdAt date? - - - => date! - - -
 passkey.createdAt date? - - - => date! - - -
 passkey.credentialID string! - - - => string! - unique -

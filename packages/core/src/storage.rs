@@ -26,6 +26,7 @@ pub enum Operation<'a> {
     System(system::Op<'a>),
     Admin(admin::Op<'a>),
     Login(bool, &'a str, i64),
+    StandaloneAdminLogin(&'a str),
     ById(bool, &'a str, i64),
     Credential(&'a str),
     Preferred(&'a str),

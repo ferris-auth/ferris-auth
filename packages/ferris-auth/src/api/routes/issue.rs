@@ -11,20 +11,40 @@ use axum::{
     response::Response,
 };
 use uuid::Uuid;
+#[path = "issue/ban.rs"] mod ban;
 const SESSION_SECONDS: i64 = 8 * 60 * 60;
 pub(super) async fn create_session(
     connection: &Connection,
     headers: &HeaderMap,
     user: User,
     auth: &super::Auth,
+    opts: super::sign_in::input::Options,
 ) -> AuthResult<Response> {
     let transaction = connection
         .transaction_with_behavior(libsql::TransactionBehavior::Immediate)
         .await
         .map_err(unavailable)?;
+    let result = create_session_on(&transaction, headers, user, auth, opts).await;
+    if result.is_ok() {
+        transaction.commit().await.map_err(unavailable)?;
+    } else {
+        transaction.rollback().await.map_err(unavailable)?;
+    }
+    result
+}
+
+/// Call only after factor verification. Commit before sending cookies.
+pub(super) async fn create_session_on(
+    transaction: &Connection,
+    headers: &HeaderMap,
+    mut user: User,
+    auth: &super::Auth,
+    opts: super::sign_in::input::Options,
+) -> AuthResult<Response> {
+    ban::expire(auth, transaction, &mut user).await?;
     let (org, home) = auth
         .adapter
-        .preferred(&transaction, &user.id)
+        .preferred(transaction, &user.id)
         .await
         .map_err(unavailable)?
         .ok_or_else(super::identity::denied)?;
@@ -49,7 +69,7 @@ pub(super) async fn create_session(
 
     auth.adapter
         .execute(
-            &transaction,
+            transaction,
             Operation::Expire(now_millis(), session_digest(headers).as_deref()),
         )
         .await
@@ -58,18 +78,17 @@ pub(super) async fn create_session(
         let proof = auth_core::storage::system::Op::Proof(&session.id, &user.id);
         if auth
             .adapter
-            .execute(&transaction, Operation::System(proof))
+            .execute(transaction, Operation::System(proof))
             .await
             .map_err(unavailable)?
             != 1
         {
-            transaction.rollback().await.map_err(unavailable)?;
             return Err(unavailable("Proof could not be saved"));
         }
     }
     let token_digest = digest(&token);
     let stmt = Operation::Issue(
-        auth.managed,
+        auth.managed.is_some(),
         crate::adapters::NewSession {
             id: &session.id,
             user: &session.user_id,
@@ -83,21 +102,27 @@ pub(super) async fn create_session(
     );
     let added = auth
         .adapter
-        .execute(&transaction, stmt)
+        .execute(transaction, stmt)
         .await
         .map_err(unavailable)?;
     if added != 1 {
-        transaction.rollback().await.map_err(unavailable)?;
         return Err(super::identity::denied());
     }
-    transaction.commit().await.map_err(unavailable)?;
-    Ok(with_session_cookie(
-        Json(if auth.managed {
-            super::managed::body(&user, &session)
+    let mut response = with_session_cookie(
+        Json(if let Some(policy) = auth.managed {
+            super::managed::body(policy.project_session, &user, &session)
         } else {
-            serde_json::json!({"redirect":false,"user":user})
+            let mut out = serde_json::json!({"redirect":opts.callback.is_some(),"user":user});
+            if let Some(url) = &opts.callback {
+                out["url"] = serde_json::json!(url.to_str().map_err(unavailable)?);
+            }
+            out
         }),
         &token,
-        SESSION_SECONDS,
-    ))
+        if opts.transient { -1 } else { SESSION_SECONDS },
+    );
+    if let Some(url) = opts.callback {
+        response.headers_mut().insert(header::LOCATION, url);
+    }
+    Ok(response)
 }

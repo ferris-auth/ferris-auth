@@ -9,8 +9,12 @@ pub(super) const COOKIE: &str = "__Host-better-auth.session_token";
 
 pub(super) fn with_session_cookie(body: impl IntoResponse, token: &str, max_age: i64) -> Response {
     let mut response = body.into_response();
-    let cookie =
-        format!("{COOKIE}={token}; Path=/; Max-Age={max_age}; Secure; HttpOnly; SameSite=Strict");
+    let age = if max_age < 0 {
+        String::new()
+    } else {
+        format!(" Max-Age={max_age};")
+    };
+    let cookie = format!("{COOKIE}={token}; Path=/;{age} Secure; HttpOnly; SameSite=Strict");
     response.headers_mut().insert(
         header::SET_COOKIE,
         HeaderValue::from_str(&cookie).expect("valid cookie"),
@@ -19,6 +23,10 @@ pub(super) fn with_session_cookie(body: impl IntoResponse, token: &str, max_age:
 }
 
 pub(crate) fn session_digest(headers: &HeaderMap) -> Option<String> {
+    session_token(headers).map(digest)
+}
+
+pub(super) fn session_token(headers: &HeaderMap) -> Option<&str> {
     headers
         .get_all(header::COOKIE)
         .iter()
@@ -33,7 +41,6 @@ pub(crate) fn session_digest(headers: &HeaderMap) -> Option<String> {
                     .bytes()
                     .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-' || byte == b'_')
         })
-        .map(digest)
 }
 
 pub(crate) fn digest(token: &str) -> String {
@@ -48,8 +55,5 @@ pub(crate) fn random_token() -> String {
 
 #[test]
 fn stored_digest_format() {
-    assert_eq!(
-        digest("fixture"),
-        "8W0F7GspJI0sYa2x6SY_eOT3us4blVAUotF4cs_kBk0"
-    );
+    assert_eq!(digest("fixture"), "8W0F7GspJI0sYa2x6SY_eOT3us4blVAUotF4cs_kBk0");
 }

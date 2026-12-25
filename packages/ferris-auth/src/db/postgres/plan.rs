@@ -38,9 +38,13 @@ fn append(out: &mut Vec<String>, p: &Registry, ddl: &str) {
 }
 
 pub fn batches(p: &Registry) -> Vec<String> {
+    let workspace=crate::auth::schema::selection::postgres(p);
     let mut out = Vec::new();
     let mut add = |sql| append(&mut out, p, sql);
     add(include_str!("core.sql"));
+    if p.stores_last_login() {
+        add(super::super::LAST_LOGIN_COLUMN);
+    }
     if p.has("organization") {
         add(include_str!("organization.sql"));
     }
@@ -55,7 +59,7 @@ pub fn batches(p: &Registry) -> Vec<String> {
         if p.has("passkey") {
             add(include_str!("passkeys.sql"));
         }
-        add(include_str!("workspace.sql"));
+        add(&workspace);
         if p.has("api-key") {
             add(include_str!("keys.sql"));
             add(include_str!("scope.sql"));

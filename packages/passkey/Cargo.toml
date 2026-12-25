@@ -8,4 +8,18 @@ edition="2024"
 
 [dependencies]
 auth-core={package="ferris-auth-core",path="../core"}
-webauthn-rs = {version="0.6.3",features=["danger-allow-state-serialisation"]}
+webauthn-rs = {version="0.6.3",features=["danger-allow-state-serialisation","conditional-ui"]}
+chrono = {version="0.4",default-features=false,features=["std"]}
+axum = { version = "0.8", default-features = false, features = ["json","query"] }
+base64 = "0.23.1"
+getrandom = "0.4.4"
+serde = { version = "1", features = ["derive"] }
+serde_cbor_2 = "0.13.0"
+serde_json = "1"
+sha2 = "0.11.3"
+uuid = { version = "1.30.0", features = ["serde", "v7"] }
+
+[dev-dependencies]
+tokio = { version = "1.55.0", features = ["macros","rt"] }
+webauthn-authenticator-rs = { version = "0.6.3", default-features = false, features = ["softpasskey"] }
+tower = { version = "0.5", features = ["util"] }

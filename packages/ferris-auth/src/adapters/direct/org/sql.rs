@@ -3,7 +3,7 @@ pub(super) const ROLE: &str = "SELECT role FROM member WHERE userId=? AND organi
 pub(super) const MEMBERS: &str = "SELECT m.id,m.userId,m.role,m.createdAt,u.name,u.email,u.image FROM member m JOIN user u ON m.userId=u.id WHERE m.organizationId=? AND (?=0 OR m.userId=?) ORDER BY m.id";
 pub(super) const TEAM_MEMBERS: &str = "SELECT tm.id,tm.userId,tm.createdAt FROM teamMember tm JOIN team t ON tm.teamId=t.id JOIN member m ON m.userId=tm.userId AND m.organizationId=t.organizationId WHERE tm.teamId=? AND t.organizationId=?";
 pub(super) const ORGANIZATIONS: &str = "SELECT o.id,o.name,o.slug,o.createdAt,o.logo,o.metadata FROM organization o JOIN member m ON m.organizationId=o.id WHERE m.userId=? ORDER BY o.id";
-pub(super) const TARGET: &str = "SELECT userId,role FROM member WHERE organizationId=? AND id=?";
+pub(super) const TARGET: &str = "SELECT m.userId,m.role,m.id,m.createdAt,u.name,u.email,u.image FROM member m JOIN user u ON u.id=m.userId WHERE m.organizationId=? AND ";
 pub(super) const CLEAR_TEAMS: &str = "DELETE FROM teamMember WHERE userId=? AND teamId IN (SELECT id FROM team WHERE organizationId=?)";
 pub(super) const CLEAR_SESSIONS: &str =
     "DELETE FROM session WHERE userId=? AND activeOrganizationId=?";
@@ -25,5 +25,5 @@ pub(super) const ADD: &str = "INSERT INTO teamMember(id,teamId,userId,membership
 pub(super) const MEMBERSHIP: &str =
     "SELECT id,createdAt FROM teamMember WHERE teamId=? AND userId=?";
 pub(super) const TEAMS: &str =
-    "SELECT id,name,createdAt,updatedAt FROM team WHERE organizationId=? ORDER BY id";
+    "SELECT id,name,createdAt,updatedAt,memberCount FROM team WHERE organizationId=? ORDER BY id";
 pub(super) const TEAM: &str = "SELECT id FROM team WHERE id=? AND organizationId=?";

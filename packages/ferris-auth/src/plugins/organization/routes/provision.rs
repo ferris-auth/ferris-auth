@@ -11,7 +11,7 @@ pub async fn provision(
     let tx = db
         .transaction_with_behavior(TransactionBehavior::Immediate)
         .await?;
-    let result = create(adapter, &tx, owner_id, name, slug, enabled).await;
+    let result = create(adapter, &tx, owner_id, name, slug, enabled.then_some(TeamDates::Legacy)).await;
     if result.is_ok() {
         tx.commit().await?
     } else {
@@ -20,22 +20,23 @@ pub async fn provision(
     result
 }
 
-async fn create(
+pub(super) fn valid_slug(slug: &str) -> bool {
+    !slug.is_empty()
+        && slug.len() <= 128
+        && slug
+            .bytes()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'-')
+}
+
+pub(super) async fn create(
     adapter: Adapter,
     db: &Connection,
     user: &str,
     name: &str,
     slug: &str,
-    enabled: bool,
+    team_dates: Option<TeamDates>,
 ) -> Result<Value> {
-    if name.trim().is_empty()
-        || name.len() > 128
-        || slug.is_empty()
-        || slug.len() > 128
-        || !slug
-            .bytes()
-            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'-')
-    {
+    if name.trim().is_empty() || name.len() > 128 || !valid_slug(slug) {
         return Err(err(400, "INVALID_INPUT"));
     }
     adapter
@@ -54,14 +55,22 @@ async fn create(
         return Err(err(400, "ORGANIZATION_ALREADY_EXISTS"));
     }
     let (o, m, t) = (id(), id(), now());
-    adapter
+    if adapter
         .execute(db, Operation::Org(Op::Create(&o, name, slug, t)))
-        .await?;
-    adapter
+        .await?
+        != 1
+    {
+        return Err(err(500, "DATABASE_ERROR"));
+    }
+    if adapter
         .execute(db, Operation::Org(Op::AddOwner(&m, &o, user, t)))
-        .await?;
-    if enabled {
-        let team = teams::create(adapter, db, &o, name).await?;
+        .await?
+        != 1
+    {
+        return Err(err(500, "DATABASE_ERROR"));
+    }
+    if let Some(dates) = team_dates {
+        let team = teams::create(adapter, db, &o, name, dates).await?;
         teams::add(adapter, db, team["id"].as_str().unwrap(), user).await?;
     }
     Ok(json!({"id":o,"name":name,"slug":slug,"createdAt":date(t)?,

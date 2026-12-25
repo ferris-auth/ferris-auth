@@ -1,7 +1,7 @@
 use super::*;
 use auth_sea_orm::sea_query::JoinType;
-impl Server {
-    pub async fn browser_account(&self, db: &Connection, h: &HeaderMap) -> Result<Account> {
+impl Key {
+    pub(super) async fn browser_account(&self, db: &Connection, h: &HeaderMap) -> Result<Account> {
         let cookie = singleton(h, "cookie").ok_or(Denied)?;
         ensure(
             cookie
@@ -13,7 +13,12 @@ impl Server {
         let key = session_digest(h).ok_or(Denied)?;
         self.account(db, "token", &key).await
     }
-    pub async fn account(&self, db: &Connection, field: &'static str, v: &str) -> Result<Account> {
+    pub(super) async fn account(
+        &self,
+        db: &Connection,
+        field: &'static str,
+        v: &str,
+    ) -> Result<Account> {
         let mut q = Query::select();
         q.columns([("s", "userId"), ("s", "activeOrganizationId")])
             .expr_as(Expr::col(("m", "id")), "membershipId")
@@ -48,7 +53,24 @@ impl Server {
             home: r.get::<i64>(5)? == 1,
         })
     }
-    pub fn approved(&self, a: &Account) -> Result<()> {
-        ensure((self.permit)(a))
+}
+
+impl oauth::Host for Key {
+    fn resolve<'a>(&'a self, c: &'a Connection, lookup: oauth::Lookup<'a>) -> oauth::Resolved<'a> {
+        Box::pin(async move {
+            match lookup {
+                oauth::Lookup::Browser(h) => self.browser_account(c, h).await,
+                oauth::Lookup::Session(id) => self.account(c, "id", id).await,
+            }
+        })
+    }
+    fn public_key(&self) -> Value {
+        self.jwk.clone()
+    }
+    fn issue(&self, typ: &str, v: &Value) -> Option<String> {
+        Key::issue(self, typ, v)
+    }
+    fn verify(&self, raw: &str, typ: &str, iss: &str, aud: &str) -> Option<Value> {
+        Key::verify(self, raw, typ, iss, aud)
     }
 }

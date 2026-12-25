@@ -8,6 +8,9 @@ use sha2::{Digest, Sha256};
 use uuid::Uuid;
 #[path = "routes/issue.rs"]
 mod issue;
+#[path="routes/manage.rs"]
+mod manage;
+pub use manage::delete_all_expired_api_keys;
 #[path = "routes/keys.rs"]
 mod keys;
 #[path = "routes/output.rs"]
@@ -16,7 +19,11 @@ mod output;
 mod verify;
 pub use verify::{verify_key, verify_key_with};
 pub mod direct;
+pub mod provenance;
 mod store;
+mod list;
+mod policy;
+pub use policy::{KeyPolicy, Issuance};
 use auth_core::storage::keys::{NewKey, Op};
 pub use store::Compiler;
 use store::Store;
@@ -58,58 +65,9 @@ struct Actor {
     org: String,
     role: String,
 }
-pub async fn call(db: &impl Source, session_id: &str, path: &str, body: Value) -> Result<Value> {
-    call_with(direct::build, db, session_id, path, body).await
-}
-pub async fn call_with(
-    compile: impl Compiler,
-    db: &impl Source,
-    session_id: &str,
-    path: &str,
-    body: Value,
-) -> Result<Value> {
-    let tx = db
-        .auth_connection()
-        .transaction_with_behavior(TransactionBehavior::Immediate)
-        .await?;
-    let result = dispatch(Store(&tx, compile), session_id, path, &body).await;
-    if result.is_ok() {
-        tx.commit().await?;
-    } else {
-        tx.rollback().await?;
-    }
-    result
-}
-async fn dispatch(
-    db: Store<'_, impl Compiler>,
-    session: &str,
-    path: &str,
-    b: &Value,
-) -> Result<Value> {
-    let row = db
-        .query(Op::Actor(session, now()))
-        .await?
-        .next()
-        .await?
-        .ok_or(err(401, "UNAUTHORIZED"))?;
-    let user = row.get::<String>(0)?;
-    let active = row.get::<Option<String>>(1)?;
-    let org = active.ok_or(err(400, "NO_ACTIVE_ORGANIZATION"))?;
-    let denied = err(403, "YOU_ARE_NOT_ALLOWED_TO_ACCESS_THIS_ORGANIZATION");
-    if b.get("organizationId").is_some_and(|v| v != &org) {
-        return Err(denied);
-    }
-    let role = db
-        .query(Op::Role(&user, &org))
-        .await?
-        .next()
-        .await?
-        .ok_or(denied)?
-        .get(0)?;
-    let a = Actor { user, org, role };
-    keys::route(db, &a, path, b).await
-}
-
+mod dispatch;
+use dispatch::dispatch;
+pub use dispatch::{call, call_standalone_with, call_with};
 #[test]
 fn upstream_1731_hash_vector() {
     // @better-auth/api-key 1.7.32 defaultKeyHasher("offline-fixture-only")

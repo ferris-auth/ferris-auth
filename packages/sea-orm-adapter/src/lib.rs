@@ -30,6 +30,7 @@ impl SeaOrmAdapter {
             Keys(q) => keys::build(db, q),
             System(q) => system::build(db, q),
             Login(m, name, t) => login(db, m, name, t),
+            StandaloneAdminLogin(name) => standalone_admin_login(db, name),
             ById(m, id, t) => by_id(db, m, id, t),
             Credential(id) => credential(db, id),
             Preferred(id) => preferred(db, id),

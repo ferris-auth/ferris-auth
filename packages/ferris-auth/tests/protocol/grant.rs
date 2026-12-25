@@ -5,13 +5,16 @@ pub fn verifier() -> String {
     "p".repeat(64)
 }
 pub fn authorize() -> String {
+    authorize_scope("mcp:read")
+}
+pub fn authorize_scope(scope: &str) -> String {
     let pkce = B64.encode(Sha256::digest(verifier().as_bytes()));
     let query = serde_urlencoded::to_string([
         ("client_id", CLIENT),
         ("resource", &format!("{}/mcp", origin())),
         ("redirect_uri", REDIRECT),
         ("response_type", "code"),
-        ("scope", "mcp:read"),
+        ("scope", scope),
         ("state", "fixture"),
         ("code_challenge", &pkce),
         ("code_challenge_method", "S256"),
@@ -20,7 +23,10 @@ pub fn authorize() -> String {
     format!("/api/auth/oauth2/authorize?{query}")
 }
 pub async fn consent(app: &Router, cookie: &str, allow: bool) -> String {
-    let page = send(app, &authorize(), cookie, "", None).await;
+    consent_scope(app, cookie, allow, "mcp:read").await
+}
+pub async fn consent_scope(app: &Router, cookie: &str, allow: bool, scope: &str) -> String {
+    let page = send(app, &authorize_scope(scope), cookie, "", None).await;
     page.check(200);
     let marker = "name=\"approval\" value=\"";
     let ticket = page
@@ -71,10 +77,23 @@ pub async fn issue(app: &Router, cookie: &str) -> String {
     let data = form(&consent(app, cookie, true).await);
     let r = exchange(app, data.clone()).await;
     r.check(200);
-    exchange(app, data).await.check(400);
+    let replay = exchange(app, data).await;
+    replay.check(400);
+    assert_eq!(
+        replay.value(),
+        json!({"error":"invalid_grant","error_description":"invalid code"})
+    );
     let v = r.value();
     assert_eq!(v["expires_in"], 300);
     assert_eq!(v["scope"], "mcp:read");
     assert!(v.get("refresh_token").is_none());
-    v["access_token"].as_str().unwrap().into()
+    let raw = v["access_token"].as_str().unwrap();
+    let body = B64.decode(raw.split('.').nth(1).unwrap()).unwrap();
+    let claims: Value = serde_json::from_slice(&body).unwrap();
+    assert_eq!(v["expires_at"], claims["exp"]);
+    assert_eq!(
+        v["expires_at"].as_i64().unwrap() - claims["iat"].as_i64().unwrap(),
+        300
+    );
+    raw.into()
 }

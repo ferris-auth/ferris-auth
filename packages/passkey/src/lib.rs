@@ -12,3 +12,8 @@ pub fn relying_party(origin: &str) -> std::io::Result<Webauthn> {
         .and_then(|b| b.build())
         .map_err(|_| bad())
 }
+
+pub mod host;
+mod routes;
+pub use routes::routes;
+pub mod options;

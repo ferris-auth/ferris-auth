@@ -33,6 +33,7 @@ enum F {
 }
 
 use F::*;
+mod challenge;
 mod enrollment;
 mod lookup;
 pub fn build(db: DbBackend, op: Op<'_>) -> Statement {
@@ -50,17 +51,7 @@ pub fn build(db: DbBackend, op: Op<'_>) -> Statement {
             secret,
             codes,
         } => enrollment::standard(db, id, user, secret, codes),
-        Pending(u, s, t) => db.build(
-            Query::insert()
-                .into_table(FactorState)
-                .columns([UserId, PendingSession, PendingUntil])
-                .values_panic([u.into(), s.into(), t.into()])
-                .on_conflict(
-                    OnConflict::column(UserId)
-                        .update_columns([PendingSession, PendingUntil])
-                        .to_owned(),
-                ),
-        ),
+        Pending(u, s, t) => enrollment::pending(db, u, s, t),
         Load(u, t, s) => lookup::load(db, u, t, s),
         Failure(t, u) => {
             let failures = Expr::col(FailedVerificationCount);
@@ -81,6 +72,13 @@ pub fn build(db: DbBackend, op: Op<'_>) -> Statement {
                 .value(PendingUntil, None::<i64>)
                 .and_where(owner(u)),
         ),
+        Rotate(c, u) => db.build(
+            Query::update()
+                .table(TwoFactor)
+                .value(BackupCodes, c)
+                .and_where(owner(u))
+                .and_where(Expr::col(Verified).eq(true)),
+        ),
         Verify(c, u) => db.build(
             Query::update()
                 .table(TwoFactor)
@@ -96,12 +94,19 @@ pub fn build(db: DbBackend, op: Op<'_>) -> Statement {
                 .columns([SessionId, UserId])
                 .values_panic([s.into(), u.into()]),
         ),
-        Enable(t, u) => {
+        Otp(c) => challenge::build(db, c),
+        Remove(u) => db.build(Query::delete().from_table(TwoFactor).and_where(owner(u))),
+        ClearProofs(u) => db.build(
+            Query::delete()
+                .from_table(FactorSession)
+                .and_where(owner(u)),
+        ),
+        Enable(t, u) | Disable(t, u) => {
             use crate::user::{Column as U, Entity};
             db.build(
                 Query::update()
                     .table(Entity)
-                    .value(U::TwoFactorEnabled, true)
+                    .value(U::TwoFactorEnabled, matches!(op, Enable(..)))
                     .value(U::UpdatedAt, t)
                     .and_where(Expr::col(U::Id).eq(u)),
             )

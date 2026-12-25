@@ -1,4 +1,5 @@
 use super::{Config, auth};
+mod key_sessions;
 use auth_core::{Plugin, Registry};
 use axum::Router;
 use libsql::Database;
@@ -9,6 +10,7 @@ pub struct Builder(
     Registry,
     crate::adapters::Adapter,
     #[cfg(feature = "sea-orm")] pub(crate) Option<crate::provider::Service>,
+    Option<crate::ApiKeyRequestSessions>,
 );
 impl Builder {
     pub fn adapter(mut self, adapter: impl Into<crate::adapters::Adapter>) -> Self {
@@ -32,8 +34,15 @@ impl Builder {
         (self.0, self.1)
     }
     pub(crate) fn validate(&self, c: &Config) -> io::Result<()> {
+        crate::auth::key_session::validate(self.key_sessions(), &self.0)?;
         let p = &self.0;
         let strict = auth::schema::plan::strict(&p);
+        if p.stores_last_login() && !strict {
+            return Err(io::Error::other("Last login storage requires the interactive profile"));
+        }
+        if p.active_teams() && (!strict || !p.teams()){
+            return Err(io::Error::other("Active team selection requires the standalone Teams profile"));
+        }
         if !strict
             && p.ids()
                 .any(|id| !matches!(id, "organization" | "last-login-method"))
@@ -53,10 +62,11 @@ impl Builder {
     pub async fn build(self, db: Arc<Database>, c: Config) -> io::Result<Router> {
         self.validate(&c)?;
         let protocol = self.protocol(crate::storage::local(db.clone()), &c.origin)?;
+        let keys = self.key_sessions();
         let p = self.0;
         let app = auth::router(crate::storage::local(db.clone()), c, p.clone(), self.1)?;
-        auth::schema::install(&db, &p, self.1).await?;
-        Ok(app.merge(protocol))
+        let dates = auth::schema::install(&db, &p, self.1).await?;
+        Ok(app.layer(axum::Extension(dates)).layer(axum::Extension(keys)).merge(protocol))
     }
 }
 
@@ -69,9 +79,11 @@ impl Builder {
         db: Arc<Database>,
         c: Config,
         factor_context: &'static str,
+        identity_policy: crate::HostIdentity,
     ) -> io::Result<Router> {
+        let keys = self.key_sessions();
         let p = self.0;
-        if p.has("jwt")
+        if keys.is_some() || p.has("jwt") || p.active_teams() || p.stores_last_login()
             || !auth::schema::plan::strict(&p)
             || factor_context.is_empty()
             || p.has("two-factor") != c.factor_keyring.is_some()
@@ -80,7 +92,7 @@ impl Builder {
         }
         let db = crate::storage::local(db);
         auth::managed::validate(&db, self.1).await?;
-        auth::managed::routes(db, c, p, factor_context, self.1)
+        auth::managed::routes(db, c, p, factor_context, identity_policy, self.1)
     }
 }
 

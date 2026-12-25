@@ -6,10 +6,18 @@ mod config;
 mod credential;
 pub(crate) enum Store {
     Totp,
+    #[cfg(feature = "sea-orm")]
+    Jwt,
+    Recovery,
 }
 impl Store {
     fn purpose(&self) -> &str {
-        "totp-seed"
+        match self {
+            Self::Totp => "totp-seed",
+            #[cfg(feature = "sea-orm")]
+            Self::Jwt => "session-jwt-seed",
+            Self::Recovery => "two-factor-recovery",
+        }
     }
 }
 

@@ -15,16 +15,19 @@ use tokio::sync::Mutex;
 pub(crate) mod admin;
 #[path = "../api/mod.rs"]
 mod api;
+pub(crate) use api::error_message;
 #[path = "../cookies/mod.rs"]
 pub(crate) mod cookie;
 mod cors;
 #[path = "../crypto/password.rs"]
-mod credentials;
+pub(crate) mod credentials;
 mod errors;
+use errors::unavailable;
 mod identity;
 #[path = "../api/routes/issue.rs"]
 mod issue;
 pub(crate) mod managed;
+pub(crate) mod key_session;
 mod origin;
 #[path = "../api/routes/password.rs"]
 mod password;
@@ -43,7 +46,7 @@ pub use admin::{bootstrap, bootstrap_with};
 
 struct Auth {
     adapter: crate::adapters::Adapter,
-    managed: bool,
+    managed: Option<managed::HostIdentity>,
     plugins: auth_core::Registry,
     identity: identity::Settings,
     database: Arc<Database>,
@@ -95,16 +98,13 @@ struct SessionResponse {
 
 type AuthResult<T> = Result<T, (StatusCode, &'static str)>;
 
-fn unavailable(_:impl std::fmt::Display)->(StatusCode,&'static str){
-    (StatusCode::SERVICE_UNAVAILABLE,"Authentication temporarily unavailable")
-}
 
 fn build(
     database: Arc<Database>,
     origin: HeaderValue,
     identity: identity::Settings,
     plugins: auth_core::Registry,
-    managed: bool,
+    managed: Option<managed::HostIdentity>,
     adapter: crate::adapters::Adapter,
 ) -> Router {
     let auth = Arc::new(Auth {
@@ -119,22 +119,16 @@ fn build(
     let mut r = Router::new()
         .route("/get-session", get(session::get_session))
         .route("/sign-out", post(session::sign_out));
+    let management = managed.is_none();
     if auth.plugins.has("username") {
-        r = r
-            .route("/sign-in/username", post(sign_in::sign_in))
-            .route("/change-password", post(password::change));
+        r = sign_in::mount(r, &auth);
     }
-    if !managed {
-        r = r
-            .merge(api::routes(&auth.plugins))
-            .merge(admin::routes::router(&auth.plugins));
+    if management {
+        r = api::mount_management(r, &auth.plugins);
     }
     r.layer(DefaultBodyLimit::max(4096))
         .merge(identity::routes(&auth))
-        .layer(middleware::from_fn_with_state(
-            auth.clone(),
-            cors::browser_origin,
-        ))
+        .layer(middleware::from_fn_with_state(auth.clone(), cors::browser_origin))
         .with_state(auth)
 }
 
@@ -156,5 +150,5 @@ pub(crate) fn router(
     origin::validate(&config.origin)?;
     let h = HeaderValue::from_str(&config.origin).map_err(io::Error::other)?;
     let identity = identity::configure(config, &p)?;
-    Ok(Router::new().nest("/api/auth", build(db, h, identity, p, false, adapter)))
+    Ok(Router::new().nest("/api/auth", build(db, h, identity, p, None, adapter)))
 }

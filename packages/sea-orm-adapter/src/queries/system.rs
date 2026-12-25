@@ -8,6 +8,24 @@ use sea_orm::{
 pub fn build(db: DbBackend, op: Op<'_>) -> Statement {
     use Op::*;
     match op {
+        ReadUnselected { digest, now, teams, factors } => {
+            super::unselected::lookup(db, digest, now, teams, factors)
+        }
+        ChangeSelection { session,user,target,at } => super::unselected::change(db,session,user,target,at),
+        LastLogin { method, digest, now } => db.build(
+            Query::update().table("user").value("lastLoginMethod", method).and_where(
+                Expr::col("id").in_subquery(
+                    Query::select().column("userId").from("eligible_session")
+                        .and_where(Expr::col("token").eq(digest))
+                        .and_where(Expr::col("expiresAt").gt(now))
+                        .and_where(Expr::col("allowedFrom").lte(now))
+                        .to_owned(),
+                ),
+            ),
+        ),
+        ReadMarkers => db.build(
+            Query::select().column("version").from("auth_schema").limit(2),
+        ),
         Marker(v) => db.build(
             Query::select()
                 .column("version")

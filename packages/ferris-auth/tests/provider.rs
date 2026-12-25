@@ -2,13 +2,37 @@
 mod protocol;
 use protocol::*;
 use serde_json::json;
+#[path = "protocol/authorize.rs"]
+mod authorize_post;
+#[path = "protocol/authorize_redirects.rs"]
+mod authorize_redirects;
+#[path = "protocol/clients.rs"]
+mod clients;
+#[path = "protocol/confidential.rs"]
+mod confidential;
+#[path = "protocol/consents.rs"]
+mod consents;
+#[path = "protocol/continuation.rs"]
+mod continuation;
+#[path = "protocol/handler.rs"]
+mod handler;
+#[path = "protocol/host.rs"]
+mod host;
+#[path = "protocol/machines.rs"]
+mod machines;
 #[path = "protocol/negative.rs"]
 mod negative;
+#[path = "protocol/oidc.rs"]
+mod oidc;
 #[cfg(feature = "postgres")]
 #[path = "protocol/postgres.rs"]
 mod postgres;
 #[path = "protocol/register.rs"]
 mod register;
+#[path = "protocol/resources.rs"]
+mod resources;
+#[path = "protocol/rotation.rs"]
+mod rotation;
 
 #[tokio::test]
 async fn current_authority_and_grant_lifetime() {
@@ -55,8 +79,10 @@ async fn contract(app: &axum::Router, cookie: &str) {
     );
     let s = send(app, "/api/auth/token", cookie, "", None).await.value();
     let session = s["token"].as_str().unwrap();
-    let r = send(app, "/api/auth/verify", "", "", Some(s.to_string())).await;
-    r.check(200);
+    for path in ["/api/auth/verify", "/api/auth/sign"] {
+        let r = send(app, path, "", "", Some(s.to_string())).await;
+        assert_eq!(r.0, 404);
+    }
     call(app, session, 401).await;
     consent(app, cookie, false).await;
     let raw = issue(app, cookie).await;
@@ -82,3 +108,8 @@ async fn contract(app: &axum::Router, cookie: &str) {
         call(app, &keep, 200).await;
     }
 }
+
+#[path = "protocol/wire.rs"]
+mod wire;
+#[path = "protocol/configured_scope.rs"]
+mod configured_scope;

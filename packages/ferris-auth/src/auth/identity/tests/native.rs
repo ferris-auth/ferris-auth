@@ -2,10 +2,16 @@ use super::*;
 use crate::{Builder, Config, adapters::selected, plugins::*};
 
 fn full() -> Builder {
+    profile(OrganizationOptions {
+        teams: true,
+        ..Default::default()
+    })
+}
+fn profile(options: OrganizationOptions) -> Builder {
     [
         username(),
         admin(),
-        organization(true),
+        organization_with(options),
         two_factor_with_issuer("Fixture Lab"),
         passkey(),
         api_key(vec![KeyConfig::User, KeyConfig::Organization]),
@@ -26,59 +32,9 @@ fn config() -> Config {
     }
 }
 
-pub(super) async fn setup() -> (tempfile::TempDir, Router, Connection, String) {
-    let dir = tempfile::tempdir().unwrap();
-    let db = Arc::new(
-        libsql::Builder::new_local(dir.path().join("test.db"))
-            .build()
-            .await
-            .unwrap(),
-    );
-    let _router = full()
-        .build_native_sqlite(db.clone(), config())
-        .await
-        .unwrap();
-    insert_admin(
-        selected(),
-        &db,
-        "fixture".into(),
-        "test@example.test".into(),
-        hash_password(PASSWORD).unwrap(),
-    )
-    .await
-    .unwrap();
-    let conn = db.connect().unwrap();
-    assert!(full().build(db.clone(), config()).await.is_err());
-    let app = full()
-        .build_native_sqlite(db.clone(), config())
-        .await
-        .unwrap();
-    // Shared HTTP fixtures use relative paths. Exercise the actual public router.
-    let app = Router::new()
-        .fallback_service(app)
-        .layer(axum::middleware::map_request(
-            |mut request: axum::extract::Request| async move {
-                *request.uri_mut() = format!("/api/auth{}", request.uri()).parse().unwrap();
-                request
-            },
-        ));
-    let r = post(
-        &app,
-        "",
-        LOGIN,
-        json!({"username":"FIXTURE","password":PASSWORD}),
-    )
-    .await;
-    assert_eq!(r.status(), 200);
-    let cookie = r.headers()["set-cookie"]
-        .to_str()
-        .unwrap()
-        .split(';')
-        .next()
-        .unwrap()
-        .to_owned();
-    (dir, app, conn, cookie)
-}
+#[path = "native/setup.rs"]
+mod fixtures;
+pub(super) use fixtures::{configured, setup};
 
 #[tokio::test]
 async fn explicit_native_profile_does_not_convert_existing_installations() {
@@ -91,23 +47,36 @@ async fn explicit_native_profile_does_not_convert_existing_installations() {
     );
     let conn = db.connect().unwrap();
     let _app = full().build(db.clone(), config()).await.unwrap();
-    assert!(
-        full()
-            .build_native_sqlite(db.clone(), config())
-            .await
-            .is_err()
-    );
+    assert!(full().build_native_sqlite(db.clone(), config()).await.is_err());
     let _again = full().build(db, config()).await.unwrap();
     assert!(
-        conn.query(
-            "SELECT 1 FROM sqlite_schema WHERE name='policy_user_INSERT'",
-            ()
-        )
-        .await
-        .unwrap()
-        .next()
-        .await
-        .unwrap()
-        .is_none()
+        conn.query("SELECT 1 FROM sqlite_schema WHERE name='policy_user_INSERT'", ())
+            .await
+            .unwrap()
+            .next()
+            .await
+            .unwrap()
+            .is_none()
     );
 }
+
+#[path = "native/last_login.rs"]
+mod last_login;
+
+#[path = "native/full_details.rs"]
+mod full_details;
+
+#[path = "native/unselected.rs"]
+mod unselected;
+
+#[path = "native/key_provenance.rs"]
+mod key_provenance;
+
+#[path = "native/delete_selection.rs"]
+mod delete_selection;
+
+#[path = "native/team_hint.rs"]
+mod team_hint;
+
+#[path = "native/expired_ban.rs"]
+mod expired_ban;

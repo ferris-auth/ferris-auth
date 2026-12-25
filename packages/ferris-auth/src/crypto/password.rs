@@ -12,7 +12,7 @@ pub(super) fn normalize_username(value: &str) -> Option<String> {
     .then(|| name.to_ascii_lowercase())
 }
 
-pub(super) fn normalize_email(value: &str) -> Option<String> {
+pub(crate) fn normalize_email(value: &str) -> Option<String> {
     let email = value.trim();
     let (local, domain) = email.split_once('@')?;
     let trimmed_domain = !domain.starts_with('.') && !domain.ends_with('.');

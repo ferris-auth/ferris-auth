@@ -30,7 +30,14 @@ pub(super) fn owner(db: DbBackend, id: &str, org: &str, user: &str, t: i64) -> S
             .values_panic([id.into(), org.into(), user.into(), "owner".into(), t.into()]),
     )
 }
-pub(super) fn new_team(db: DbBackend, id: &str, org: &str, name: &str, t: i64) -> Statement {
+pub(super) fn new_team(
+    db: DbBackend,
+    id: &str,
+    org: &str,
+    name: &str,
+    t: i64,
+    updated: Option<i64>,
+) -> Statement {
     db.build(
         Query::insert()
             .into_table(Team)
@@ -40,7 +47,7 @@ pub(super) fn new_team(db: DbBackend, id: &str, org: &str, name: &str, t: i64) -
                 org.into(),
                 name.into(),
                 t.into(),
-                t.into(),
+                updated.into(),
                 0i64.into(),
             ]),
     )
@@ -72,5 +79,15 @@ pub(super) fn clear_active(db: DbBackend, user: &str, team: &str, org: &str) -> 
             .and_where(Expr::col(UserId).eq(user))
             .and_where(Expr::col(ActiveTeamId).eq(team))
             .and_where(Expr::col(ActiveOrganizationId).eq(org)),
+    )
+}
+
+pub(super) fn role(db: DbBackend, id: &str, org: &str, role: &str) -> Statement {
+    db.build(
+        Query::update()
+            .table("member")
+            .value("role", role)
+            .and_where(Expr::col("id").eq(id))
+            .and_where(Expr::col("organizationId").eq(org)),
     )
 }

@@ -1,6 +1,19 @@
 /// Operations shared by standalone bootstrap and managed identity checks.
 pub enum Op<'a> {
     Marker(&'a str),
+    ReadMarkers,
+    ReadUnselected {
+        digest: &'a str,
+        now: i64,
+        teams: bool,
+        factors: bool,
+    },
+    ChangeSelection {
+        session: &'a str,
+        user: &'a str,
+        target: Option<&'a str>,
+        at: i64,
+    },
     SaveMarker(&'a str),
     Admin {
         id: &'a str,
@@ -24,6 +37,7 @@ pub enum Op<'a> {
     Home(&'a str),
     Proof(&'a str, &'a str),
     Probe(Probe),
+    LastLogin { method: &'a str, digest: &'a str, now: i64 },
 }
 
 #[derive(Clone, Copy)]

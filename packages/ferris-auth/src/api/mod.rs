@@ -1,5 +1,10 @@
 use super::*;
+mod messages;
+mod response;
+use response::{api_error, organization_advisory_route};
+pub(crate) use messages::message as error_message;
 use crate::adapters::Adapter;
+use crate::auth::schema::StandaloneSchema;
 use axum::{
     Json,
     extract::{Request, State},
@@ -7,34 +12,14 @@ use axum::{
 };
 use serde_json::{Value, json};
 
-pub(super) fn routes(p: &auth_core::Registry) -> Router<Arc<Auth>> {
-    let mut api = Router::new();
-    for path in [
-        "/organization/list",
-        "/organization/list-teams",
-        "/api-key/list",
-    ] {
-        if enabled(p, path) {
-            api = api.route(path, get(dispatch));
-        }
-    }
-    for path in [
-        "/organization/create",
-        "/organization/create-team",
-        "/organization/update-team",
-        "/organization/add-team-member",
-        "/organization/remove-team-member",
-        "/organization/remove-member",
-        "/api-key/create",
-        "/api-key/delete",
-    ] {
-        if enabled(p, path) {
-            api = api.route(path, post(dispatch));
-        }
-    }
-    api
-}
+mod registration;
+mod nullable_selection;
+pub(super) use registration::routes;
 async fn dispatch(State(auth): State<Arc<Auth>>, req: Request) -> AuthResult<Response> {
+    let schema = req.extensions().get::<StandaloneSchema>().copied().unwrap_or_default();
+    if auth.managed.is_none() && schema.unselected && nullable_selection::matches(req.uri().path()) {
+        return nullable_selection::dispatch(&auth, req).await;
+    }
     let session = session::session_for_headers(&auth, req.headers())
         .await?
         .ok_or_else(identity::denied)?
@@ -59,6 +44,8 @@ async fn dispatch(State(auth): State<Arc<Auth>>, req: Request) -> AuthResult<Res
         return Err(invalid());
     }
     let db = auth.database.connect().map_err(unavailable)?;
+    let organization = Organization::configured(auth.plugins.organization_options().unwrap_or_default())
+        .team_dates(schema.dates);
     Ok(
         match execute(
             auth.adapter,
@@ -66,16 +53,14 @@ async fn dispatch(State(auth): State<Arc<Auth>>, req: Request) -> AuthResult<Res
             &session.id,
             &path,
             input,
-            auth.plugins.teams(),
+            organization,
+            auth.managed.is_none(),
+            schema,
         )
         .await
         {
             Ok(value) => Json(value).into_response(),
-            Err(e) => (
-                StatusCode::from_u16(e.status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR),
-                Json(json!({"code":e.code,"message":e.code})),
-            )
-                .into_response(),
+            Err(e) => api_error(e),
         },
     )
 }
@@ -84,29 +69,45 @@ async fn execute(
     db: &Connection,
     session: &str,
     path: &str,
-    body: Value,
-    teams: bool,
+    mut body: Value,
+    organization: Configured,
+    standalone: bool,
+    schema: StandaloneSchema,
 ) -> Result<Value, ApiError> {
     if path.starts_with("/api-key/") {
-        return auth_api_key::call_with(adapter.key_compiler(), db, session, path, body)
-            .await
+        let call = if standalone && schema.manual_key_disable {
+            auth_api_key::call_standalone_with(adapter.key_compiler(), db, session, path, body).await
+        } else {
+            auth_api_key::call_with(adapter.key_compiler(), db, session, path, body).await
+        };
+        return call
             .map_err(|e| ApiError {
                 code: e.code,
                 status: e.status,
             });
     }
-    Organization { teams }
-        .call_with(adapter, db, session, path, body)
-        .await
-}
-use crate::plugins::organization::{ApiError, Organization};
-use crate::storage::Connection;
-fn enabled(p: &auth_core::Registry, path: &str) -> bool {
-    if path.starts_with("/api-key/") {
-        p.has("api-key")
-    } else if path.contains("team") {
-        p.teams()
-    } else {
-        p.has("organization")
+    if standalone && path == "/organization/get-full-organization" {
+        return organization.full_details_with(adapter, db, session, body).await;
     }
+    if standalone && path == "/organization/set-active" {
+        return organization.select_with(adapter, db, session, body).await;
+    }
+    if standalone
+        && path == "/organization/set-active-team"
+        && let Some(fields) = body.as_object_mut()
+        && fields.get("teamId").and_then(Value::as_str) == Some("")
+    {
+        fields.remove("teamId");
+    }
+    if standalone && schema.advisory_team && organization_advisory_route(path) {
+        return organization.advisory_team_with(adapter, db, session, path, body).await;
+    }
+    organization.call_with(adapter, db, session, path, body).await
+}
+use crate::plugins::organization::{ApiError, Configured, Organization};
+use crate::storage::Connection;
+
+
+pub(super) fn mount_management(r: Router<Arc<Auth>>, p: &auth_core::Registry) -> Router<Arc<Auth>> {
+    r.merge(routes(p)).merge(super::admin::routes::router(p))
 }

@@ -9,11 +9,21 @@ pub struct Registration<'a> {
     pub now: i64,
     pub session: &'a str,
 }
+#[derive(Default)]
+pub struct Details<'a> {
+    pub name: Option<&'a str>,
+    pub transports: Option<&'a str>,
+    pub aaguid: Option<&'a str>,
+}
+
 pub enum Op<'a> {
     User(&'a str, i64),
     Load(&'a str),
     Add(Registration<'a>),
+    Enroll(Registration<'a>, Details<'a>),
     List(&'a str),
+    Metadata(&'a str),
+    Rename(&'a str, &'a str, &'a str),
     Revoke(&'a str, &'a str),
     Advance {
         key: &'a str,

@@ -17,6 +17,7 @@ macro_rules! bind {
 }
 
 mod admin;
+mod login;
 mod factors;
 mod org;
 mod passkeys;
@@ -31,16 +32,8 @@ pub(super) fn build(op: Operation<'_>) -> Result<(String, Vec<Value>)> {
         Org(q) => org::build(q),
         Keys(q) => auth_api_key::direct::build(q),
         System(q) => system::build(q),
-        Login(m, name, t) => bind!(
-            format!(
-                "SELECT {FIELDS},a.password FROM {} u
-         JOIN account a ON a.userId=u.id WHERE u.username=?1 AND {HUMAN}
-         AND a.providerId='credential' AND a.accountId=u.id",
-                users(m)
-            ),
-            name,
-            t
-        ),
+        Login(m, name, t) => login::query(m, name, Some(t)),
+        StandaloneAdminLogin(name) => login::query(false, name, None),
         ById(m, id, t) => bind!(
             format!(
                 "SELECT {FIELDS} FROM {} u WHERE u.id=?1 AND {HUMAN}",
