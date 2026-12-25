@@ -36,10 +36,14 @@ def block(text, route):
     return '<p>' + inline(text, route) + '</p>'
 
 
-def article(slug, doc, version, *, historic=False, route=None):
+def article(slug, doc, version, *, historic=False, published=False, route=None):
     title, body = doc.split('\n', 1)
     if not re.fullmatch(r'# [\w -]+', title):
         raise ValueError('Unexpected title')
+    if slug == 'setup' and historic and published:
+        body = body.replace('The port is not published on crates.io. ', '')
+        body = (f'Install this release from crates.io.\n\n```sh\ncargo add ferris-auth@={version}\n'
+                '```\n\n' + body.strip())
     if slug == 'setup' and not historic:
         if body.strip().startswith('Choose the latest published prerelease'):
             body = body.strip().split('\n\n', 1)[1]

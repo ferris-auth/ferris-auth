@@ -8,6 +8,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
 import archives
 import source
+from markup import article
 
 
 SHA = '1' * 40
@@ -51,3 +52,12 @@ class ArchiveTests(TestCase):
         files[source.path('index')] = b'tampered'
         with self.assertRaisesRegex(ValueError, 'Unreviewed change'):
             source.read_docs(files.__getitem__, partial=True)
+
+    def test_historical_install_uses_the_actual_distribution(self):
+        setup = '# Setup\n\nThe port is not published on crates.io. Use a dedicated database.'
+        _, current, _ = article('setup', setup, '1.7.32-rust.9', historic=True, published=True)
+        self.assertIn('cargo add ferris-auth@=1.7.32-rust.9', current)
+        self.assertNotIn('not published on crates.io', current)
+        _, archive, _ = article('setup', setup, '1.7.32-rust.8', historic=True)
+        self.assertIn('not published on crates.io', archive)
+        self.assertNotIn('cargo add', archive)

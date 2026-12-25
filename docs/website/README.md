@@ -30,7 +30,9 @@ If a release lacks a particular guide, the menu links to that edition's index.
 GitHub archives start with v1.7.32-rust.9. Each public release requires the
 Ferris release bot and a tag pointing to its recorded commit. The v1.7.32-rust.8
 entry is pinned separately to its original Gitea release. Earlier Better Auth
-Rust tags are outside the Ferris archive. A shallow checkout fetches any
+Rust tags are outside the Ferris archive. The .8 setup retains the original
+distribution instructions. GitHub archive setup pages show their actual
+published crate versions. A shallow checkout fetches any
 missing verified Git objects without running code from those revisions.
 
 The publisher workflow lives in the ferris-auth.github.io repository. It

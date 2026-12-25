@@ -43,7 +43,8 @@ def render_guides(out, template, base, entry, rev, pages, editions, version=''):
     def route(s):
         return url(s, version, pages)
 
-    items = {s: article(s, pages[s], entry.tag[1:], historic=bool(version), route=route) for s in slugs}
+    items = {s: article(s, pages[s], entry.tag[1:], historic=bool(version),
+                        published=not entry.historical, route=route) for s in slugs}
     indexed = []
     for i, s in enumerate(slugs):
         title, text, body = items[s]
