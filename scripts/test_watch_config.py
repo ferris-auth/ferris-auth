@@ -4,6 +4,7 @@ from unittest import TestCase
 from unittest.mock import Mock, patch
 
 import watch_config
+from depwatch.versions import marker
 
 
 class WatchConfig(TestCase):
@@ -18,7 +19,12 @@ class WatchConfig(TestCase):
         self.assertEqual(len(rust), 1)
         publisher = Path('.github/workflows/release.yml').read_text()
         self.assertIn(f"RUSTUP_TOOLCHAIN: '{rust[0][2]}'", publisher)
-        self.assertEqual(rust[0][3:], ('.github/workflows/release.yml', 'rust'))
+        self.assertEqual(rust[0][3:], ('.github/workflows/release.yml', 'rust-publisher'))
+
+    def test_publisher_alert_does_not_reuse_misleading_msrv_marker(self):
+        latest = "1.101.0"
+        self.assertNotEqual(marker("tool:rust", latest),
+                            marker("tool:rust-publisher", latest))
 
     def test_unknown_and_changed_action_pins_fail_closed(self):
         with TemporaryDirectory() as temp:

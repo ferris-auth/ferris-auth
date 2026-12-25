@@ -69,4 +69,4 @@ def collect(w):
     if len(pins) != 1:
         w.note("Review publisher Rust pin")
     else:
-        github(w, "rust-lang/rust", pins[0], str(path), "rust")
+        github(w, "rust-lang/rust", pins[0], str(path), "rust-publisher")
