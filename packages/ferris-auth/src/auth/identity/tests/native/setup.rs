@@ -53,7 +53,7 @@ async fn install(
             .await
             .unwrap(),
     );
-    build(options, &db, layout).await;
+    drop(build(options, &db, layout).await);
     insert_admin(
         selected(),
         &db,
