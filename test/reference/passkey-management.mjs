@@ -21,13 +21,17 @@ for (const [route,body,anonymous=false] of [
   [update,{id:4,name:''}], [update,{id,name:[]}], [update,{id,name:{}}],
   [update,{id,name:false}], [update,{id,name:'\ufeff'}], [update,[]],
   [update,{id:'',name:'label'}], [update,{},true], [update,{id,name:' '},true],
-  [update,{id,name:'  hardware  '}], [update,{id,name:'Fixture'}], [list,null],
+  [update,{id,name:'  hardware  '}], [update,{id,name:'\ufeff\u0085\ufeff'}], [update,{id,name:'Fixture'}], [list,null],
   [del,{id},true], [del,{},true], [del,{}], [del,{id:null}], [del,{id:''}],
   [del,{id:absent}], [del,{id}], [del,{id}], [list,null]
 ]) {
   const {result:{status,body:response}} = await (anonymous?guest:owner)({
     path:'/api/auth/passkey/'+route, method:body===null?'GET':'POST', body:body??undefined
   })
+  if(body?.name==='\ufeff\u0085\ufeff') {
+    assert.equal(status,200)
+    assert.equal(response.passkey?.name,'\u0085')
+  }
   const key = Array.isArray(response) ? response[0] : response.passkey
   if(key) {
     assert.equal(key.id,id)

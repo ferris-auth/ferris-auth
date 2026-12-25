@@ -1,5 +1,5 @@
 use super::*;
-use std::process::Command;
+use tokio::process::Command;
 
 #[tokio::test]
 #[ignore = "requires Node and test/reference dependencies at 1.7.32"]
@@ -8,10 +8,11 @@ async fn pinned_management() {
         .current_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/../../test/reference"))
         .arg("passkey-management.mjs")
         .output()
+        .await
         .unwrap();
     assert!(output.status.success(), "upstream fixture failed");
     let rows: Vec<Value> = serde_json::from_slice(&output.stdout).unwrap();
-    assert_eq!(rows.len(), 30);
+    assert_eq!(rows.len(), 31);
 
     let (_dir, app, db, cookie) = native::setup().await;
     super::super::passkeys::register(&app, &cookie).await;

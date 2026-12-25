@@ -1,5 +1,8 @@
 use super::*;
 
+#[cfg(test)]
+mod tests;
+
 // Match the upstream schema's issue order. Only type names and fixed field
 // paths are included in errors, never client values.
 fn kind(value: Option<&Value>) -> &'static str {
@@ -44,7 +47,10 @@ pub(super) fn parse(body: &Value, update: bool) -> Result<Edit<'_>, Failure> {
     let id = field(body, "id", &mut issues);
     let name = if update {
         let name = field(body, "name", &mut issues)
-            .map(|s| s.trim_matches(|c: char| c.is_whitespace() || c == '\u{feff}'));
+            .map(|s| {
+                // ECMAScript trim includes BOM but preserves NEXT LINE.
+                s.trim_matches(|c: char| (c.is_whitespace() && c != '\u{85}') || c == '\u{feff}')
+            });
         if name == Some("") {
             issues.push("[body.name] Too small: expected string to have >=1 characters".into());
         } else if body["name"].as_array().is_some_and(Vec::is_empty) {
