@@ -56,11 +56,24 @@ fn standalone_batches(p: &Registry, nullable_team_date: bool) -> Vec<String> {
 /// Decode the hex representation of an encrypted envelope. This does
 /// not authenticate or decrypt it. Callers must still use their keyring.
 pub fn ciphertext(value: &str) -> Option<Vec<u8>> {
-    if value.is_empty() || value.len() % 2 != 0 || !value.is_ascii() {
+    if value.is_empty() || value.len() % 2 != 0 || !value.bytes().all(|b| b.is_ascii_hexdigit()) {
         return None;
     }
     (0..value.len())
         .step_by(2)
         .map(|i| u8::from_str_radix(&value[i..i + 2], 16).ok())
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::ciphertext;
+
+    #[test]
+    fn decodes_only_nonempty_ascii_hex_envelopes() {
+        assert_eq!(ciphertext("00aF8E"), Some(vec![0, 175, 142]));
+        for malformed in ["", "0", "+1", "aa+f", "-1", " a", "abGG", "é", "０"] {
+            assert_eq!(ciphertext(malformed), None, "{malformed:?}");
+        }
+    }
 }
