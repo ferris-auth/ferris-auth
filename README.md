@@ -21,16 +21,16 @@ Independent Rust implementation inspired by Better Auth. No affiliation or endor
 
 ## Plugin and feature support
 
-**1.7.32-rust.10** targets [Better Auth 1.7.32](https://github.com/better-auth/better-auth/releases/tag/v1.7.32).
+**1.7.32-rust.11** targets [Better Auth 1.7.32](https://github.com/better-auth/better-auth/releases/tag/v1.7.32).
 
 | Feature | Released support |
 | --- | --- |
 | Axum, libSQL, PostgreSQL | **Supported.** Direct libSQL or SeaORM. PostgreSQL needs `postgres`. |
-| Username, Admin | **Partial.** Username sessions and admin reads. No public sign-up or admin writes. |
-| Organizations and Teams | **Partial.** Membership reads and selected team/member operations. No client org creation, invites or active-org switching. |
+| Username, Admin | **Partial.** Opt-in standalone username signup and selected admin operations. |
+| Organizations and Teams | **Partial.** Selected membership, team and invitation operations. |
 | Two-factor, Passkey | **Partial.** TOTP, recovery codes and WebAuthn on Ferris routes. No upstream routes or discoverable sign-in. |
 | Last Login Method, Captcha | **Partial.** Cookie hint and opt-in Turnstile on supported sign-in routes. |
-| API Key | **Partial.** Scoped user/org keys with finite budgets. No automatic refill or key-backed identities. |
+| API Key | **Partial.** Scoped keys with refill policies and opt-in request identity. |
 | JWT, OAuth Provider, MCP | **Partial.** Opt-in SeaORM, Ed25519/JWKS, PKCE for pre-registered clients and stateless JSON MCP. No refresh, dynamic registration or streaming. |
 | Phone Number, Agent Auth, SSO, SCIM | **Not ported.** Phone OTP has a standalone helper. |
 | Sign-in and sessions | **Not ported.** Anonymous, Custom Session, Email OTP, Generic OAuth, Magic Link, Multi Session, OAuth Popup, OAuth Proxy, One Tap, Sign In With Ethereum. |
@@ -38,7 +38,7 @@ Independent Rust implementation inspired by Better Auth. No affiliation or endor
 | Utilities and clients | **Not ported.** Have I Been Pwned, i18n, OpenAPI, Test Utils, Electron, Expo. |
 | Payments and integrations | **Not ported.** Autumn, Commet, Creem, Dodo Payments, Polar, Stripe, Dub. [Upstream catalog](https://better-auth.com/docs/plugins) |
 
-**Review only.** Expanded admin/teams, factors, discoverable passkeys, API-key refill and JWT/OAuth/MCP. [Limits](docs/v1.7.32.md) · [Progress](PROGRESS.md)
+[Compatibility limits](docs/v1.7.32.md) · [Parity progress](PROGRESS.md)
 
 ## Get started
 
@@ -46,7 +46,7 @@ Independent Rust implementation inspired by Better Auth. No affiliation or endor
 cargo add ferris-auth
 ```
 
-Optional pin: `cargo add ferris-auth@=1.7.32-rust.10`.
+Optional pin: `cargo add ferris-auth@=1.7.32-rust.11`.
 
 Register plugins with `Builder::default().plugin(...)`. Use libSQL `0.10.0`.
 [Source guide](docs/README.md) · [Router example](packages/ferris-auth/examples/quickstart.rs)
