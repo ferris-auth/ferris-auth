@@ -28,24 +28,45 @@ def github(w, repo, pin, path, name=None):
     w.check("tool:" + (name or repo), pin, "stable", load, path)
 
 
+ACTIONS = {
+    'actions/checkout': ('3d3c42e5aac5ba805825da76410c181273ba90b1', '7.0.1'),
+    'actions/create-github-app-token': ('acaece7d8da19e4b5d04e168913c70a76932682e', '3.5.0'),
+    'actions/download-artifact': ('3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c', '8.0.1'),
+    'actions/setup-node': ('53b83947a5a98c8d113130e565377fae1a50d02f', '6.3.0'),
+    'actions/upload-artifact': ('043fb46d1a93c77aae656e7c1c64a875d1fc6a0a', '7.0.1'),
+    'rust-lang/crates-io-auth-action': ('3268eb413133e2960fa4ae0e963ca76380c54cd9', '1.0.6'),
+    'SonarSource/sonarqube-scan-action': ('a31c9398be7ace6bbfaf30c0bd5d415f843d45e9', '7.0.0'),
+    'taiki-e/install-action': ('fe3acb53a98b62c772db35de75ce0e4595e7ca8c', '2.90.8'),
+}
+
+
+def workflow_actions(w, path):
+    uses = re.findall(r"^[ \t]*(?:-[ \t]*)?uses:[ \t]*(.*)$", path.read_text(), re.M)
+    for value in uses:
+        ref = value.split(maxsplit=1)[0] if value else ""
+        if ref.startswith("./"):
+            continue
+        action, _, sha = ref.partition("@")
+        pin = ACTIONS.get(action)
+        if pin is None or sha != pin[0]:
+            w.note("Review action pin")
+            continue
+        github(w, action, pin[1], str(path))
+
+
 def collect(w):
-    actions = {
-        'actions/checkout': ('3d3c42e5aac5ba805825da76410c181273ba90b1', '7.0.1'),
-        'actions/create-github-app-token': ('acaece7d8da19e4b5d04e168913c70a76932682e', '3.5.0'),
-        'rust-lang/crates-io-auth-action': ('3268eb413133e2960fa4ae0e963ca76380c54cd9', '1.0.6')
-    }
-    for path in Path(".github/workflows").glob("*.yml"):
-        for action, sha in re.findall(r"uses: ([a-z0-9/-]+)@([^\s]+)", path.read_text()):
-            if action not in actions or actions[action][0] != sha:
-                w.note("Review action pin")
-                continue
-            github(w, action, actions[action][1], str(path))
+    for path in sorted(Path(".github/workflows").glob("*.yml")):
+        workflow_actions(w, path)
 
     for path in Path("packages").glob("*/Cargo.toml"):
         w.cargo(str(path), workspace="Cargo.toml")
     w.npm("test/reference/package.json", skip={"better-auth", "@better-auth/core"},
           public={"@better-auth/"+name for name in
                   ("utils", "api-key", "passkey", "oauth-provider", "mcp")})
-    path = Path("scripts/github/test.sh")
-    rust = re.search(r"rust:([0-9.]+)-trixie", path.read_text())[1]
-    github(w, "rust-lang/rust", rust, str(path), "rust")
+    # The CI image is pinned to the minimum supported Rust, not a release toolchain.
+    path = Path(".github/workflows/release.yml")
+    pins = re.findall(r"^  RUSTUP_TOOLCHAIN: ['\"]([0-9]+\.[0-9]+\.[0-9]+)['\"]$", path.read_text(), re.M)
+    if len(pins) != 1:
+        w.note("Review publisher Rust pin")
+    else:
+        github(w, "rust-lang/rust", pins[0], str(path), "rust")
