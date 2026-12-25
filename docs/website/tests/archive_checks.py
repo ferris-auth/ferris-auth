@@ -3,6 +3,7 @@ import json
 from contextlib import contextmanager
 from unittest.mock import patch
 from archives import Release
+from check_editions import editions
 from source import HOME
 from guides import url
 
@@ -37,3 +38,25 @@ def verify_archive(test, out, older, latest):
     test.assertIn(f'<a href="/docs/{latest.tag}/">{latest.tag}</a>', old_jwt)
     test.assertIn('<a href="/docs/jwt/">Latest docs</a>', old_jwt)
     test.assertFalse((archived / 'mcp/index.html').exists())
+
+    manifest = out/'versions.json'
+    trusted = manifest.read_text()
+    for key, value in [('tag', '../arbitrary'), ('search', '/../../outside.json'),
+                       ('routes', ['/../../outside/'])]:
+        tampered = json.loads(trusted)
+        tampered[1][key] = value
+        manifest.write_text(json.dumps(tampered))
+        with test.assertRaisesRegex(ValueError, 'manifest does not match'):
+            editions(out)
+    manifest.write_text(trusted)
+
+    index = archived/'jwt/index.html'
+    original = index.read_text()
+    index.unlink()
+    try:
+        index.symlink_to('../../index.html')
+        with test.assertRaisesRegex(ValueError, 'Unexpected site symlink'):
+            editions(out)
+    finally:
+        index.unlink()
+        index.write_text(original)
