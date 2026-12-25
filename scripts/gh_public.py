@@ -2,6 +2,7 @@
 import http.client
 import json
 import re
+from html.parser import HTMLParser
 from upstream_releases import CORE, numeric
 
 PATH = "/better-auth/better-auth/releases"
@@ -21,10 +22,31 @@ def fetch(page):
         conn.close()
 
 
+class ReleaseMetadata(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.json_script = False
+        self.data = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "script":
+            self.json_script = dict(attrs).get("type") == "application/json"
+
+    def handle_endtag(self, tag):
+        if tag == "script":
+            self.json_script = False
+
+    def handle_data(self, data):
+        if self.json_script:
+            self.data.append(data)
+
+
 def releases(html, page):
-    data = re.findall(r'<script[^>]*application/json[^>]*>(.*?)</script>', html, re.S)
+    metadata = ReleaseMetadata()
+    metadata.feed(html)
+    metadata.close()
     route, = [json.loads(x)["payload"]["releasesIndexRoute"]
-              for x in data if '"releasesIndexRoute":' in x]
+              for x in metadata.data if '"releasesIndexRoute":' in x]
     entries = re.findall(r'<section id="release-([^"]+)"(.*?)</section>', html, re.S)
     if (not entries or route["repository"]["id"] != 803014189
             or int(route["page"]) != page or route["selectedPage"] != "releases"

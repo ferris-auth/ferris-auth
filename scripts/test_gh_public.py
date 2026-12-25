@@ -1,7 +1,7 @@
 import json
 import unittest
 from unittest.mock import patch
-from gh_public import PATH, listing
+from gh_public import PATH, listing, releases
 
 
 def html(page, rows):
@@ -37,3 +37,13 @@ class Anonymous(unittest.TestCase):
         with patch("upstream_releases.http.client.HTTPSConnection") as conn:
             conn.return_value.getresponse.return_value.status = 403
             self.assertEqual(candidates("1.7.32"), [])
+
+    def test_metadata_requires_one_json_script(self):
+        page = html(1, [("1.7.32", "")])
+        unrelated = '<script data-comment="application/json">{"releasesIndexRoute":0}</script>'
+        self.assertEqual(list(releases(unrelated + page, 1)), ["1.7.32"])
+        end = page.index("</script>") + len("</script>")
+        with self.assertRaises(ValueError):
+            list(releases(page[:end] + page, 1))
+        with self.assertRaises(ValueError):
+            list(releases(page.replace('type="application/json"', 'type="text/plain"'), 1))

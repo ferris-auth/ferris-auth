@@ -25,8 +25,11 @@ class Watch:
             if not number(current):
                 raise ValueError
             if key not in self.cache:
-                self.cache[key] = None
-                self.cache[key] = load()
+                try:
+                    self.cache[key] = load()
+                except Exception:
+                    self.cache[key] = None
+                    raise
             versions, url = self.cache[key]
             best = choose(current, versions, track)
             if best:
