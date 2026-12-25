@@ -1,9 +1,21 @@
 //! Install the pinned test/reference packages first, then run with --ignored.
 use super::*;
-use std::{
-    io::{BufRead, BufReader, Write},
-    process::{Command, Stdio},
+use std::process::Stdio;
+use tokio::{
+    io::{AsyncBufReadExt, AsyncWriteExt, BufReader, Lines},
+    process::{ChildStdin, ChildStdout, Command},
 };
+
+async fn read_line(lines: &mut Lines<BufReader<ChildStdout>>) -> Value {
+    serde_json::from_str(&lines.next_line().await.unwrap().unwrap()).unwrap()
+}
+
+async fn send_line(input: &mut ChildStdin, value: &Value) {
+    input
+        .write_all(format!("{value}\n").as_bytes())
+        .await
+        .unwrap();
+}
 
 #[tokio::test]
 #[ignore = "requires Node and test/reference dependencies at 1.7.32"]
@@ -13,20 +25,20 @@ async fn pinned_better_auth() {
         .arg("passkey-ceremonies.mjs")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
+        .kill_on_drop(true)
         .spawn()
         .unwrap();
     let mut lines = BufReader::new(node.stdout.take().unwrap()).lines();
     let mut input = node.stdin.take().unwrap();
-    let mut read = || serde_json::from_str::<Value>(&lines.next().unwrap().unwrap()).unwrap();
     let mut key = SoftPasskey::new(true);
-    let create_js = read();
+    let create_js = read_line(&mut lines).await;
     let proof = wire::register(&mut key, &create_js);
-    writeln!(input, "{proof}").unwrap();
-    let js = read();
+    send_line(&mut input, &proof).await;
+    let js = read_line(&mut lines).await;
     let mut opts = js["opts"].clone();
     opts["allowCredentials"] = js["allow"].clone();
     let data = wire::authenticate(&mut key, &opts, &create_js["user"]["id"]);
-    writeln!(input, "{data}").unwrap();
+    send_line(&mut input, &data).await;
 
     let (_dir, app, _, session) = native::setup().await;
     let query =
@@ -63,14 +75,14 @@ async fn pinned_better_auth() {
     assert_eq!(listed[0], item);
     let check =
         json!({"item":listed[0],"response":proof["response"],"challenge":parsed["challenge"]});
-    writeln!(input, "{check}").unwrap();
+    send_line(&mut input, &check).await;
     let result = body(post(&app, &cookie, AUTH, proof).await).await;
-    let report = read();
+    let report = read_line(&mut lines).await;
     assert_eq!(
         report["result"],
         json!(result.as_object().unwrap().keys().collect::<Vec<_>>())
     );
     assert_eq!(report["verified"], true);
     drop(input);
-    assert!(node.wait().unwrap().success());
+    assert!(node.wait().await.unwrap().success());
 }
