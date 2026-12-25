@@ -1,3 +1,4 @@
+import {compareFields} from '../reference/order.mjs'
 import {createRequire} from 'node:module'
 import {readFileSync} from 'node:fs'
 import {randomBytes} from 'node:crypto'
@@ -23,7 +24,7 @@ async function probe(name,list){
   }
   const api=Object.entries(auth.api).map(([key,e])=>[key,e.options?.method??null,e.path??null])
   const columns=Object.entries(getAuthTables(options)).flatMap(([t,s])=>
-    Object.keys(s.fields).map(k=>t+'.'+k)).sort()
+    Object.keys(s.fields).map(k=>t+'.'+k)).sort(compareFields)
   manifest[name]={plugins:list.map(p=>p.id),api,columns}
   options.database.close()
 }

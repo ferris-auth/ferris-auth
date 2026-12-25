@@ -54,9 +54,14 @@ for(const [owner,plugin] of steps){
   database.close()
 }
 assert.equal(all.size,115)
+// Match the checked-in contract rows independently of the host locale.
+const compareRows=(left,right)=>{
+  if(left===right)return 0
+  return left<right?-1:1
+}
 for(const group of ['core','plugins']){
  const text=[...all.values()].filter(({owner})=>(owner==='core')===(group==='core'))
-   .map(({owner,row})=>owner+' '+row).sort().join('\n')+'\n'
+   .map(({owner,row})=>owner+' '+row).sort(compareRows).join('\n')+'\n'
  const file=new URL(group+'.txt',import.meta.url)
  if(process.argv[3]==='--write')writeFileSync(file,text)
  else assert.equal(readFileSync(file,'utf8'),text)

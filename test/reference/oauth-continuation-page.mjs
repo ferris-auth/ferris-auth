@@ -1,3 +1,4 @@
+import {compareFields} from './order.mjs'
 import assert from 'node:assert/strict'
 import {createHash,randomUUIDv7} from 'node:crypto'
 import {betterAuth} from 'better-auth'
@@ -54,7 +55,7 @@ for(const flag of ['selected','created','postLogin']){
   const r=await request('oauth2/continue',{oauth_query:query,[flag]:true},cookie)
   assert.equal(r.status,200)
   const payload=await r.json()
-  assert.deepEqual(Object.keys(payload).sort(),['redirect','url'])
+  assert.deepEqual(Object.keys(payload).sort(compareFields),['redirect','url'])
   assert.equal(payload.redirect,true)
   assert.ok(payload.url.startsWith('/identity/consent?'), 'Expected a root-relative consent URL')
   const signed=new URL(payload.url,origin).searchParams

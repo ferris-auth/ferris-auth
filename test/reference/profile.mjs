@@ -1,3 +1,4 @@
+import {compareFields} from './order.mjs'
 import assert from 'node:assert/strict'
 import {DatabaseSync} from 'node:sqlite'
 import {getMigrations} from 'better-auth/db/migration'
@@ -41,5 +42,5 @@ export async function profile(name){
     assert.equal(res.status,200)
     return res.headers.getSetCookie().some(c=>c.startsWith('__Host-fixture.last_used_login_method=username;'))
   }
-  return {fields:fields.sort(),api,probe,hint,close:()=>database.close()}
+  return {fields:fields.sort(compareFields),api,probe,hint,close:()=>database.close()}
 }
