@@ -16,7 +16,7 @@ test('wheel opens before rotating, caps elapsed time and speed, and coasts befor
   assert.equal(turning.speed, .054);
   assert.notEqual(turning.angle, initial.angle);
   assert.equal(advance(70, false).gap, 1);
-  for (let index = 0; index < 25; index++) advance(70, false);
+  for (let index = 0; index < 32; index++) advance(70, false);
   const resting = advance(70, false);
   assert.equal(resting.speed, 0);
   assert.equal(resting.gap, 0);

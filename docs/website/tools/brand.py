@@ -17,4 +17,6 @@ def wheel_assets(out):
     version = sha256(bundle).hexdigest()[:16]
     name = f'wheel.{version}.js'
     (assets / name).write_bytes(bundle)
-    return (assets / 'light.svg').read_text(), f'<script type="module" src="/assets/wheel/{name}"></script>'
+    svg = (assets / 'light.svg').read_text()
+    inline = svg.replace('<title>Ferris Auth Ferris wheel</title>\n', '', 1)
+    return inline, f'<script type="module" src="/assets/wheel/{name}"></script>'

@@ -68,3 +68,8 @@ def verify_current_install(test, out):
         pin = f'<code>cargo add ferris-auth@={RELEASE.tag[1:]}</code>'
         test.assertIn(pin, html)
         test.assertLess(html.index('<code>cargo add ferris-auth</code>'), html.index(pin))
+    home = (out / 'index.html').read_text()
+    optional = home.split('class="terminal terminal-pin"', 1)[1].split('</div>', 1)[0]
+    test.assertIn('Optional exact version', optional)
+    test.assertIn(pin, optional)
+    test.assertIn('class="copy"', optional)
