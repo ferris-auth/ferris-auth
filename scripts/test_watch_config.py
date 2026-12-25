@@ -37,3 +37,16 @@ class WatchConfig(TestCase):
                 watch_config.workflow_actions(watch, path)
         lookup.assert_not_called()
         self.assertEqual(watch.note.call_count, 2)
+
+    def test_action_scan_handles_spaces_and_ignores_other_keys(self):
+        with TemporaryDirectory() as temp:
+            path = Path(temp, 'workflow.yml')
+            sha, tag = watch_config.ACTIONS['actions/checkout']
+            path.write_text(' ' * 20_000 + '- ' + ' ' * 20_000 + 'name: no lookup\n'
+                            f' \t- \tuses: \tactions/checkout@{sha} # commit\n'
+                            f'  not-uses: actions/checkout@{sha}\n')
+            watch = Mock()
+            with patch.object(watch_config, 'github') as lookup:
+                watch_config.workflow_actions(watch, path)
+        watch.note.assert_not_called()
+        lookup.assert_called_once_with(watch, 'actions/checkout', tag, str(path))

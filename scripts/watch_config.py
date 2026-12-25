@@ -41,8 +41,13 @@ ACTIONS = {
 
 
 def workflow_actions(w, path):
-    uses = re.findall(r"^[ \t]*(?:-[ \t]*)?uses:[ \t]*(.*)$", path.read_text(), re.M)
-    for value in uses:
+    for line in path.read_text().splitlines():
+        entry = line.lstrip(" \t")
+        if entry.startswith("-"):
+            entry = entry[1:].lstrip(" \t")
+        if not entry.startswith("uses:"):
+            continue
+        value = entry.removeprefix("uses:").strip()
         ref = value.split(maxsplit=1)[0] if value else ""
         if ref.startswith("./"):
             continue

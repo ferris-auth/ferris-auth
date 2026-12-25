@@ -3,7 +3,7 @@
 set -euo pipefail
 image=rust:1.94.0-trixie
 floor=$(python3 -IB -c 'import tomllib; print(tomllib.load(open("Cargo.toml","rb"))["workspace"]["package"]["rust-version"])')
-test "$image" = "rust:$floor-trixie"
+[[ "$image" == "rust:$floor-trixie" ]]
 root=$(mktemp -d)
 trap 'rm -rf -- "$root"' EXIT
 git archive HEAD | tar -x -C "$root"

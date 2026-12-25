@@ -1,5 +1,6 @@
 """Exercise the actual digest payload without contacting Gitea."""
 from unittest import TestCase
+from unittest.mock import Mock
 
 from depwatch.collect import Watch
 from depwatch.issues import publish
@@ -30,3 +31,19 @@ class DependencyIssues(TestCase):
         issues[0].update(state="closed", body="Previous wording\n" + expected)
         self.assertEqual(publish(watch, request), 0)
         self.assertEqual(len(issues), 1)
+
+    def test_check_caches_success_and_failed_fetches(self):
+        watch = Watch()
+        url = "https://crates.io/crates/example"
+        ok = Mock(return_value=(["1.1.0"], url))
+        failed = Mock(side_effect=RuntimeError)
+        for location in ("Cargo.toml", "crates/member/Cargo.toml"):
+            watch.check("cargo:example", "1.0.0", "stable", ok, location)
+            watch.check("cargo:unavailable", "1.0.0", "stable", failed, location)
+        ok.assert_called_once_with()
+        failed.assert_called_once_with()
+        update = marker("cargo:example", "1.1.0")
+        self.assertEqual(set(watch.items), {update})
+        self.assertEqual(watch.locations[update], {"Cargo.toml", "crates/member/Cargo.toml"})
+        self.assertEqual(watch.duplicates, 1)
+        self.assertIn("cargo:unavailable skipped (RuntimeError)", watch.notes)
