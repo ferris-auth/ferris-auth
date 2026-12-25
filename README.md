@@ -26,19 +26,19 @@ Independent Rust implementation inspired by Better Auth. No affiliation or endor
 | Feature | Released support |
 | --- | --- |
 | Axum, libSQL, PostgreSQL | **Supported.** Direct libSQL or SeaORM. PostgreSQL needs `postgres`. |
-| Username, Admin | **Partial.** Opt-in standalone username signup and selected admin operations. |
-| Organizations and Teams | **Partial.** Selected membership, team and invitation operations. |
-| Two-factor, Passkey | **Partial.** TOTP, recovery codes and WebAuthn on Ferris routes. No upstream routes or discoverable sign-in. |
-| Last Login Method, Captcha | **Partial.** Cookie hint and opt-in Turnstile on supported sign-in routes. |
-| API Key | **Partial.** Scoped keys with refill policies and opt-in request identity. |
-| JWT, OAuth Provider, MCP | **Partial.** Opt-in SeaORM, Ed25519/JWKS, PKCE for pre-registered clients and stateless JSON MCP. No refresh, dynamic registration or streaming. |
+| Username, Admin | **Partial.** Username sign-in, opt-in signup without auto sign-in, and guarded admin operations. |
+| Organizations and Teams | **Partial.** Organization lifecycle, invitations, Teams and membership-bound selection. |
+| Two-factor, Passkey | **Partial.** TOTP, recovery, trusted devices and discoverable WebAuthn in configured profiles. |
+| Last Login Method, Captcha | **Partial.** Cookie hint, optional database storage and opt-in Turnstile. |
+| API Key | **Partial.** Scoped keys with opt-in metadata, quota refill and request sessions. |
+| JWT, OAuth Provider, MCP | **Partial.** Opt-in Ed25519/JWKS, OAuth consent, PKCE, refresh and stateless JSON MCP. |
 | Phone Number, Agent Auth, SSO, SCIM | **Not ported.** Phone OTP has a standalone helper. |
 | Sign-in and sessions | **Not ported.** Anonymous, Custom Session, Email OTP, Generic OAuth, Magic Link, Multi Session, OAuth Popup, OAuth Proxy, One Tap, Sign In With Ethereum. |
 | Tokens and devices | **Not ported.** Bearer, Device Authorization, CIMD, One-Time Token. |
 | Utilities and clients | **Not ported.** Have I Been Pwned, i18n, OpenAPI, Test Utils, Electron, Expo. |
 | Payments and integrations | **Not ported.** Autumn, Commet, Creem, Dodo Payments, Polar, Stripe, Dub. [Upstream catalog](https://better-auth.com/docs/plugins) |
 
-[Compatibility limits](docs/v1.7.32.md) · [Parity progress](PROGRESS.md)
+Plugin coverage is configuration-specific. [Limits](docs/v1.7.32.md) · [Progress](PROGRESS.md)
 
 ## Get started
 
