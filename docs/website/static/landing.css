@@ -29,6 +29,7 @@ em{font-style:normal;color:var(--hot)}
 .band{background:var(--night);color:#fffcf6}
 .demo{display:grid;grid-template-columns:1fr 1.15fr;gap:6%;align-items:center;padding:80px 0}
 .demo h2,.browse h2{margin:18px 0}
+.quickstart-code{white-space:pre-wrap;overflow-wrap:anywhere}
 .demo .eyebrow,.inline{color:#ff9466}
 .demo p{color:#c7c3be;max-width:420px;font-size:18px}
 .inline{gap:10px;margin-top:24px;font-weight:600}
