@@ -39,7 +39,7 @@ class SiteTest(TestCase):
             with chdir(website):
                 self.build_site()
                 self.check_site(root)
-        self.assertIn('Rendered 14 guides', output.getvalue())
+        self.assertIn('Rendered 15 guides', output.getvalue())
         self.assertIn('asset paths, markup and content guards passed', output.getvalue())
 
     def build_site(self):

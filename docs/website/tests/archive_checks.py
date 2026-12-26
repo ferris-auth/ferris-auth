@@ -38,6 +38,8 @@ def verify_archive(test, out, older, latest):
     test.assertIn(f'<a href="/docs/{latest.tag}/">{latest.tag}</a>', old_jwt)
     test.assertIn('<a href="/docs/jwt/">Latest docs</a>', old_jwt)
     test.assertFalse((archived / 'mcp/index.html').exists())
+    test.assertNotIn('Better Auth client', old_jwt)
+    test.assertIn('<small>Tokens and tools</small>', old_jwt)
 
     manifest = out/'versions.json'
     trusted = manifest.read_text()
@@ -73,3 +75,11 @@ def verify_current_install(test, out):
     test.assertIn('Optional exact version', optional)
     test.assertIn(pin, optional)
     test.assertIn('class="copy"', optional)
+
+    client = (out / 'docs/client/index.html').read_text()
+    test.assertIn('<small>Concepts</small>', client)
+    test.assertIn('aria-current="page">Better Auth client</a>', client)
+    test.assertIn('createAuthClient', client)
+    test.assertIn(f'<a href="/docs/{RELEASE.tag}/">{RELEASE.tag}</a>', client)
+    test.assertIn('<a href="/docs/client/">official Better Auth client</a>',
+                  (out / 'docs/api/index.html').read_text())

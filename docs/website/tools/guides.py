@@ -3,8 +3,11 @@ import json
 from markup import article
 from source import HOME, SLUGS, path
 
-GROUPS = {0: 'Getting started', 3: 'Identity', 7: 'Access control',
-          10: 'Tokens and tools', 12: 'Limitations'}
+ARCHIVE_GROUPS = {'index': 'Getting started', 'username': 'Identity',
+                  'organization': 'Access control', 'jwt': 'Tokens and tools',
+                  'phone-number': 'Limitations'}
+GROUPS = {'index': 'Get Started', 'client': 'Concepts', 'username': 'Plugins',
+          'phone-number': 'Limitations'}
 
 
 def root(version):
@@ -40,6 +43,11 @@ def search_path(version):
 
 def render_guides(out, template, base, entry, rev, pages, editions, version=''):
     slugs = [s for s in SLUGS if s in pages]
+    groups = GROUPS if 'client' in pages else ARCHIVE_GROUPS
+
+    def section_for(s):
+        return next(groups[k] for k in reversed(SLUGS[:SLUGS.index(s)+1]) if k in groups)
+
     def route(s):
         return url(s, version, pages)
 
@@ -51,7 +59,7 @@ def render_guides(out, template, base, entry, rev, pages, editions, version=''):
         indexed.append(dict(title=title, url=route(s), text=text))
         nav, previous = [], ''
         for k in slugs:
-            group = GROUPS[max(j for j in GROUPS if j <= SLUGS.index(k))]
+            group = section_for(k)
             if group != previous:
                 nav.append(f'<small>{group}</small>')
                 previous = group
@@ -65,7 +73,7 @@ def render_guides(out, template, base, entry, rev, pages, editions, version=''):
             label = ('← '+items[k][0]) if n < i else (items[k][0]+' →')
             return f'<a href="{route(k)}">{label}</a>'
 
-        section = GROUPS[max(j for j in GROUPS if j <= SLUGS.index(s))]
+        section = section_for(s)
         archive = ''
         if version:
             label = 'Archived Gitea release' if entry.historical else 'Archived release'

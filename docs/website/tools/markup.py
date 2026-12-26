@@ -10,7 +10,7 @@ def inline(text, route=lambda name: '/docs/' + name + '/'):
         if m[2]:
             return '<strong>' + m[2] + '</strong>'
         url = m[4]
-        if url in ('jwt.md', 'mcp.md'):
+        if url in ('client.md', 'jwt.md', 'mcp.md'):
             url = route(url[:-3])
         elif not re.fullmatch(r'https://(?:github\.com/better-auth/|better-auth\.com/docs/)[\w./-]+', url):
             raise ValueError('Review new documentation link')
@@ -22,7 +22,7 @@ def inline(text, route=lambda name: '/docs/' + name + '/'):
 def block(text, route):
     if text.startswith('```'):
         parts = text.splitlines()
-        if parts[0] not in ('```rust', '```sh') or parts[-1] != '```':
+        if parts[0] not in ('```rust', '```sh', '```js') or parts[-1] != '```':
             raise ValueError('Review code block')
         code = escape('\n'.join(parts[1:-1]))
         return ('<div class="editor"><div class="row">' + parts[0][3:] + ICONS['copy'] +

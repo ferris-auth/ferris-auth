@@ -32,7 +32,7 @@ def render(entry, pages, licenses, archived):
         name = release.tag + (' (Gitea archive)' if release.historical else '')
         editions.append((release.tag, name, content))
 
-    labels = {s: article(s, pages[s], entry.tag[1:])[0] for s in SLUGS[3:12]}
+    labels = {s: article(s, pages[s], entry.tag[1:])[0] for s in SLUGS[SLUGS.index('username'):SLUGS.index('phone-number')]}
     guides = ''.join(f'<a href="{url(s)}">{labels[s]}{ICONS["arrow"]}</a>' for s in labels)
     wheel, greeting = wheel_assets(out)
     home = template('home', **base, tag=entry.tag, guides=guides, wheel=wheel)

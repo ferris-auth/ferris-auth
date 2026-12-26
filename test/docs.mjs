@@ -21,7 +21,7 @@ try {
     return file
   }
   const pages=['',...readdirSync(root,{withFileTypes:true}).filter(d=>d.isDirectory()).map(d=>d.name)]
-  assert.equal(pages.length,14)
+  assert.equal(pages.length,15)
   browser=await chromium.launch({executablePath:process.env.CHROME_BIN})
   const page=await browser.newPage({offline:true})
   for(const name of pages){
@@ -29,7 +29,7 @@ try {
     const html=readFileSync(file,'utf8')
     assert(!/privatedevelopment|privatehosting|opendatacenter|gitea|<script|\x60\x60\x60/i.test(html))
     await page.goto(pathToFileURL(file).href)
-    assert.equal(await page.locator('nav a').count(),14)
+    assert.equal(await page.locator('nav a').count(),15)
     for(const href of await page.locator('[href]').evaluateAll(nodes=>nodes.map(n=>n.href))){
       if(href.startsWith('https://github.com/better-auth/')) continue
       if(['jwt','mcp','oauth-provider'].some(x=>href==='https://better-auth.com/docs/plugins/'+x)) continue
@@ -42,7 +42,7 @@ try {
       assert(await page.locator('h1').evaluate(h=>Number.parseFloat(getComputedStyle(h).fontSize)>=36))
     }
   }
-  console.log('14 pages and all links passed at 4 widths')
+  console.log('15 pages and all links passed at 4 widths')
 } finally {
   try { await browser?.close() }
   finally { rmSync(sandbox,{recursive:true,force:true}) }

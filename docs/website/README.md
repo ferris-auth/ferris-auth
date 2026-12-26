@@ -9,7 +9,7 @@ python3 -B tools/check.py
 python3 -m http.server --bind 127.0.0.1 --directory dist
 ```
 
-Serve at the site root. The generator reads 14 Markdown guides and both
+Serve at the site root. The generator reads the reviewed Markdown guides and both
 licenses from this checkout. Each input must match the reviewed manifest in
 `docs/site/approved.txt`. Keep the allowlist and markup rules narrow when
 adding content. The templates, styles, interactive Ferris artwork and search

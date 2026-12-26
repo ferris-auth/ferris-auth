@@ -10,6 +10,7 @@ files = {name: root/name for name in ["LICENSE","LICENSE-BETTER-AUTH.md"]}
 for name in ("build.mjs","style.css","wrangler.json","pages/index.md",
              "pages/setup.md","pages/api.md"):
     files[name] = site/name
+files["pages/client.md"] = root/"docs/content/docs/concepts/client.md"
 for name in ("username","admin","organization","api-key","2fa","passkey",
              "last-login-method","phone-number","jwt","mcp","agent-auth"):
     files["pages/"+name+".md"] = plugins/(name+("/index" if name=="api-key" else "")+".md")

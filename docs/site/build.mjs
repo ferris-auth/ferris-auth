@@ -2,8 +2,9 @@
 import { readFileSync, mkdirSync, writeFileSync, copyFileSync } from 'node:fs'
 const read = name => readFileSync(name, 'utf8')
 const escape = s => s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
-const ids = ['index','setup','api','username','admin','organization','api-key',
-  '2fa','passkey','last-login-method','phone-number','jwt','mcp','agent-auth']
+const ids = ['index','setup','client','api','username','passkey','2fa','last-login-method',
+  'organization','admin','api-key','jwt','mcp','phone-number','agent-auth']
+const groups = {index:'Get Started',client:'Concepts',username:'Plugins', 'phone-number':'Limitations'}
 const pages = ids.map(id => {
   const [title,...lines] = read('pages/'+id+'.md').trim().split('\n')
   if (!/^# [\w -]+$/.test(title)) throw Error(id)
@@ -11,11 +12,11 @@ const pages = ids.map(id => {
 })
 function render(block, prefix) {
   if (block.startsWith('```')) {
-    if (!/^```(sh|rust)\n[^\x60]+\n```$/.test(block)) throw Error('code')
+    if (!/^```(sh|rust|js)\n[^\x60]+\n```$/.test(block)) throw Error('code')
     return '<pre tabindex="0"><code>'+escape(block.split('\n').slice(1,-1).join('\n'))+'</code></pre>'
   }
   const html = escape(block)
-    .replace(/\[([^\[\]]+)\]\((jwt|mcp)\.md\)/g,'<a href="'+prefix+'$2/">$1</a>')
+    .replace(/\[([^\[\]]+)\]\((client|jwt|mcp)\.md\)/g,'<a href="'+prefix+'$2/">$1</a>')
     .replace(/\[([^\[\]]+)\]\((https:\/\/better-auth\.com\/docs\/plugins\/(?:jwt|mcp|oauth-provider))\)/g,'<a href="$2">$1</a>')
     .replace(/\[([^\[\]]+)\]\((https:\/\/github\.com\/better-auth\/[a-zA-Z0-9./_-]+)\)/g,'<a href="$2">$1</a>')
     .replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>')
@@ -34,8 +35,8 @@ const licenses=['LICENSE','LICENSE-BETTER-AUTH.md'].map(read).join('\n')
 writeFileSync('dist/licenses.txt',licenses)
 for (const page of pages) {
   const prefix = page.id==='index' ? './' : '../'
-  const nav = pages.map(({id,title},i) =>
-    (i===3?'<small>Plugins</small>':'')+
+  const nav = pages.map(({id,title}) =>
+    (groups[id] ? '<small>'+groups[id]+'</small>' : '')+
     '<a '+(id===page.id?'aria-current="page" ':'')+
     'href="'+prefix+(id==='index'?'':id+'/')+'">'+title+'</a>').join('')
   const dir = page.id==='index'?'dist':'dist/'+page.id

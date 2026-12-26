@@ -6,7 +6,7 @@ import re
 
 PROJECT = 'ferris-auth/ferris-auth'
 HOME = 'https://github.com/' + PROJECT
-SLUGS = ('index setup api username passkey 2fa last-login-method organization '
+SLUGS = ('index setup client api username passkey 2fa last-login-method organization '
          'admin api-key jwt mcp phone-number agent-auth').split()
 TAG = re.compile(r'v([0-9]+)\.([0-9]+)\.([0-9]+)-rust\.([1-9][0-9]*)')
 
@@ -56,7 +56,9 @@ def inventory():
 
 
 def path(slug):
-    if slug in SLUGS[:3]:
+    if slug == 'client':
+        return 'docs/content/docs/concepts/client.md'
+    if slug in ('index', 'setup', 'api'):
         return 'docs/site/pages/' + slug + '.md'
     name = 'api-key/index' if slug == 'api-key' else slug
     return 'docs/content/docs/plugins/' + name + '.md'
