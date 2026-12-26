@@ -8,13 +8,15 @@ npm install better-auth@1.7.32
 
 ## Browser sign-in and sessions
 
-Register username, admin and organization. For this browser setup, serve the app at https://app.example.com and Ferris at https://auth.example.com. Set Ferris Config.origin to the app origin. The two HTTPS origins are on the same site, so the browser can send the cookie to the auth host and include Origin on session reads. Ferris checks Origin even on GET; ordinary same-origin GETs can omit it. Point baseURL at the full public mount, including any prefix exposed by your proxy.
+Register username, admin and organization. Serve the app and standalone Ferris router at the same HTTPS origin. Set Config.origin to that origin and baseURL to the full public auth mount. A reverse proxy must preserve the public Host and the browser's Fetch Metadata headers.
+
+Use Ferris 1.7.32-rust.13 or later for this same-origin setup. Ferris .12 still requires Origin on every auth request. On .12, use HTTPS app and auth subdomains on the same site, configure the app origin, and point baseURL at the auth host.
 
 ```js
 import { createAuthClient } from "better-auth/client";
 import { usernameClient } from "better-auth/client/plugins";
 export const authClient = createAuthClient({
-  baseURL: "https://auth.example.com/api/auth",
+  baseURL: "https://app.example.com/api/auth",
   plugins: [usernameClient()],
   fetchOptions: { credentials: "include" },
 });
@@ -26,7 +28,7 @@ export async function signIn(username, password) {
 }
 ```
 
-Keep the browser-managed Secure HttpOnly cookie. Call getSession to read the current account and signOut to revoke the session and clear the cookie. A challenge response means the app must complete its configured factor flow before treating the user as signed in. This example covers username login and the session lifecycle. It leaves factor and passkey ceremonies to their route guides.
+Keep the browser-managed Secure HttpOnly cookie. The fix allows same-origin browser GET session reads without Origin. Sign-in, sign-out and trusted API-key requests still require it. Call getSession to read the current account and signOut to revoke the session and clear the cookie. A challenge response means the app must complete its configured factor flow before treating the user as signed in. This example covers username login and the session lifecycle. It leaves factor and passkey ceremonies to their route guides.
 
 ## Scoped request header from a trusted server
 
@@ -38,7 +40,7 @@ export async function readKeyIdentity() {
   const key = process.env.FERRIS_API_KEY;
   if (!key) throw new Error("Set FERRIS_API_KEY in server-only configuration");
   const client = createAuthClient({
-    baseURL: "https://auth.example.com/api/auth",
+    baseURL: "https://app.example.com/api/auth",
     fetchOptions: { credentials: "omit" },
   });
   return client.getSession({
