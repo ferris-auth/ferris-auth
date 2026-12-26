@@ -51,6 +51,6 @@ Keep the key and the response server-side. The returned session-shaped data can 
 
 ## Bearer tokens
 
-Ferris 1.7.32-rust.12 lacks the upstream Bearer session plugin and does not issue set-auth-token for interactive sessions. The Better Auth client's Bearer fetch option cannot turn a Ferris cookie session into header authentication. OAuth access tokens use Authorization: Bearer on their configured resource, such as [MCP](mcp.md).
+Ferris 1.7.32-rust.12 lacks the upstream Bearer session plugin and does not issue set-auth-token for interactive sessions. The Better Auth client's Bearer fetch option cannot turn a Ferris cookie session into header authentication. OAuth access tokens use Authorization: Bearer on their configured resource, such as [MCP](../plugins/mcp.md).
 
 [Official Better Auth client guide](https://github.com/better-auth/better-auth/blob/v1.7.32/docs/content/docs/concepts/client.mdx) · [Official Bearer plugin](https://github.com/better-auth/better-auth/blob/v1.7.32/docs/content/docs/plugins/bearer.mdx)

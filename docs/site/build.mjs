@@ -16,7 +16,10 @@ function render(block, prefix) {
     return '<pre tabindex="0"><code>'+escape(block.split('\n').slice(1,-1).join('\n'))+'</code></pre>'
   }
   const html = escape(block)
-    .replace(/\[([^\[\]]+)\]\((client|jwt|mcp)\.md\)/g,'<a href="'+prefix+'$2/">$1</a>')
+    .replace(/\[([^\[\]]+)\]\((jwt|mcp)\.md\)/g,'<a href="'+prefix+'$2/">$1</a>')
+    .replace(/\[([^\[\]]+)\]\(\.\.\/plugins\/mcp\.md\)/g,'<a href="'+prefix+'mcp/">$1</a>')
+    .replace(/\[([^\[\]]+)\]\(\.\.\/\.\.\/content\/docs\/concepts\/client\.md\)/g,
+      '<a href="'+prefix+'client/">$1</a>')
     .replace(/\[([^\[\]]+)\]\((https:\/\/better-auth\.com\/docs\/plugins\/(?:jwt|mcp|oauth-provider))\)/g,'<a href="$2">$1</a>')
     .replace(/\[([^\[\]]+)\]\((https:\/\/github\.com\/better-auth\/[a-zA-Z0-9./_-]+)\)/g,'<a href="$2">$1</a>')
     .replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>')

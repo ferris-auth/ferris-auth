@@ -10,8 +10,10 @@ def inline(text, route=lambda name: '/docs/' + name + '/'):
         if m[2]:
             return '<strong>' + m[2] + '</strong>'
         url = m[4]
-        if url in ('client.md', 'jwt.md', 'mcp.md'):
-            url = route(url[:-3])
+        local = {'jwt.md': 'jwt', 'mcp.md': 'mcp', '../plugins/mcp.md': 'mcp',
+                 '../../content/docs/concepts/client.md': 'client'}
+        if url in local:
+            url = route(local[url])
         elif not re.fullmatch(r'https://(?:github\.com/better-auth/|better-auth\.com/docs/)[\w./-]+', url):
             raise ValueError('Review new documentation link')
         return '<a href="' + url + '">' + m[3] + '</a>'

@@ -80,6 +80,7 @@ def verify_current_install(test, out):
     test.assertIn('<small>Concepts</small>', client)
     test.assertIn('aria-current="page">Better Auth client</a>', client)
     test.assertIn('createAuthClient', client)
+    test.assertIn('<a href="/docs/mcp/">MCP</a>', client)
     test.assertIn(f'<a href="/docs/{RELEASE.tag}/">{RELEASE.tag}</a>', client)
     test.assertIn('<a href="/docs/client/">official Better Auth client</a>',
                   (out / 'docs/api/index.html').read_text())

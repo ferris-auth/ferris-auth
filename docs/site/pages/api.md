@@ -1,6 +1,6 @@
 # Session API
 
-Using JavaScript? Start with the [official Better Auth client](client.md).
+Using JavaScript? Start with the [official Better Auth client](../../content/docs/concepts/client.md).
 
 Use the configured browser origin and JSON requests. Let the browser manage the secure HttpOnly cookie.
 

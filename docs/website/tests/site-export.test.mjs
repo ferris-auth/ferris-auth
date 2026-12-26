@@ -30,6 +30,10 @@ test('the standalone site renders only reviewed flat links', async () => {
     assert.ok(html.includes('[Unknown](unknown.md) and [Untrusted](javascript:alert)'))
     assert.ok(html.includes(malformed))
     assert.ok(!html.includes('href="javascript:'))
+    const api = readFileSync(join(source,'dist','api','index.html'),'utf8')
+    const client = readFileSync(join(source,'dist','client','index.html'),'utf8')
+    assert.ok(api.includes('<a href="../client/">official Better Auth client</a>'))
+    assert.ok(client.includes('<a href="../mcp/">MCP</a>'))
   } finally {
     process.chdir(original)
     rmSync(staging,{recursive:true,force:true})

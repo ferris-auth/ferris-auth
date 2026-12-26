@@ -61,3 +61,15 @@ class ArchiveTests(TestCase):
         _, archive, _ = article('setup', setup, '1.7.32-rust.8', historic=True)
         self.assertIn('not published on crates.io', archive)
         self.assertNotIn('cargo add', archive)
+
+    def test_client_guide_source_links_and_edition_routes(self):
+        root = Path(__file__).resolve().parents[3]
+        paths = (('api', '../../content/docs/concepts/client.md', 'client'),
+                 ('client', '../plugins/mcp.md', 'mcp'))
+        for slug, target, destination in paths:
+            page = root / source.path(slug)
+            self.assertIn(f']({target})', page.read_text())
+            self.assertEqual((page.parent / target).resolve(strict=True), root / source.path(destination))
+            route = lambda name: f'/docs/{TAG}/{name}/'
+            _, _, html = article(slug, page.read_text(), TAG[1:], historic=True, route=route)
+            self.assertIn(f'href="{route(destination)}"', html)
