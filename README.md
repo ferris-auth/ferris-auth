@@ -21,7 +21,7 @@ Independent Rust implementation inspired by Better Auth. No affiliation or endor
 
 ## Plugin and feature support
 
-**1.7.32-rust.12** targets [Better Auth 1.7.32](https://github.com/better-auth/better-auth/releases/tag/v1.7.32).
+**1.7.32-rust.13** targets [Better Auth 1.7.32](https://github.com/better-auth/better-auth/releases/tag/v1.7.32).
 
 | Feature | Released support |
 | --- | --- |
@@ -46,7 +46,7 @@ Plugin coverage is configuration-specific. [Limits](docs/v1.7.32.md) · [Progres
 cargo add ferris-auth
 ```
 
-Optional pin: `cargo add ferris-auth@=1.7.32-rust.12`.
+Optional pin: `cargo add ferris-auth@=1.7.32-rust.13`.
 
 Register plugins with `Builder::default().plugin(...)`. Use libSQL `0.10.0`.
 [Source guide](docs/README.md) · [Router example](packages/ferris-auth/examples/quickstart.rs)
