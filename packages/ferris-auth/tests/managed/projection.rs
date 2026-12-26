@@ -91,6 +91,14 @@ async fn a_consumer_can_project_only_an_issued_or_current_session() {
         .await
         .unwrap();
     assert_eq!(parse(read).await, created);
+    let missing_origin = Request::get("/get-session")
+        .header("host", "console.example.test")
+        .header("sec-fetch-site", "same-origin")
+        .header("sec-fetch-mode", "cors")
+        .header("sec-fetch-dest", "empty")
+        .header("cookie", &cookie)
+        .body(Body::empty()).unwrap();
+    assert_eq!(app.clone().oneshot(missing_origin).await.unwrap().status(), 403);
     let anonymous = call("GET", "/get-session", "", Value::Null).await.unwrap();
     assert!(parse(anonymous).await.is_null());
 }

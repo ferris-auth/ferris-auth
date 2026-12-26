@@ -10,13 +10,15 @@ use tokio::time::timeout;
 
 use super::{Auth, unavailable};
 mod last_login;
+mod session_read;
 
 pub(super) async fn browser_origin(
     State(auth): State<Arc<Auth>>,
     request: Request,
     next: Next,
 ) -> Response {
-    if request.headers().get(header::ORIGIN) != Some(&auth.origin) {
+    let explicit = request.headers().get(header::ORIGIN) == Some(&auth.origin);
+    if !(explicit || (auth.managed.is_none() && session_read::allows(&auth.origin, &request))) {
         return StatusCode::FORBIDDEN.into_response();
     }
     let path = request.uri().path().to_owned();
