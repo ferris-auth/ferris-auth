@@ -14,6 +14,8 @@
 [![crates.io](https://img.shields.io/crates/v/ferris-auth?include_prereleases)](https://crates.io/crates/ferris-auth)
 [![Rust MSRV](https://img.shields.io/badge/Rust-1.94.0-blue)](Cargo.toml)
 
+**Alpha testing.** Use Ferris Auth for evaluation. APIs and compatibility may change.
+
 [Quickstart](https://ferris-auth.github.io/docs/setup/)
 
 Rust authentication for Axum with libSQL or [PostgreSQL](docs/content/docs/adapters/postgres.md).
