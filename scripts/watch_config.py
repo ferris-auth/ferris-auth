@@ -31,9 +31,9 @@ def github(w, repo, pin, path, name=None):
 ACTIONS = {
     'actions/checkout': ('3d3c42e5aac5ba805825da76410c181273ba90b1', '7.0.1'),
     'actions/create-github-app-token': ('acaece7d8da19e4b5d04e168913c70a76932682e', '3.5.0'),
-    'actions/download-artifact': ('3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c', '8.0.1'),
+    'actions/download-artifact': ('9000827ccba6bdab643e8b6fd33ac0654aef8333', '8.0.2'),
     'actions/setup-node': ('53b83947a5a98c8d113130e565377fae1a50d02f', '6.3.0'),
-    'actions/upload-artifact': ('043fb46d1a93c77aae656e7c1c64a875d1fc6a0a', '7.0.1'),
+    'actions/upload-artifact': ('cf430e030ddbb5b0abf93d22962f4752f3646cd9', '7.0.2'),
     'rust-lang/crates-io-auth-action': ('3268eb413133e2960fa4ae0e963ca76380c54cd9', '1.0.6'),
     'SonarSource/sonarqube-scan-action': ('a31c9398be7ace6bbfaf30c0bd5d415f843d45e9', '7.0.0'),
     'taiki-e/install-action': ('fe3acb53a98b62c772db35de75ce0e4595e7ca8c', '2.90.8'),
