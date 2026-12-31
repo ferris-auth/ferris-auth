@@ -32,19 +32,19 @@ getrandom = "0.4.4"
 http-body-util = "0.1"
 hyper = { version = "1", features = ["client", "http1"] }
 hyper-util = { version = "0.1", features = ["tokio"] }
-libsql = { version = "0.10.0", default-features = false, features = ["remote", "tls"] }
+libsql = { version = "0.10.1", default-features = false, features = ["remote", "tls"] }
 ring = "0.17.14"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.11.3"
-tokio = { version = "1.55.0", features = ["io-util", "macros", "net", "process", "rt", "signal", "sync", "time"] }
+tokio = { version = "1.55.1", features = ["io-util", "macros", "net", "process", "rt", "signal", "sync", "time"] }
 tokio-rustls = { version = "0.26.6", default-features = false, features = ["ring", "tls12"] }
-uuid = { version = "1.30.0", features = ["serde", "v7"] }
+uuid = { version = "1.30.1", features = ["serde", "v7"] }
 webpki-roots = "1"
 zeroize = "1"
 
 [dev-dependencies]
 webauthn-authenticator-rs = { version = "0.6.3", default-features = false, features = ["softpasskey"] }
-libsql = { version = "0.10.0", default-features = false, features = ["core"] }
+libsql = { version = "0.10.1", default-features = false, features = ["core"] }
 tempfile = "3"
 tower = { version = "0.5", features = ["util"] }

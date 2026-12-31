@@ -183,6 +183,28 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "107d767ae7f210ff0fc54d5c3a5b82d419af40bac5d038cc0a8a85c1c9720d0c"
 
 [[package]]
+name = "aws-lc-rs"
+version = "1.20.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2dbbdc8722ddc7f6da71858a981715a41419aec33c97fee383567cece1b67ba8"
+dependencies = [
+ "aws-lc-sys",
+ "zeroize",
+]
+
+[[package]]
+name = "aws-lc-sys"
+version = "0.48.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "82ec955e13eec806cd038e664fd67b891ed5df90d973b525ce6b61464f0e2563"
+dependencies = [
+ "cc",
+ "cmake",
+ "dunce",
+ "pkg-config",
+]
+
+[[package]]
 name = "axum"
 version = "0.8.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -267,137 +289,6 @@ name = "base64ct"
 version = "1.8.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2af50177e190e07a26ab74f8b1efbfe2ef87da2116221318cb1c2e82baf7de06"
-
-[[package]]
-name = "ferris-auth"
-version = "1.7.32"
-dependencies = [
- "argon2",
- "axum",
- "base64 0.23.1",
- "ferris-auth-api-key",
- "ferris-auth-core",
- "ferris-auth-mcp",
- "ferris-auth-oauth-provider",
- "ferris-auth-passkey",
- "ferris-auth-sea-orm-adapter",
- "chacha20poly1305",
- "chrono",
- "ed25519-dalek",
- "getrandom 0.4.4",
- "http-body-util",
- "hyper 1.13.1",
- "hyper-util",
- "jsonwebtoken",
- "libsql",
- "ring",
- "sea-orm",
- "serde",
- "serde_json",
- "serde_urlencoded",
- "sha2 0.11.3",
- "tempfile",
- "tokio",
- "tokio-rustls 0.26.6",
- "totp-rs",
- "tower 0.5.3",
- "uuid",
- "webauthn-authenticator-rs",
- "webauthn-rs",
- "webpki-roots 1.0.12",
- "zeroize",
-]
-
-[[package]]
-name = "ferris-auth-api-key"
-version = "1.7.32"
-dependencies = [
- "base64 0.23.1",
- "ferris-auth-core",
- "chrono",
- "getrandom 0.4.4",
- "libsql",
- "sea-orm",
- "serde_json",
- "sha2 0.11.3",
- "tokio",
- "uuid",
-]
-
-[[package]]
-name = "ferris-auth-core"
-version = "1.7.32"
-dependencies = [
- "libsql",
- "sea-orm",
- "tokio",
-]
-
-[[package]]
-name = "ferris-auth-mcp"
-version = "1.7.32"
-dependencies = [
- "ferris-auth-core",
- "ferris-auth-oauth-provider",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "ferris-auth-oauth-provider"
-version = "1.7.32"
-dependencies = [
- "axum",
- "base64 0.23.1",
- "chrono",
- "ed25519-dalek",
- "ferris-auth-core",
- "ferris-auth-sea-orm-adapter",
- "getrandom 0.4.4",
- "jsonwebtoken",
- "libsql",
- "oauth2",
- "ring",
- "sea-orm",
- "serde",
- "serde_json",
- "serde_urlencoded",
- "sha2 0.11.3",
- "tokio",
- "tower 0.5.3",
- "url",
- "uuid",
-]
-
-[[package]]
-name = "ferris-auth-passkey"
-version = "1.7.32"
-dependencies = [
- "axum",
- "base64 0.23.1",
- "chrono",
- "ferris-auth-core",
- "getrandom 0.4.4",
- "serde",
- "serde_cbor_2",
- "serde_json",
- "sha2 0.11.3",
- "tokio",
- "tower 0.5.3",
- "uuid",
- "webauthn-authenticator-rs",
- "webauthn-rs",
-]
-
-[[package]]
-name = "ferris-auth-sea-orm-adapter"
-version = "1.7.32"
-dependencies = [
- "ferris-auth-core",
- "libsql",
- "sea-orm",
- "serde_json",
-]
 
 [[package]]
 name = "bindgen"
@@ -517,6 +408,8 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6bcc41d6ea6a5a81790848dd0b869637a838ca83a3947105d9d9e415cb25f915"
 dependencies = [
  "find-msvc-tools",
+ "jobserver",
+ "libc",
  "shlex 2.0.1",
 ]
 
@@ -624,9 +517,9 @@ checksum = "3d52eff69cd5e647efe296129160853a42795992097e8af39800e1060caeea9b"
 
 [[package]]
 name = "core-foundation"
-version = "0.9.4"
+version = "0.10.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "91e195e091a93c46f7102ec7818a2aa394e1e1771c3ab4825963fa03e45afb8f"
+checksum = "b2a6cd9ae233e7f62ba4e9353e81a88df7fc8a5987b8d445b4d90c879bd156f6"
 dependencies = [
  "core-foundation-sys",
  "libc",
@@ -1036,6 +929,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1aaf95b3e5c8f23aa320147307562d361db0ae0d51242340f558153b4eb2439b"
 
 [[package]]
+name = "dunce"
+version = "1.0.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "92773504d58c093f6de2459af4af33faa518c13451eb8f2b5698ed3d36e7c813"
+
+[[package]]
 name = "dyn-clone"
 version = "1.0.20"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1159,6 +1058,137 @@ name = "fastrand"
 version = "2.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "da7c62ceae207dd37ea5b845da6a0696c799f85e97da1ab5b7910be3c1c80223"
+
+[[package]]
+name = "ferris-auth"
+version = "1.7.32"
+dependencies = [
+ "argon2",
+ "axum",
+ "base64 0.23.1",
+ "chacha20poly1305",
+ "chrono",
+ "ed25519-dalek",
+ "ferris-auth-api-key",
+ "ferris-auth-core",
+ "ferris-auth-mcp",
+ "ferris-auth-oauth-provider",
+ "ferris-auth-passkey",
+ "ferris-auth-sea-orm-adapter",
+ "getrandom 0.4.4",
+ "http-body-util",
+ "hyper 1.13.1",
+ "hyper-util",
+ "jsonwebtoken",
+ "libsql",
+ "ring",
+ "sea-orm",
+ "serde",
+ "serde_json",
+ "serde_urlencoded",
+ "sha2 0.11.3",
+ "tempfile",
+ "tokio",
+ "tokio-rustls",
+ "totp-rs",
+ "tower 0.5.3",
+ "uuid",
+ "webauthn-authenticator-rs",
+ "webauthn-rs",
+ "webpki-roots",
+ "zeroize",
+]
+
+[[package]]
+name = "ferris-auth-api-key"
+version = "1.7.32"
+dependencies = [
+ "base64 0.23.1",
+ "chrono",
+ "ferris-auth-core",
+ "getrandom 0.4.4",
+ "libsql",
+ "sea-orm",
+ "serde_json",
+ "sha2 0.11.3",
+ "tokio",
+ "uuid",
+]
+
+[[package]]
+name = "ferris-auth-core"
+version = "1.7.32"
+dependencies = [
+ "libsql",
+ "sea-orm",
+ "tokio",
+]
+
+[[package]]
+name = "ferris-auth-mcp"
+version = "1.7.32"
+dependencies = [
+ "ferris-auth-core",
+ "ferris-auth-oauth-provider",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "ferris-auth-oauth-provider"
+version = "1.7.32"
+dependencies = [
+ "axum",
+ "base64 0.23.1",
+ "chrono",
+ "ed25519-dalek",
+ "ferris-auth-core",
+ "ferris-auth-sea-orm-adapter",
+ "getrandom 0.4.4",
+ "jsonwebtoken",
+ "libsql",
+ "oauth2",
+ "ring",
+ "sea-orm",
+ "serde",
+ "serde_json",
+ "serde_urlencoded",
+ "sha2 0.11.3",
+ "tokio",
+ "tower 0.5.3",
+ "url",
+ "uuid",
+]
+
+[[package]]
+name = "ferris-auth-passkey"
+version = "1.7.32"
+dependencies = [
+ "axum",
+ "base64 0.23.1",
+ "chrono",
+ "ferris-auth-core",
+ "getrandom 0.4.4",
+ "serde",
+ "serde_cbor_2",
+ "serde_json",
+ "sha2 0.11.3",
+ "tokio",
+ "tower 0.5.3",
+ "uuid",
+ "webauthn-authenticator-rs",
+ "webauthn-rs",
+]
+
+[[package]]
+name = "ferris-auth-sea-orm-adapter"
+version = "1.7.32"
+dependencies = [
+ "ferris-auth-core",
+ "libsql",
+ "sea-orm",
+ "serde_json",
+]
 
 [[package]]
 name = "ff"
@@ -1389,6 +1419,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "h2"
+version = "0.4.21"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b634322c4924093fe6a6e05ecbe5717cd3c6014934455f4ae8e5cf14ba3264a8"
+dependencies = [
+ "atomic-waker",
+ "bytes",
+ "fnv",
+ "futures-core",
+ "futures-sink",
+ "http 1.6.0",
+ "indexmap 2.15.0",
+ "slab",
+ "tokio",
+ "tokio-util",
+ "tracing",
+]
+
+[[package]]
 name = "half"
 version = "2.7.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1565,7 +1614,7 @@ dependencies = [
  "futures-channel",
  "futures-core",
  "futures-util",
- "h2",
+ "h2 0.3.27",
  "http 0.2.12",
  "http-body 0.4.6",
  "httparse",
@@ -1587,7 +1636,9 @@ checksum = "0b4103e2402359816f712c8d94e2258d6a1af36030e67bdec27448b22526eb0c"
 dependencies = [
  "atomic-waker",
  "bytes",
+ "futures-channel",
  "futures-core",
+ "h2 0.4.21",
  "http 1.6.0",
  "http-body 1.1.0",
  "httparse",
@@ -1600,36 +1651,25 @@ dependencies = [
 ]
 
 [[package]]
-name = "hyper-rustls"
-version = "0.25.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "399c78f9338483cb7e630c8474b07268983c6bd5acee012e4211f9f7bb21b070"
-dependencies = [
- "futures-util",
- "http 0.2.12",
- "hyper 0.14.32",
- "log",
- "rustls 0.22.4",
- "rustls-native-certs",
- "rustls-pki-types",
- "tokio",
- "tokio-rustls 0.25.0",
- "webpki-roots 0.26.11",
-]
-
-[[package]]
 name = "hyper-util"
-version = "0.1.22"
+version = "0.1.23"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "94af64f0498600fb68aac31ebe9a148489f3f12b989fc22072be2b82368e268a"
+checksum = "3ed6bc133d1596e01ed1c7cffec4c4e3cf6de9ff0e22bd3e805c89977614a2a7"
 dependencies = [
  "bytes",
+ "futures-channel",
+ "futures-util",
  "http 1.6.0",
  "http-body 1.1.0",
+ "httparse",
  "hyper 1.13.1",
+ "libc",
  "pin-project-lite",
+ "socket2 0.6.7",
+ "sync_wrapper",
  "tokio",
  "tower-service",
+ "tracing",
 ]
 
 [[package]]
@@ -1928,6 +1968,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "jobserver"
+version = "0.1.36"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a1cd2b3c7d559deea925c21c9ec750b70fccb124d77d9d66bdaad54796a61be2"
+dependencies = [
+ "getrandom 0.4.4",
+ "libc",
+]
+
+[[package]]
 name = "js-sys"
 version = "0.3.107"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2007,9 +2057,9 @@ dependencies = [
 
 [[package]]
 name = "libsql"
-version = "0.10.0"
+version = "0.10.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d6bca1704194048f0f0bbc8a8e05ba85c0c67628b03bd59346dd2fdd946a1588"
+checksum = "14b30217a4b775575c9e441e88c3d9ce3ab59db4df83e2d43ff113475092211f"
 dependencies = [
  "async-stream",
  "async-trait",
@@ -2019,26 +2069,33 @@ dependencies = [
  "fallible-iterator",
  "futures",
  "http 0.2.12",
+ "http 1.6.0",
+ "http-body-util",
  "hyper 0.14.32",
- "hyper-rustls",
+ "hyper 1.13.1",
+ "hyper-util",
  "libsql-hrana",
  "libsql-sqlite3-parser",
  "libsql-sys",
  "parking_lot",
+ "rustls",
+ "rustls-native-certs",
  "serde",
  "serde_json",
  "thiserror 1.0.69",
  "tokio",
+ "tokio-rustls",
  "tokio-util",
  "tower 0.4.13",
  "tracing",
+ "webpki-roots",
 ]
 
 [[package]]
 name = "libsql-ffi"
-version = "0.10.0"
+version = "0.10.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f232292810b6298d17466b59bf8077d075fb016d89c281ca9dc968ea4a3b9d03"
+checksum = "4d35dfe22f684e8713904410f68b376048824d396c275be14c5ba865507d39aa"
 dependencies = [
  "bindgen",
  "cc",
@@ -2048,9 +2105,9 @@ dependencies = [
 
 [[package]]
 name = "libsql-hrana"
-version = "0.10.0"
+version = "0.10.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1ceb7fa4a6b75b9eeffe2a375bde04ee8f48910d135a83ffd4191ddfd346c25c"
+checksum = "45ae8f473636e34c6926ef3f18160820cfeb66f365a30648265e26993169ee64"
 dependencies = [
  "base64 0.21.7",
  "bytes",
@@ -2078,9 +2135,9 @@ dependencies = [
 
 [[package]]
 name = "libsql-sys"
-version = "0.10.0"
+version = "0.10.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cf4a7f2d76f49442c273a892a574a272b8b35f4bf0b1b25a475f2cc95885fe0f"
+checksum = "d66b6d3176bb340c5d70eaacc1bb9db959beb4a5a0129f18a4e63160093c1b3a"
 dependencies = [
  "bytes",
  "libsql-ffi",
@@ -2211,11 +2268,11 @@ dependencies = [
 
 [[package]]
 name = "oauth2"
-version = "5.0.0"
+version = "5.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "51e219e79014df21a225b1860a479e2dcd7cbd9130f4defd4bd0e191ea31d67d"
+checksum = "05a0e31f877294b5b630067553a52688d8a937be3424887c49404b2fc3938cf6"
 dependencies = [
- "base64 0.22.1",
+ "base64 0.21.7",
  "chrono",
  "getrandom 0.2.17",
  "http 1.6.0",
@@ -2254,9 +2311,9 @@ checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
 
 [[package]]
 name = "openssl-probe"
-version = "0.1.6"
+version = "0.2.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d05e27ee213611ffe7d6348b942e8f942b37114c00cc03cec254295a4a17852e"
+checksum = "7e036b411754132fd6b74e94b74e9a13c5cf606fa93d1885c35860d3060820b1"
 
 [[package]]
 name = "ordered-float"
@@ -2492,6 +2549,12 @@ dependencies = [
  "rand_core 0.10.1",
  "spki",
 ]
+
+[[package]]
+name = "pkg-config"
+version = "0.3.34"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f6b464fbc74e149a392436b17d523f769e057cb6877f6a5c4618bc6f11800548"
 
 [[package]]
 name = "pluralizer"
@@ -2859,52 +2922,30 @@ dependencies = [
 
 [[package]]
 name = "rustls"
-version = "0.22.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bf4ef73721ac7bcd79b2b315da7779d8fc09718c6b3d2d1b2d94850eb8c18432"
-dependencies = [
- "log",
- "ring",
- "rustls-pki-types",
- "rustls-webpki 0.102.8",
- "subtle",
- "zeroize",
-]
-
-[[package]]
-name = "rustls"
 version = "0.23.49"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4f50569e424c72a5b49c9f321ca3ecde65f8eb362d4e4c97d651575eb6bec11f"
 dependencies = [
+ "aws-lc-rs",
+ "log",
  "once_cell",
  "ring",
  "rustls-pki-types",
- "rustls-webpki 0.103.17",
+ "rustls-webpki",
  "subtle",
  "zeroize",
 ]
 
 [[package]]
 name = "rustls-native-certs"
-version = "0.7.3"
+version = "0.8.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e5bfb394eeed242e909609f56089eecfe5fda225042e8b171791b9c95f5931e5"
+checksum = "4a073f5dc7469f984c52ad2752b63b0807745133b6de880b7b64c1ac4c48aec4"
 dependencies = [
  "openssl-probe",
- "rustls-pemfile",
  "rustls-pki-types",
  "schannel",
  "security-framework",
-]
-
-[[package]]
-name = "rustls-pemfile"
-version = "2.2.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "dce314e5fee3f39953d46bb63bb8a46d40c2f8fb7cc5a3b6cab2bde9721d6e50"
-dependencies = [
- "rustls-pki-types",
 ]
 
 [[package]]
@@ -2918,21 +2959,11 @@ dependencies = [
 
 [[package]]
 name = "rustls-webpki"
-version = "0.102.8"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "64ca1bc8749bd4cf37b5ce386cc146580777b4e8572c7b97baf22c83f444bee9"
-dependencies = [
- "ring",
- "rustls-pki-types",
- "untrusted",
-]
-
-[[package]]
-name = "rustls-webpki"
 version = "0.103.17"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e3a0760a887c14823fca5a1c970b01d47c328c696c0c64829d1df50e8f853fd5"
 dependencies = [
+ "aws-lc-rs",
  "ring",
  "rustls-pki-types",
  "untrusted",
@@ -3137,9 +3168,9 @@ dependencies = [
 
 [[package]]
 name = "security-framework"
-version = "2.11.1"
+version = "3.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "897b2245f0b511c87893af39b033e5ca9cce68824c4d7e7630b5a1d339658d02"
+checksum = "b7f4bc775c73d9a02cde8bf7b2ec4c9d12743edf609006c7facc23998404cd1d"
 dependencies = [
  "bitflags 2.13.2",
  "core-foundation",
@@ -3216,9 +3247,9 @@ dependencies = [
 
 [[package]]
 name = "serde_json"
-version = "1.0.157"
+version = "1.0.158"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc"
+checksum = "32677bed4724cf5acfc0a6e253be59bdf934239bd35e0e5f7c67966db69bf39a"
 dependencies = [
  "itoa",
  "memchr",
@@ -3446,7 +3477,7 @@ dependencies = [
  "log",
  "memchr",
  "percent-encoding",
- "rustls 0.23.49",
+ "rustls",
  "serde",
  "serde_json",
  "sha2 0.11.3",
@@ -3456,7 +3487,7 @@ dependencies = [
  "tokio-stream",
  "tracing",
  "url",
- "webpki-roots 1.0.12",
+ "webpki-roots",
 ]
 
 [[package]]
@@ -3737,9 +3768,9 @@ dependencies = [
 
 [[package]]
 name = "tokio"
-version = "1.55.0"
+version = "1.55.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ecb21a858e7bdbe77dd1bc4a733743458aa1264d26f127ee7de297c57de2af1e"
+checksum = "a24fcb985fb3225094813ef0a31bf46ac93c9cae3c875f0930cf111b55c347ec"
 dependencies = [
  "bytes",
  "libc",
@@ -3764,22 +3795,11 @@ dependencies = [
 
 [[package]]
 name = "tokio-rustls"
-version = "0.25.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "775e0c0f0adb3a2f22a00c4745d728b479985fc15ee7ca6a2608388c5569860f"
-dependencies = [
- "rustls 0.22.4",
- "rustls-pki-types",
- "tokio",
-]
-
-[[package]]
-name = "tokio-rustls"
 version = "0.26.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c9cc2678c2cdd569ef8215e2afd7954ada2ae20b4fdd2c5fe6139a3b02d105db"
 dependencies = [
- "rustls 0.23.49",
+ "rustls",
  "tokio",
 ]
 
@@ -3998,9 +4018,9 @@ checksum = "3a3b425286980a367278453f3b6d28cdcb134b574e5a35824a6ff5eebad50bb6"
 
 [[package]]
 name = "uuid"
-version = "1.30.0"
+version = "1.30.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "22fba122fa19a06b197404c06a270ca3f71336b6be37e3caacbb1f8060bd844b"
+checksum = "d565c3f46bc4b62bdbff868a5e8625e36af4ec6e6f1d95e4a0a224166335fdb7"
 dependencies = [
  "getrandom 0.4.4",
  "js-sys",
@@ -4186,15 +4206,6 @@ dependencies = [
  "serde_json",
  "serde_with",
  "url",
-]
-
-[[package]]
-name = "webpki-roots"
-version = "0.26.11"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "521bc38abb08001b01866da9f51eb7c5d647a19260e00054a8c7fd5f9e57f7a9"
-dependencies = [
- "webpki-roots 1.0.12",
 ]
 
 [[package]]
