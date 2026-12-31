@@ -30,7 +30,10 @@ class Watch:
                 except Exception:
                     self.cache[key] = None
                     raise
-            versions, url = self.cache[key]
+            result = self.cache[key]
+            if result is None:
+                return
+            versions, url = result
             best = choose(current, versions, track)
             if best:
                 m = marker(key, best)
@@ -70,15 +73,15 @@ class Watch:
         self.scan('cargo', path, **kw)
 
     def github(self, repo, current, track='stable', location=None):
-        if not external(repo): return self.skip('excluded repository')
-        if external(repo):
-            self.check('github:'+repo, current, track, lambda: feeds.github(repo), location)
+        if not external(repo):
+            return self.skip('excluded repository')
+        self.check('github:'+repo, current, track, lambda: feeds.github(repo), location)
 
     def tool(self, name, current, url, parser, track='stable', location=None):
         def load():
             public_url(url, self.hosts)
             data, _ = fetch(url, self.hosts)
             return list(parser(data)), url
-        if not external(name): return self.skip('excluded tool')
-        if external(name):
-            self.check('tool:'+name, current, track, load, location)
+        if not external(name):
+            return self.skip('excluded tool')
+        self.check('tool:'+name, current, track, load, location)

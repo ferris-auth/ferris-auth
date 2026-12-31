@@ -46,4 +46,16 @@ class DependencyIssues(TestCase):
         self.assertEqual(set(watch.items), {update})
         self.assertEqual(watch.locations[update], {"Cargo.toml", "crates/member/Cargo.toml"})
         self.assertEqual(watch.duplicates, 1)
-        self.assertIn("cargo:unavailable skipped (RuntimeError)", watch.notes)
+        self.assertEqual(watch.notes, {"cargo:unavailable skipped (RuntimeError)"})
+
+    def test_public_github_and_tool_names_reach_lookup(self):
+        watch = Watch()
+        watch.check = Mock()
+        watch.github("example/tool", "1.0.0")
+        watch.tool("example", "1.0.0", "https://github.com/example/tool", list)
+        self.assertEqual([c.args[0] for c in watch.check.call_args_list],
+                         ["github:example/tool", "tool:example"])
+        watch.github("internal/example", "1.0.0")
+        watch.tool("internal", "1.0.0", "https://github.com/example/tool", list)
+        self.assertEqual(watch.check.call_count, 2)
+        self.assertEqual(watch.skips, {"excluded repository", "excluded tool"})
