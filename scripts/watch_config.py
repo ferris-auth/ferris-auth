@@ -36,7 +36,7 @@ ACTIONS = {
     'actions/upload-artifact': ('cf430e030ddbb5b0abf93d22962f4752f3646cd9', '7.0.2'),
     'rust-lang/crates-io-auth-action': ('3268eb413133e2960fa4ae0e963ca76380c54cd9', '1.0.6'),
     'SonarSource/sonarqube-scan-action': ('a31c9398be7ace6bbfaf30c0bd5d415f843d45e9', '7.0.0'),
-    'taiki-e/install-action': ('fe3acb53a98b62c772db35de75ce0e4595e7ca8c', '2.90.8'),
+    'taiki-e/install-action': ('2e53f2042a857e0917426871cbe3f2a9280eba17', '2.91.14'),
 }
 
 
