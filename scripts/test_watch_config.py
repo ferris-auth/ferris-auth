@@ -4,6 +4,7 @@ from unittest import TestCase
 from unittest.mock import Mock, patch
 
 import watch_config
+from depwatch.collect import Watch
 from depwatch.versions import marker
 
 
@@ -50,3 +51,27 @@ class WatchConfig(TestCase):
                 watch_config.workflow_actions(watch, path)
         watch.note.assert_not_called()
         lookup.assert_called_once_with(watch, 'actions/checkout', tag, str(path))
+
+    def test_cargo_scan_uses_workspace_lock_and_skips_local_dependencies(self):
+        watch = Watch()
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            workspace = root / "Cargo.toml"
+            workspace.write_text('[workspace.dependencies]\ntool = { package = "public-tool", version = "1" }\n')
+            member = root / "member"
+            member.mkdir()
+            manifest = member / "Cargo.toml"
+            manifest.write_text(
+                '[package]\nname = "fixture"\n[dependencies]\ntool.workspace = true\n'
+                'local-tool = { path = "../local" }\n')
+            (root / "Cargo.lock").write_text(
+                '[[package]]\nname = "public-tool"\nversion = "1.2.3"\n'
+                'source = "registry+https://github.com/rust-lang/crates.io-index"\n')
+            url = "https://crates.io/crates/public-tool"
+            with patch("depwatch.collect.feeds.cargo", return_value=(["1.3.0"], url)) as fetch:
+                watch.cargo(manifest, workspace=workspace)
+            fetch.assert_called_once_with("public-tool")
+        update = marker("cargo:public-tool", "1.3.0")
+        self.assertEqual(watch.items, {update: ("cargo:public-tool", {"1.2.3"}, "1.3.0", url)})
+        self.assertEqual(watch.skips, {"non-public, unsupported or unapproved dependency"})
+        self.assertFalse(watch.notes)
