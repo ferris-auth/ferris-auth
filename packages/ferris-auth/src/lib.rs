@@ -25,3 +25,4 @@ mod storage;
 mod postgres;
 #[cfg(feature = "postgres")]
 pub use postgres::Postgres;
+pub use auth::server::ServerApi;

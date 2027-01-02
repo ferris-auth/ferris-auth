@@ -99,6 +99,7 @@ struct SessionResponse {
 type AuthResult<T> = Result<T, (StatusCode, &'static str)>;
 
 
+#[cfg(test)]
 fn build(
     database: Arc<Database>,
     origin: HeaderValue,
@@ -107,21 +108,17 @@ fn build(
     managed: Option<managed::HostIdentity>,
     adapter: crate::adapters::Adapter,
 ) -> Router {
-    let auth = Arc::new(Auth {
-        managed,
-        adapter,
-        plugins,
-        database,
-        identity,
-        origin,
-        attempts: Arc::new(Mutex::new((Instant::now(), 0))),
-    });
+    routes(server::create(database, origin, identity, plugins, managed, adapter))
+}
+fn routes(auth: Arc<Auth>) -> Router {
+    let management = auth.managed.is_none();
     let mut r = Router::new()
         .route("/get-session", get(session::get_session))
         .route("/sign-out", post(session::sign_out));
-    let management = managed.is_none();
+
     if auth.plugins.has("username") {
         r = sign_in::mount(r, &auth);
+        if management { r = r.merge(devices::routes()); }
     }
     if management {
         r = api::mount_management(r, &auth.plugins);
@@ -133,6 +130,8 @@ fn build(
 }
 
 mod users;
+mod devices;
+pub(crate) mod server;
 use users::read_user;
 
 pub(crate) fn now_millis() -> i64 {
@@ -147,8 +146,5 @@ pub(crate) fn router(
     p: auth_core::Registry,
     adapter: crate::adapters::Adapter,
 ) -> io::Result<Router> {
-    origin::validate(&config.origin)?;
-    let h = HeaderValue::from_str(&config.origin).map_err(io::Error::other)?;
-    let identity = identity::configure(config, &p)?;
-    Ok(Router::new().nest("/api/auth", build(db, h, identity, p, None, adapter)))
+    server::standalone(db, config, p, adapter).map(|v| v.0)
 }

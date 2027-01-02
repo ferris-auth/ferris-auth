@@ -1,3 +1,4 @@
+mod sessions;
 mod actions;
 use auth_core::storage::admin::{FIELDS, Op};
 use libsql::{Result, Value, params};
@@ -51,25 +52,8 @@ pub(crate) fn build(op: Op<'_>) -> Result<(String, Vec<Value>)> {
             );
         }
         Op::ClearExpiredBan(id, now) => return actions::expire_ban(id, now),
-        Op::Sessions(id, teams) => {
-            let cols = auth_core::storage::admin::SESSION_FIELDS.join(",");
-            let team = if teams { ",activeTeamId" } else { "" };
-            return Ok((
-                format!("SELECT {cols}{team} FROM session WHERE userId=? ORDER BY id"),
-                vec![Value::Text(id.into())],
-            ));
-        }
-        Op::RevokeUser(id) | Op::RevokeId(id) => {
-            let key = if matches!(op, Op::RevokeUser(_)) {
-                "userId"
-            } else {
-                "id"
-            };
-            return Ok((
-                format!("DELETE FROM session WHERE {key}=?"),
-                vec![Value::Text(id.into())],
-            ));
-        }
+        Op::Sessions(..) | Op::RevokeId(_) | Op::RevokeUser(_)
+        | Op::RevokeActiveOthers(..) | Op::OwnedSession(..) | Op::RevokeOwned(..) => return sessions::build(op),
         Op::Users(p) => (p, FIELDS.join(",")),
         Op::Count(p) => (p, "count(*)".into()),
     };

@@ -23,7 +23,7 @@ pub(in crate::auth::identity) async fn setup(
 
 // Keep password work outside the write transaction, then require the same
 // credential and a still-eligible session during the sensitive operation.
-pub(super) async fn checked(
+pub(in crate::auth::identity) async fn checked(
     a: &Auth,
     h: &HeaderMap,
     password: String,

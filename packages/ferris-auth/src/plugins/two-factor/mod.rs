@@ -98,3 +98,23 @@ pub(in crate::auth) async fn factor(
     }
     Ok(())
 }
+
+pub(in crate::auth) fn recovery_routes() -> Router<Arc<Auth>> {
+    Router::new()
+        .route("/two-factor/generate-backup-codes", post(manage::manage))
+        .route("/two-factor/disable", post(disable::disable))
+}
+
+pub(in crate::auth) async fn verify_totp(a: &Auth, h: &HeaderMap, code: &str) -> AuthResult<()> {
+    if !a.plugins.has("two-factor") || code.len() != 6 || !code.bytes().all(|b| b.is_ascii_digit()) {
+        return Err(denied());
+    }
+    let tx = access::begin(a).await?;
+    let s = crate::auth::server::current(a, &tx, h).await?;
+    if !s.user.two_factor_enabled {
+        return Err(denied());
+    }
+    let verdict = verify::check_on(a, &tx, &s.user.id, code, None).await?;
+    tx.commit().await.map_err(unavailable)?;
+    if verdict.accepted() { Ok(()) } else { Err(denied()) }
+}

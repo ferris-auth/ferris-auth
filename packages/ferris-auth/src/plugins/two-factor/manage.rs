@@ -50,7 +50,7 @@ async fn enable(
     Ok(enroll::start(&a, authorized, Some(issuer), false, recoverable).await?)
 }
 
-async fn manage(
+pub(super) async fn manage(
     State(a): State<Arc<Auth>>,
     h: HeaderMap,
     uri: axum::http::Uri,

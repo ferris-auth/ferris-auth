@@ -64,10 +64,11 @@ pub(crate) fn routes(
     context: &'static str,
     identity_policy: HostIdentity,
     adapter: crate::adapters::Adapter,
-) -> io::Result<Router> {
+) -> io::Result<(Router,crate::ServerApi)> {
     origin::validate(&c.origin)?;
     let h = HeaderValue::from_str(&c.origin).map_err(io::Error::other)?;
     let mut identity = identity::configure(c, &p)?;
     identity.set_context(context);
-    Ok(build(db, h, identity, p, Some(identity_policy), adapter))
+    let a = server::create(db, h, identity, p, Some(identity_policy), adapter);
+    Ok((super::routes(a.clone()), server::ServerApi(a)))
 }

@@ -22,7 +22,7 @@ pub use permission::{AdminBanPolicy, AdminReadAction, AdminReadPolicy};
 mod query;
 mod sessions;
 use axum::routing::post;
-mod read;
+pub(in crate::auth) mod read;
 #[cfg(test)]
 mod tests;
 

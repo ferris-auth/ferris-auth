@@ -73,3 +73,17 @@ pub(super) fn configure(c: crate::Config, p: &auth_core::Registry) -> io::Result
     };
     Ok(Settings { enabled, captcha })
 }
+
+pub(super) use factors::recovery_routes;
+pub(super) async fn verify_password(
+    a: &Auth, h: &HeaderMap, password: String,
+) -> AuthResult<()> {
+    if super::admin::routes::support::present(h) || !a.plugins.has("username") {
+        drop(Zeroizing::new(password));
+        return Err(denied());
+    }
+    let (tx, _) = factors::access::checked(a, h, password).await?;
+    tx.rollback().await.map_err(unavailable)
+}
+
+pub(super) use factors::verify_totp;

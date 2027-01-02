@@ -53,7 +53,7 @@ pub(super) async fn fetch(
     Ok(Some(out))
 }
 
-pub(super) fn session_row(r: crate::storage::Row, teams: bool) -> libsql::Result<Value> {
+pub(in crate::auth) fn session_row(r: crate::storage::Row, teams: bool) -> libsql::Result<Value> {
     let mut out = json!({
         "id":r.get::<String>(0)?, "userId":r.get::<String>(1)?,
         "createdAt":date(r.get(2)?)?, "updatedAt":date(r.get(3)?)?, "expiresAt":date(r.get(4)?)?,

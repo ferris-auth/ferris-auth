@@ -52,7 +52,7 @@ pub(super) async fn disable(
         };
         if expires <= now
             || a.adapter
-                .execute(&tx, Operation::Issue(false, new))
+                .execute(&tx, Operation::Issue(a.managed.is_some(), new))
                 .await
                 .map_err(unavailable)?
                 != 1

@@ -1,3 +1,4 @@
+mod sessions;
 mod actions;
 use auth_core::storage::admin::{FIELDS, Op};
 use sea_orm::{
@@ -43,31 +44,8 @@ pub fn build(db: DbBackend, op: Op<'_>) -> Statement {
             return db.build(&update);
         }
         Op::ClearExpiredBan(id, now) => return profile::expire_ban(db, id, now),
-        Op::Sessions(id, teams) => {
-            let mut sessions = Query::select();
-            sessions.columns(auth_core::storage::admin::SESSION_FIELDS);
-            if teams {
-                sessions.column("activeTeamId");
-            }
-            return db.build(
-                sessions
-                    .from("session")
-                    .and_where(Expr::col("userId").eq(id))
-                    .order_by("id", Order::Asc),
-            );
-        }
-        Op::RevokeUser(id) | Op::RevokeId(id) => {
-            let key = if matches!(op, Op::RevokeUser(_)) {
-                "userId"
-            } else {
-                "id"
-            };
-            return db.build(
-                Query::delete()
-                    .from_table("session")
-                    .and_where(Expr::col(key).eq(id)),
-            );
-        }
+        Op::Sessions(..) | Op::RevokeId(_) | Op::RevokeUser(_)
+        | Op::RevokeActiveOthers(..) | Op::OwnedSession(..) | Op::RevokeOwned(..) => return sessions::build(db, op),
         Op::Users(p) => {
             q.columns(FIELDS);
             if let Some((field, desc)) = p.sort {

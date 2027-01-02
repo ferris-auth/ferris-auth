@@ -1,3 +1,4 @@
+mod server;
 use super::{Config, auth};
 mod key_sessions;
 use auth_core::{Plugin, Registry};
@@ -60,13 +61,7 @@ impl Builder {
         Ok(())
     }
     pub async fn build(self, db: Arc<Database>, c: Config) -> io::Result<Router> {
-        self.validate(&c)?;
-        let protocol = self.protocol(crate::storage::local(db.clone()), &c.origin)?;
-        let keys = self.key_sessions();
-        let p = self.0;
-        let app = auth::router(crate::storage::local(db.clone()), c, p.clone(), self.1)?;
-        let dates = auth::schema::install(&db, &p, self.1).await?;
-        Ok(app.layer(axum::Extension(dates)).layer(axum::Extension(keys)).merge(protocol))
+        self.build_with_api(db, c).await.map(|v| v.0)
     }
 }
 
@@ -81,18 +76,7 @@ impl Builder {
         factor_context: &'static str,
         identity_policy: crate::HostIdentity,
     ) -> io::Result<Router> {
-        let keys = self.key_sessions();
-        let p = self.0;
-        if keys.is_some() || p.has("jwt") || p.active_teams() || p.stores_last_login()
-            || !auth::schema::plan::strict(&p)
-            || factor_context.is_empty()
-            || p.has("two-factor") != c.factor_keyring.is_some()
-        {
-            return Err(io::Error::other("Invalid host-managed identity profile"));
-        }
-        let db = crate::storage::local(db);
-        auth::managed::validate(&db, self.1).await?;
-        auth::managed::routes(db, c, p, factor_context, identity_policy, self.1)
+        self.managed_with_api(db, c, factor_context, identity_policy).await.map(|v| v.0)
     }
 }
 
