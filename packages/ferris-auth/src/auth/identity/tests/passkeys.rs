@@ -96,3 +96,4 @@ pub(super) async fn register(app: &Router, cookie: &str) -> SoftPasskey {
 }
 
 mod browser;
+mod confirmed;

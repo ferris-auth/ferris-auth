@@ -8,6 +8,7 @@ pub struct Data {
     pending: Option<(String, i64)>,
     key: Option<(String, String)>,
     pub advanced: bool,
+    pub outcomes: Vec<bool>,
     name: Option<String>,
     credential: Option<String>,
 }
@@ -30,7 +31,8 @@ impl Storage for Fixture {
     async fn begin(&self, _: &(), _: bool) -> AuthResult<Box<()>> {
         Ok(Box::new(()))
     }
-    async fn end(&self, _: Box<()>, _: bool) -> AuthResult<()> {
+    async fn end(&self, _: Box<()>, commit: bool) -> AuthResult<()> {
+        self.data.lock().unwrap().outcomes.push(commit);
         Ok(())
     }
     async fn read<T: Send>(

@@ -12,6 +12,8 @@ use webauthn_rs::prelude::Url;
 mod host;
 #[path = "plugin/storage.rs"]
 mod storage;
+#[path = "plugin/verified.rs"]
+mod verified;
 const ORIGIN: &str = "https://fixture.example.test";
 #[path = "plugin/policy.rs"]
 mod policy;

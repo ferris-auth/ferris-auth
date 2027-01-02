@@ -42,37 +42,6 @@ async fn current(auth: &Auth, h: &HeaderMap) -> AuthResult<SessionResponse> {
     session_for_headers(auth, h).await?.ok_or_else(denied)
 }
 
-async fn recheck(auth: &Auth, h: &HeaderMap, password: String) -> AuthResult<SessionResponse> {
-    let password = Zeroizing::new(password);
-    let s = current(auth, h).await?;
-    let attempts = super::sign_in::admit(auth)?;
-    let db = auth.database.connect().map_err(unavailable)?;
-    let hash = auth
-        .adapter
-        .credential(&db, &s.user.id)
-        .await
-        .map_err(unavailable)?
-        .ok_or_else(denied)?;
-    let (ok, mut attempts) = tokio::task::spawn_blocking(move || {
-        (
-            super::credentials::verify_password(&password, Some(&hash)),
-            attempts,
-        )
-    })
-    .await
-    .map_err(unavailable)?;
-    if !ok {
-        return Err(denied());
-    }
-    attempts.1 = 0;
-    drop(attempts);
-    let fresh = current(auth, h).await?;
-    if s.session.id != fresh.session.id {
-        return Err(denied());
-    }
-    Ok(fresh)
-}
-
 pub(super) fn routes(auth: &Auth) -> Router<Arc<Auth>> {
     let mut router = Router::new().route("/identity/config", get(settings::config));
     if auth.plugins.has("two-factor") {

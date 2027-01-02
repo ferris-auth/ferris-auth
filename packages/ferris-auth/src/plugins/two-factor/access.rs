@@ -10,7 +10,7 @@ pub(super) async fn begin(a: &Auth) -> AuthResult<Transaction> {
 }
 
 // Keep the legacy /setup contract independent of the standalone API.
-pub(super) async fn setup(
+pub(in crate::auth::identity) async fn setup(
     a: &Auth,
     h: &HeaderMap,
     password: String,
@@ -28,6 +28,7 @@ pub(super) async fn checked(
     h: &HeaderMap,
     password: String,
 ) -> AuthResult<(Transaction, SessionResponse)> {
+    let password = Zeroizing::new(password);
     let s = current(a, h).await?;
     let user = &s.user.id;
     let db = a.database.connect().map_err(unavailable)?;
@@ -37,7 +38,7 @@ pub(super) async fn checked(
         .await
         .map_err(unavailable)?
         .ok_or_else(denied)?;
-    let password = Zeroizing::new(password);
+    let hash = Zeroizing::new(hash);
     let guard = crate::auth::sign_in::admit(a)?;
     let (hash, mut guard) = tokio::task::spawn_blocking(move || {
         if !crate::auth::credentials::verify_password(&password, Some(&hash)) {
@@ -57,6 +58,7 @@ pub(super) async fn checked(
             .credential(&*tx, user)
             .await
             .map_err(unavailable)?
+            .map(Zeroizing::new)
             .as_ref()
             != Some(&hash)
     {

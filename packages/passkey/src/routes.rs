@@ -73,9 +73,14 @@ async fn register<H: Host>(
     h: HeaderMap,
     Json(input): Json<Register>,
 ) -> AuthResult<Json<Value>> {
-    let s = auth.recheck(&h, input.password).await?;
-    let db = auth.connect()?;
-    let keys = store::load(auth.as_ref(), &db, &s.id).await?;
+    let (tx, s) = auth.begin_verified(&h, input.password).await?;
+    let result = prepare(auth.as_ref(), &tx, s).await;
+    auth.end(tx, result.is_ok()).await?;
+    result
+}
+
+async fn prepare<H: Host>(auth: &H, db: &H::Db, s: Principal) -> AuthResult<Json<Value>> {
+    let keys = store::load(auth, db, &s.id).await?;
     if keys.len() >= 10 {
         return Err(bad());
     }
@@ -90,8 +95,8 @@ async fn register<H: Host>(
         )
         .map_err(|_| bad())?;
     ceremony::start(
-        auth.as_ref(),
-        &db,
+        auth,
+        db,
         json!(options),
         json!({"register":state,"user":s.id,"session":s.session}),
     )

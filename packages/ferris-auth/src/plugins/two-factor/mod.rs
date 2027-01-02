@@ -3,7 +3,7 @@ use crate::adapters::Operation;
 use crate::plugins::TwoFactorOptions;
 use auth_core::storage::factors::Op;
 use axum::Extension;
-mod access;
+pub(super) mod access;
 mod disable;
 mod enroll;
 mod flow;

@@ -59,3 +59,14 @@ impl Storage for Auth {
             .map_err(unavailable)
     }
 }
+
+impl From<SessionResponse> for Principal {
+    fn from(s: SessionResponse) -> Self {
+        Self {
+            id: s.user.id,
+            session: s.session.id,
+            username: s.user.username,
+            name: s.user.name,
+        }
+    }
+}

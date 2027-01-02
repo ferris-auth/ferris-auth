@@ -11,17 +11,6 @@ use axum::response::Response;
 mod browser;
 mod storage;
 
-impl From<SessionResponse> for Principal {
-    fn from(s: SessionResponse) -> Self {
-        Self {
-            id: s.user.id,
-            session: s.session.id,
-            username: s.user.username,
-            name: s.user.name,
-        }
-    }
-}
-
 impl Host for Auth {
     type Attempt = tokio::sync::OwnedMutexGuard<(std::time::Instant, u8)>;
     type Verified = User;
@@ -33,7 +22,15 @@ impl Host for Auth {
         Ok(lookup_on(db, h, self).await?.ok_or_else(denied)?.into())
     }
     async fn recheck(&self, h: &HeaderMap, password: String) -> AuthResult<Principal> {
-        Ok(super::recheck(self, h, password).await?.into())
+        let (tx, principal) = self.begin_verified(h, password).await?;
+        tx.rollback().await.map_err(unavailable)?;
+        Ok(principal)
+    }
+    async fn begin_verified(
+        &self, h: &HeaderMap, password: String,
+    ) -> AuthResult<(Self::Tx, Principal)> {
+        let (tx, session) = factors::access::setup(self, h, password).await?;
+        Ok((tx, session.into()))
     }
     async fn admit_login(
         &self,

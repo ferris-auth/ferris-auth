@@ -40,7 +40,13 @@ impl Host for Fixture {
         if password != "fixture" {
             return Err(DENIED);
         }
-        self.current(&(), h).await
+        let mut proof = self.current(&(), h).await?;
+        match proof.session.as_str() {
+            "changed-owner" => proof.id = "previous-owner".into(),
+            "changed-session" => proof.session = "previous-session".into(),
+            _ => {}
+        }
+        Ok(proof)
     }
     async fn admit_login(&self, name: &str, _: Option<String>) -> AuthResult<((), String)> {
         Ok(((), name.into()))

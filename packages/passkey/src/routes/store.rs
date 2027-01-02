@@ -80,13 +80,11 @@ pub(super) async fn revoke<H: Host>(
     h: HeaderMap,
     Json(input): Json<Revoke>,
 ) -> AuthResult<Code> {
-    let s = auth.recheck(&h, input.password).await?;
-    let db = auth.connect()?;
-    let n = auth
-        .write(&db, Op::Revoke(&s.id, &input.id.to_string()))
-        .await?;
-    if n != 1 {
-        return Err(bad());
+    let (tx, s) = auth.begin_verified(&h, input.password).await?;
+    let result = auth.write(&tx, Op::Revoke(&s.id, &input.id.to_string())).await;
+    auth.end(tx, matches!(result, Ok(1))).await?;
+    match result? {
+        1 => Ok(Code::NO_CONTENT),
+        _ => Err(bad()),
     }
-    Ok(Code::NO_CONTENT)
 }
