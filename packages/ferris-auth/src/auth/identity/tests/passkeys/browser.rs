@@ -18,6 +18,7 @@ fn cookie_pair(r: &Response) -> String {
 async fn options(app: &Router, path: &str, cookie: &str) -> (Value, String) {
     let r = request(app, Method::GET, path, cookie, None).await;
     assert_eq!(r.status(), 200, "{path}");
+    assert!(r.headers()["set-cookie"].is_sensitive());
     let challenge = cookie_pair(&r);
     let attrs = r.headers()["set-cookie"].to_str().unwrap();
     for flag in [

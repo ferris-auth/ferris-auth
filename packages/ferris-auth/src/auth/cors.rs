@@ -14,13 +14,14 @@ mod session_read;
 
 pub(super) async fn browser_origin(
     State(auth): State<Arc<Auth>>,
-    request: Request,
+    mut request: Request,
     next: Next,
 ) -> Response {
-    let explicit = request.headers().get(header::ORIGIN) == Some(&auth.origin);
+    let explicit = matches_origin(request.headers(), &auth.origin);
     if !(explicit || (auth.managed.is_none() && session_read::allows(&auth.origin, &request))) {
         return StatusCode::FORBIDDEN.into_response();
     }
+    protect_request(request.headers_mut());
     let path = request.uri().path().to_owned();
     let login = request.uri().path() == "/sign-in/username";
     let mut response = if request.method() == Method::OPTIONS {
@@ -33,7 +34,9 @@ pub(super) async fn browser_origin(
                 request.method(),
                 &path,
                 request.headers(),
-            ).await {
+            )
+            .await
+            {
                 return response;
             }
             next.run(request).await
@@ -54,6 +57,11 @@ pub(super) async fn browser_origin(
         crate::plugins::last_login_method::after(&path, &mut response, options).await;
     }
     let headers = response.headers_mut();
+    for (name, value) in headers.iter_mut() {
+        if name == header::SET_COOKIE {
+            value.set_sensitive(true);
+        }
+    }
     headers.insert(
         header::CACHE_CONTROL,
         HeaderValue::from_static("private, no-store"),
@@ -74,3 +82,19 @@ pub(super) async fn browser_origin(
     );
     response
 }
+
+fn matches_origin(headers: &axum::http::HeaderMap, expected: &HeaderValue) -> bool {
+    let mut values = headers.get_all(header::ORIGIN).iter();
+    values.next() == Some(expected) && values.next().is_none()
+}
+
+fn protect_request(headers: &mut axum::http::HeaderMap) {
+    for (name, value) in headers.iter_mut() {
+        if matches!(name.as_str(), "cookie" | "authorization" | "x-api-key") {
+            value.set_sensitive(true);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests;

@@ -11,6 +11,7 @@ const PENDING: &str = "__Host-better-auth.two_factor=";
 const SESSION: &str = "__Host-better-auth.session_token=";
 
 fn find<'a>(r: &'a Response, name: &str) -> Option<&'a str> {
+    assert!(r.headers().get_all(header::SET_COOKIE).iter().all(|v| v.is_sensitive()));
     r.headers()
         .get_all(header::SET_COOKIE)
         .iter()

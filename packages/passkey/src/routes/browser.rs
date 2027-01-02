@@ -43,14 +43,11 @@ async fn send<H: Host>(
     let cookie =
         format!("{COOKIE_NAME}={handle}; Path=/; Max-Age=120; Secure; HttpOnly; SameSite=Strict");
     options["timeout"] = json!(60000);
-    Ok((
-        [
-            (SET_COOKIE, cookie.as_str()),
-            (CACHE_CONTROL, "private, no-store"),
-        ],
-        Json(options),
-    )
-        .into_response())
+    let mut cookie = axum::http::HeaderValue::from_str(&cookie).map_err(super::unavailable)?;
+    cookie.set_sensitive(true);
+    let mut response = ([(CACHE_CONTROL, "private, no-store")], Json(options)).into_response();
+    response.headers_mut().insert(SET_COOKIE, cookie);
+    Ok(response)
 }
 
 async fn take<H: Host>(host: &H, db: &H::Db, h: &HeaderMap, kind: &str) -> Result<Value, Response> {

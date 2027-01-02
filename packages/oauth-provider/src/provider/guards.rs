@@ -31,6 +31,12 @@ pub fn bearer(h: &HeaderMap) -> Result<&str> {
     Ok(token)
 }
 pub fn no_store(mut r: Response) -> Response {
+    // Redirects can carry authorization codes, state or a continuation ticket.
+    for (name, value) in r.headers_mut().iter_mut() {
+        if matches!(name.as_str(), "set-cookie" | "location") {
+            value.set_sensitive(true);
+        }
+    }
     for (name, value) in [
         ("cache-control", "no-store"),
         ("referrer-policy", "no-referrer"),
@@ -46,4 +52,22 @@ pub fn no_store(mut r: Response) -> Response {
         }
     }
     r
+}
+
+#[test]
+fn redirect_and_all_confirmation_cookies_are_sensitive() {
+    let mut r = ().into_response();
+    for (key, value) in [
+        ("location", "https://client.example/cb?code=private-code"),
+        ("set-cookie", "one=private-one"),
+        ("set-cookie", "two=private-two"),
+    ] {
+        r.headers_mut().append(key, value.parse().unwrap());
+    }
+    let response = no_store(r);
+    let h = response.headers();
+    assert!(!format!("{h:?}").contains("private-"));
+    assert_eq!(h["location"], "https://client.example/cb?code=private-code");
+    assert_eq!(h.get_all("set-cookie").iter().count(), 2);
+    assert_eq!(h["cache-control"], "no-store");
 }

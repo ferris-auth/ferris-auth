@@ -15,10 +15,9 @@ pub(super) fn with_session_cookie(body: impl IntoResponse, token: &str, max_age:
         format!(" Max-Age={max_age};")
     };
     let cookie = format!("{COOKIE}={token}; Path=/;{age} Secure; HttpOnly; SameSite=Strict");
-    response.headers_mut().insert(
-        header::SET_COOKIE,
-        HeaderValue::from_str(&cookie).expect("valid cookie"),
-    );
+    let mut value = HeaderValue::from_str(&cookie).expect("valid cookie");
+    value.set_sensitive(true);
+    response.headers_mut().insert(header::SET_COOKIE, value);
     response
 }
 
@@ -27,20 +26,29 @@ pub(crate) fn session_digest(headers: &HeaderMap) -> Option<String> {
 }
 
 pub(super) fn session_token(headers: &HeaderMap) -> Option<&str> {
-    headers
-        .get_all(header::COOKIE)
-        .iter()
-        .filter_map(|header| header.to_str().ok())
-        .flat_map(|cookies| cookies.split(';'))
-        .filter_map(|cookie| cookie.trim().split_once('='))
-        .find(|(name, _)| *name == COOKIE)
-        .map(|(_, token)| token)
-        .filter(|token| {
-            token.len() == 43
-                && token
+    // Multiple Cookie fields can be legitimate. Only the session name must be unique.
+    let mut token = None;
+    for field in headers.get_all(header::COOKIE) {
+        for part in field.to_str().ok()?.split(';') {
+            let mut pair = part.trim().splitn(2, '=');
+            let name = pair.next()?;
+            if name.trim() != COOKIE {
+                continue;
+            }
+            let value = pair.next()?;
+            if name != COOKIE
+                || token.is_some()
+                || value.len() != 43
+                || !value
                     .bytes()
-                    .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-' || byte == b'_')
-        })
+                    .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'))
+            {
+                return None;
+            }
+            token = Some(value);
+        }
+    }
+    token
 }
 
 pub(crate) fn digest(token: &str) -> String {
@@ -55,5 +63,11 @@ pub(crate) fn random_token() -> String {
 
 #[test]
 fn stored_digest_format() {
-    assert_eq!(digest("fixture"), "8W0F7GspJI0sYa2x6SY_eOT3us4blVAUotF4cs_kBk0");
+    assert_eq!(
+        digest("fixture"),
+        "8W0F7GspJI0sYa2x6SY_eOT3us4blVAUotF4cs_kBk0"
+    );
 }
+
+#[cfg(test)]
+mod tests;

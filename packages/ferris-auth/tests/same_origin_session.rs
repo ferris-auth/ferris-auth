@@ -1,3 +1,5 @@
+#[path = "same_origin_session/ambiguous.rs"]
+mod ambiguous;
 #[path = "key_request_session/fixture.rs"]
 mod fixture;
 
@@ -121,29 +123,6 @@ async fn run(adapter: Adapter) {
         .0,
         403
     );
-    for (method, route) in [
-        ("HEAD", path),
-        ("POST", "/api/auth/sign-out"),
-        ("OPTIONS", path),
-        ("GET", "/api/auth/organization/list"),
-    ] {
-        assert_eq!(
-            call(&f.enabled, method, route, &f.cookie, &valid).await.0,
-            403
-        );
-    }
-    assert_eq!(browser(&f.cookie).await.1["user"]["username"], "fixture");
-    assert_eq!(
-        call(
-            &f.enabled,
-            "POST",
-            "/api/auth/sign-out",
-            &f.cookie,
-            &explicit
-        )
-        .await
-        .0,
-        200
-    );
-    assert_eq!(browser(&f.cookie).await, (StatusCode::OK, Value::Null));
+    ambiguous::verify(&f, &valid).await;
+    ambiguous::sign_out(&f, &valid, &explicit).await;
 }
